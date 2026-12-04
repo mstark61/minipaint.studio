@@ -6876,7 +6876,7 @@ __modules['src/views/recipesView.js'] = (function () {
 // Recipes View: Multi-Part Schemes, Multi-Paint Ratio Mixing, Techniques,
 // Mediums, and Instant Rack Substitute Alerts
 // ==========================================================================
-const { MASTER_PAINTS } = __modules['src/data/masterPaints.js'];
+const { PAINT_TYPES, MASTER_PAINTS } = __modules['src/data/masterPaints.js'];
 const { PRESET_RECIPES } = __modules['src/data/presetRecipes.js'];
 const { normalizeHex } = __modules['src/utils/color.js'];
 const { uid } = __modules['src/db/storage.js'];
@@ -7248,11 +7248,11 @@ function openRecipeModal(recipeId = null) {
           <input id="rm-paint-search" placeholder="Search name, brand, code..." class="input input-sm" />
           <select id="rm-paint-brand" class="select select-sm">
             <option value="all">All Brands</option>
-            ${[...new Set(store.state.paints.map(p => p.brand).filter(Boolean))].sort().map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join('')}
+            ${store.getAllBrands().map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join('')}
           </select>
           <select id="rm-paint-type" class="select select-sm">
             <option value="all">All Types</option>
-            ${[...new Set(store.state.paints.map(p => p.paintType).filter(Boolean))].sort().map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('')}
+            ${[...new Set([...PAINT_TYPES.map(t => t.value), ...store.state.paints.map(p => p.paintType).filter(Boolean)])].map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('')}
           </select>
           <select id="rm-paint-stock" class="select select-sm">
             <option value="all">All Stock</option>
