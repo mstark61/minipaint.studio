@@ -1173,6 +1173,194 @@ button:disabled {
   flex-shrink: 0;
 }
 
+/* Recipes Studio (2-Column Workspace + Swatch Strips + Paint Picker Popover) */
+.recipes-studio-grid {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 960px) {
+  .recipes-studio-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.recipe-list-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: calc(100vh - 200px);
+  overflow-y: auto;
+  padding-right: 2px;
+}
+@media (max-width: 960px) {
+  .recipe-list-col {
+    max-height: none;
+  }
+}
+
+.recipe-list-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.recipe-list-card:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-elevated);
+}
+.recipe-list-card.active {
+  border-color: var(--accent-border);
+  background: var(--bg-elevated);
+  box-shadow: 0 0 0 1px var(--accent-border);
+}
+
+.swatch-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+.swatch-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s, border-color 0.12s;
+  max-width: 210px;
+}
+.swatch-chip:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent-border);
+}
+.swatch-chip-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  flex-shrink: 0;
+}
+.swatch-arrow {
+  color: var(--text-muted);
+  font-size: 12px;
+  user-select: none;
+}
+
+.paint-pick-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.paint-pick-btn:hover {
+  border-color: var(--accent-border);
+  background: var(--bg-hover);
+}
+
+.quick-add-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+}
+.quick-add-results {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 40;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 4px;
+}
+
+.paint-picker-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(2, 6, 17, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.paint-picker-popover {
+  width: 100%;
+  max-width: 440px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.paint-picker-list {
+  max-height: 310px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.paint-picker-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s, border-color 0.12s;
+}
+.paint-picker-item:hover {
+  background: var(--bg-hover);
+  border-color: var(--border-strong);
+}
+.paint-picker-item.selected {
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+}
+
   </style>
 </head>
 <body>
@@ -6881,6 +7069,154 @@ const { PRESET_RECIPES } = __modules['src/data/presetRecipes.js'];
 const { normalizeHex } = __modules['src/utils/color.js'];
 const { uid } = __modules['src/db/storage.js'];
 const { store, STATUS_LABELS, TECHNIQUES, esc, toast, showModal, closeModal, downloadFile } = __modules['src/state/store.js'];
+let studioSelectedId = null;
+const studioCollapsedSecs = new Set();
+const pickerPrefs = { brand: 'all', paintType: 'all', inStockOnly: false };
+
+function openInventoryPaintPicker(currentPaintId, onSelect) {
+  const existingOverlay = document.getElementById('paint-picker-backdrop');
+  if (existingOverlay) existingOverlay.remove();
+
+  const overlay = document.createElement('div');
+  overlay.id = 'paint-picker-backdrop';
+  overlay.className = 'paint-picker-backdrop';
+
+  const ownedBrands = [...new Set(store.state.paints.map(p => p.brand).filter(Boolean))].sort();
+  const allBrands = [...new Set([...store.getAllBrands(), ...ownedBrands])];
+  const allTypes = [...new Set([...PAINT_TYPES.map(t => t.value), ...store.state.paints.map(p => p.paintType).filter(Boolean)])];
+
+  overlay.innerHTML = `
+    <div class="paint-picker-popover" role="dialog" aria-label="Select Paint from Paint Rack">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+        <span style="font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:0.05em; color:var(--accent-text);">Select from Your Paint Rack</span>
+        <button id="pp-close" type="button" class="btn btn-sm btn-ghost" style="min-height:24px; padding:0 8px;">✕</button>
+      </div>
+      <div class="search-wrap" style="max-width:none;">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input id="pp-search" type="search" placeholder="Search your Paint Rack (name, brand, code)..." class="input input-sm" />
+      </div>
+      <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+        <select id="pp-brand" class="select select-sm" style="flex:1; min-width:120px;">
+          <option value="all">All Brands</option>
+          ${allBrands.map(b => `<option value="${esc(b)}" ${pickerPrefs.brand === b ? 'selected' : ''}>${esc(b)}</option>`).join('')}
+        </select>
+        <select id="pp-type" class="select select-sm" style="flex:1; min-width:110px;">
+          <option value="all">All Types</option>
+          ${allTypes.map(t => `<option value="${esc(t)}" ${pickerPrefs.paintType === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}
+        </select>
+        <button id="pp-stock-toggle" type="button" class="btn btn-sm ${pickerPrefs.inStockOnly ? 'btn-primary' : 'btn-secondary'}" style="min-height:30px; padding:0 10px; font-size:11.5px;">
+          ${pickerPrefs.inStockOnly ? '✓ In Stock Only' : 'In Stock Only'}
+        </button>
+      </div>
+      <div id="pp-list" class="paint-picker-list"></div>
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding-top:6px; border-top:1px solid var(--border-subtle);">
+        <span id="pp-count" style="font-size:11.5px; color:var(--text-muted);" class="mono"></span>
+        ${currentPaintId ? `<button id="pp-clear-sel" type="button" class="btn btn-sm btn-ghost" style="min-height:24px; font-size:11px; color:var(--rose);">Unassign</button>` : ''}
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(overlay);
+
+  const searchEl = document.getElementById('pp-search');
+  const brandEl = document.getElementById('pp-brand');
+  const typeEl = document.getElementById('pp-type');
+  const stockBtn = document.getElementById('pp-stock-toggle');
+  const listEl = document.getElementById('pp-list');
+  const countEl = document.getElementById('pp-count');
+
+  function closePicker() {
+    overlay.remove();
+  }
+
+  function renderList() {
+    const q = searchEl.value.trim().toLowerCase();
+    const matches = store.state.paints
+      .filter(p => {
+        if (pickerPrefs.brand !== 'all' && p.brand !== pickerPrefs.brand) return false;
+        if (pickerPrefs.paintType !== 'all' && p.paintType !== pickerPrefs.paintType) return false;
+        if (pickerPrefs.inStockOnly && p.stock !== 'in_stock') return false;
+        if (q) {
+          const hay = `${p.brand} ${p.name} ${p.productNumber || ''} ${p.setName || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name));
+
+    countEl.textContent = `Showing ${matches.length} of ${store.state.paints.length} owned paints`;
+
+    if (!matches.length) {
+      listEl.innerHTML = `<div style="padding:18px; text-align:center; font-size:12px; color:var(--text-muted);">No paints in your Paint Rack match these filters.</div>`;
+      return;
+    }
+
+    listEl.innerHTML = matches.map(p => {
+      const stockClass = p.stock === 'out' ? 'stock-out' : p.stock === 'low' ? 'stock-low' : 'stock-in_stock';
+      const stockLabel = p.stock === 'out' ? 'Out' : p.stock === 'low' ? 'Low' : 'In Stock';
+      return `
+        <button type="button" data-pp-pick="${esc(p.id)}" class="paint-picker-item ${p.id === currentPaintId ? 'selected' : ''}">
+          <div style="display:flex; align-items:center; gap:9px; min-width:0;">
+            <span class="swatch-dot" style="background-color:${esc(normalizeHex(p.hex))}; width:18px; height:18px; flex-shrink:0;"></span>
+            <div style="min-width:0;">
+              <div style="font-size:12.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(p.name)}</div>
+              <div style="font-size:11px; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(p.brand)}${p.paintType ? ` · ${esc(p.paintType)}` : ''}${p.productNumber ? ` · ${esc(p.productNumber)}` : ''}</div>
+            </div>
+          </div>
+          <span class="badge ${stockClass}" style="flex-shrink:0;">${stockLabel}</span>
+        </button>
+      `;
+    }).join('');
+  }
+
+  renderList();
+  searchEl.focus();
+
+  searchEl.addEventListener('input', renderList);
+  brandEl.addEventListener('change', e => { pickerPrefs.brand = e.target.value; renderList(); });
+  typeEl.addEventListener('change', e => { pickerPrefs.paintType = e.target.value; renderList(); });
+  stockBtn.addEventListener('click', () => {
+    pickerPrefs.inStockOnly = !pickerPrefs.inStockOnly;
+    stockBtn.className = `btn btn-sm ${pickerPrefs.inStockOnly ? 'btn-primary' : 'btn-secondary'}`;
+    stockBtn.textContent = pickerPrefs.inStockOnly ? '✓ In Stock Only' : 'In Stock Only';
+    renderList();
+  });
+
+  listEl.addEventListener('click', e => {
+    const btn = e.target.closest('[data-pp-pick]');
+    if (!btn) return;
+    onSelect(btn.dataset.ppPick);
+    closePicker();
+  });
+
+  document.getElementById('pp-close').addEventListener('click', closePicker);
+  const clearBtn = document.getElementById('pp-clear-sel');
+  if (clearBtn) {
+    clearBtn.addEventListener('click', () => {
+      onSelect('');
+      closePicker();
+    });
+  }
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay) closePicker();
+  });
+}
+
+function getRecipeReadiness(rec) {
+  let outCount = 0;
+  let lowCount = 0;
+  const swatches = [];
+  (rec.sections || []).forEach(sec => {
+    (sec.steps || []).forEach(st => {
+      const info = store.resolveStepInfo(st);
+      if (swatches.length < 6) swatches.push(info.swatchHex);
+      outCount += info.outPaints.length;
+      lowCount += info.lowPaints.length;
+    });
+  });
+  return { outCount, lowCount, swatches };
+}
+
 function renderRecipesView() {
   const root = document.getElementById('view-recipes');
   if (!root) return;
@@ -6896,6 +7232,11 @@ function renderRecipesView() {
     }
     return true;
   });
+
+  if (!studioSelectedId || !filtered.some(r => r.id === studioSelectedId)) {
+    studioSelectedId = filtered[0]?.id || null;
+  }
+  const activeRec = filtered.find(r => r.id === studioSelectedId) || null;
 
   root.innerHTML = `
     <div class="stack-md">
@@ -6921,8 +7262,41 @@ function renderRecipesView() {
       </div>
 
       ${filtered.length ? `
-        <div class="grid-2">
-          ${filtered.map(rec => renderRecipeCardHtml(rec)).join('')}
+        <div class="recipes-studio-grid">
+          <!-- Left Column: Searchable Recipe List -->
+          <div class="recipe-list-col">
+            ${filtered.map(rec => {
+              const rd = getRecipeReadiness(rec);
+              const badgeHtml = rd.outCount > 0
+                ? `<span class="badge stock-out">${rd.outCount} Out</span>`
+                : rd.lowCount > 0
+                  ? `<span class="badge stock-low">${rd.lowCount} Low</span>`
+                  : `<span class="badge stock-in_stock">Ready</span>`;
+              return `
+                <div class="recipe-list-card ${rec.id === studioSelectedId ? 'active' : ''}" data-select-recipe="${esc(rec.id)}">
+                  <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
+                    <div style="min-width:0;">
+                      <p style="font-size:11px; font-weight:600; color:var(--accent-text);">${esc(store.getFolderName(rec.folderId))}</p>
+                      <h3 style="font-size:14px; font-weight:700; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(rec.name)}</h3>
+                    </div>
+                    ${badgeHtml}
+                  </div>
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                    <div style="display:flex; align-items:center; gap:4px;">
+                      ${rd.swatches.map(hex => `<span class="swatch-dot" style="background-color:${esc(hex)}; width:12px; height:12px;"></span>`).join('')}
+                      <span style="font-size:11px; color:var(--text-muted); margin-left:4px;">${(rec.sections || []).length} part(s)</span>
+                    </div>
+                    <button type="button" data-dup-recipe="${esc(rec.id)}" class="btn btn-sm btn-secondary" style="min-height:24px; padding:0 8px; font-size:11px;" title="Clone &amp; Tweak">Clone</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- Right Column: Live Interactive Recipe Studio -->
+          <div id="rec-studio-pane" class="card card-pad stack-md">
+            ${activeRec ? renderStudioEditorHtml(activeRec) : ''}
+          </div>
         </div>
       ` : `
         <div class="empty-state stack-sm">
@@ -6951,73 +7325,378 @@ function renderRecipesView() {
   document.getElementById('btn-preset-recipes').addEventListener('click', openPresetRecipesModal);
   document.getElementById('rec-import-json-in').addEventListener('change', handleSingleRecipeImport);
 
-  root.querySelectorAll('[data-export-recipe]').forEach(btn => {
-    btn.addEventListener('click', () => exportSingleRecipeJson(btn.dataset.exportRecipe));
+  root.querySelectorAll('[data-select-recipe]').forEach(card => {
+    card.addEventListener('click', e => {
+      if (e.target.closest('button')) return;
+      studioSelectedId = card.dataset.selectRecipe;
+      renderRecipesView();
+    });
   });
+
+  if (activeRec) {
+    bindStudioEditorEvents(activeRec);
+  }
 }
 
-function renderRecipeCardHtml(rec) {
+function renderStudioEditorHtml(rec) {
+  const defaultPaintId = store.state.paints[0]?.id || '';
   return `
-    <article class="card card-pad stack-md" style="display:flex; flex-direction:column;">
-      <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:10px;">
-        <div>
-          <p style="font-size:11.5px; font-weight:600; color:var(--accent-text);">${esc(store.getFolderName(rec.folderId))}</p>
-          <h3 style="font-size:16px; font-weight:700; margin-top:2px;">${esc(rec.name)}</h3>
+    <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; padding-bottom:10px; border-bottom:1px solid var(--border-subtle);">
+      <div style="flex:1; min-width:220px;" class="stack-sm">
+        <input id="studio-rec-name" value="${esc(rec.name)}" placeholder="Recipe Name" class="input" style="font-size:16px; font-weight:800;" />
+        <div class="form-grid-2">
+          <select id="studio-rec-folder" class="select select-sm">
+            ${store.state.folders.map(f => `<option value="${esc(f.id)}" ${rec.folderId === f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}
+          </select>
+          <input id="studio-rec-tags" value="${esc((rec.tags || []).join(', '))}" placeholder="Tags (comma separated)" class="input input-sm" />
         </div>
-        <span class="pill-meta">${(rec.sections || []).length} part(s)</span>
+        <input id="studio-rec-notes" value="${esc(rec.notes || '')}" placeholder="General primer / varnish notes..." class="input input-sm" />
       </div>
-
-      ${rec.notes ? `<p style="font-size:12.5px; color:var(--text-secondary);">${esc(rec.notes)}</p>` : ''}
-
-      <div class="stack-sm">
-        ${(rec.sections || []).map(sec => `
-          <div class="panel-inset stack-sm" style="padding:10px 12px;">
-            <p style="font-size:12px; font-weight:700; color:var(--text-primary);">${esc(sec.partName)}</p>
-            <div class="stack-sm">
-              ${(sec.steps || []).map(st => {
-                const info = store.resolveStepInfo(st);
-                const firstOut = info.outPaints[0];
-                return `
-                  <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px; font-size:12px;">
-                    <div style="display:flex; align-items:flex-start; gap:8px; min-width:0;">
-                      <span class="swatch-dot" style="background-color:${esc(info.swatchHex)}; margin-top:2px;" title="Resulting Swatch ${esc(info.swatchHex)}"></span>
-                      <div style="min-width:0;">
-                        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                          <strong style="color:var(--text-primary);">${esc(info.label)}</strong>
-                          ${st.technique ? `<span class="pill-tag" style="font-size:10px;">${esc(st.technique)}</span>` : ''}
-                          ${st.medium ? `<span class="pill-tag" style="font-size:10px; color:var(--sky);">${esc(st.medium)}</span>` : ''}
-                        </div>
-                        ${st.note ? `<p style="font-size:11.5px; color:var(--text-muted); margin-top:1px;">${esc(st.note)}</p>` : ''}
-                      </div>
-                    </div>
-                    ${firstOut ? `
-                      <button type="button" data-equiv-paint="${esc(firstOut.id)}" class="badge stock-out" title="Paint is Out — click for In-Stock Substitute!">
-                        ⚠ Out · ⇄ Sub
-                      </button>
-                    ` : ''}
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          </div>
-        `).join('')}
-      </div>
-
-      ${(rec.tags || []).length ? `
-        <div style="display:flex; flex-wrap:wrap; gap:5px;">
-          ${rec.tags.map(t => `<span class="pill-tag">#${esc(t)}</span>`).join('')}
-        </div>
-      ` : ''}
-
-      <div style="margin-top:auto; padding-top:10px; border-top:1px solid var(--border-subtle); display:flex; flex-wrap:wrap; gap:8px;">
-        <button type="button" data-apply-recipe-modal="${esc(rec.id)}" class="btn btn-sm btn-soft" style="flex:1;">Apply to Job</button>
+      <div style="display:flex; flex-wrap:wrap; gap:6px;">
+        <button type="button" data-apply-recipe-modal="${esc(rec.id)}" class="btn btn-sm btn-soft">Apply to Job</button>
         <button type="button" data-export-recipe="${esc(rec.id)}" class="btn btn-sm btn-secondary" title="Export portable scheme JSON">⬇ Share</button>
-        <button type="button" data-dup-recipe="${esc(rec.id)}" class="btn btn-sm btn-secondary">Duplicate</button>
-        <button type="button" data-edit-recipe="${esc(rec.id)}" class="btn btn-sm btn-secondary">Edit</button>
+        <button type="button" data-dup-recipe="${esc(rec.id)}" class="btn btn-sm btn-secondary">Clone</button>
         <button type="button" data-delete-recipe="${esc(rec.id)}" class="btn btn-sm btn-ghost" style="color:var(--rose);">Delete</button>
       </div>
-    </article>
+    </div>
+
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+      <span style="font-size:11.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-secondary);">Parts / Areas &amp; Swatch Progression</span>
+      <button id="studio-add-sec" type="button" class="btn btn-sm btn-primary">+ Add Part / Area</button>
+    </div>
+
+    <div id="studio-sections" class="stack-md">
+      ${(rec.sections || []).map((sec, sIdx) => {
+        const isCollapsed = studioCollapsedSecs.has(sec.id);
+        const steps = sec.steps || [];
+        return `
+          <div class="panel-inset stack-sm">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <div style="display:flex; align-items:center; gap:8px; flex:1; min-width:0;">
+                <button type="button" data-studio-toggle-sec="${esc(sec.id)}" class="btn btn-sm btn-ghost" style="min-height:26px; padding:0 6px; font-size:12px;">${isCollapsed ? '▸' : '▾'}</button>
+                <input data-studio-sec-name="${sIdx}" value="${esc(sec.partName)}" placeholder="Part / Area (e.g., Main Armor)" class="input input-sm" style="font-weight:700;" />
+              </div>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <span class="pill-meta">${steps.length} step(s)</span>
+                <button type="button" data-studio-del-sec="${sIdx}" class="btn btn-sm btn-ghost" style="color:var(--rose); min-height:26px; padding:0 8px;">Remove</button>
+              </div>
+            </div>
+
+            ${!isCollapsed ? `
+              <!-- Visual Swatch Progression Strip -->
+              ${steps.length ? `
+                <div class="swatch-strip" title="Click any swatch chip to change its paint">
+                  ${steps.map((st, stIdx) => {
+                    const info = store.resolveStepInfo(st);
+                    return `
+                      ${stIdx > 0 ? '<span class="swatch-arrow">→</span>' : ''}
+                      <button type="button" data-studio-chip="${sIdx}:${stIdx}" class="swatch-chip" style="background:rgba(20,28,47,0.9); color:var(--text-primary);">
+                        <span class="swatch-chip-dot" style="background-color:${esc(info.swatchHex)};"></span>
+                        <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${st.technique ? `${esc(st.technique)}: ` : ''}${esc(info.label)}</span>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              ` : ''}
+
+              <!-- Quick-Add Owned Paint Bar -->
+              <div class="quick-add-wrap" data-qa-wrap="${sIdx}">
+                <input type="text" data-qa-input="${sIdx}" placeholder="Quick-add owned paint (type name or brand)..." class="input input-sm" style="flex:1; min-width:180px;" autocomplete="off" />
+                <select data-qa-tech="${sIdx}" class="select select-sm" style="width:auto; min-width:115px;">
+                  ${TECHNIQUES.map(t => `<option value="${esc(t)}" ${t === 'Layer' ? 'selected' : ''}>${esc(t)}</option>`).join('')}
+                </select>
+                <button type="button" data-qa-btn="${sIdx}" class="btn btn-sm btn-soft">+ Add</button>
+                <div class="quick-add-results hidden" data-qa-results="${sIdx}"></div>
+              </div>
+
+              <!-- Compact Step Rows -->
+              <div class="stack-sm">
+                ${steps.map((st, stIdx) => {
+                  if (!st.components || !st.components.length) {
+                    st.components = [{ paintId: st.paintId || defaultPaintId, parts: 1 }];
+                  }
+                  const info = store.resolveStepInfo(st);
+                  const firstOut = info.outPaints[0];
+                  return `
+                    <div class="card card-pad stack-sm" style="padding:10px 12px; background:var(--bg-surface);">
+                      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                        <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+                          <span class="swatch-dot" style="background:${esc(info.swatchHex)}; width:20px; height:20px; flex-shrink:0;"></span>
+                          <span style="font-size:12px; font-weight:700;">Step ${stIdx + 1}: ${esc(info.label)}</span>
+                          ${firstOut ? `<button type="button" data-equiv-paint="${esc(firstOut.id)}" class="badge stock-out" title="Paint is Out — click for In-Stock Substitute!">⚠ Out · ⇄ Sub</button>` : ''}
+                        </div>
+                        <div style="display:flex; align-items:center; gap:4px;">
+                          <button type="button" data-studio-move="${sIdx}:${stIdx}:-1" class="btn btn-sm btn-ghost" style="min-height:26px; padding:0 7px;" ${stIdx === 0 ? 'disabled' : ''} title="Move Up">↑</button>
+                          <button type="button" data-studio-move="${sIdx}:${stIdx}:1" class="btn btn-sm btn-ghost" style="min-height:26px; padding:0 7px;" ${stIdx === steps.length - 1 ? 'disabled' : ''} title="Move Down">↓</button>
+                          <button type="button" data-studio-add-mix="${sIdx}:${stIdx}" class="btn btn-sm btn-soft" style="min-height:26px; padding:0 8px; font-size:11px;">+ Mix</button>
+                          <button type="button" data-studio-del-step="${sIdx}:${stIdx}" class="btn btn-sm btn-ghost" style="min-height:26px; padding:0 7px; color:var(--rose);" title="Delete Step">✕</button>
+                        </div>
+                      </div>
+
+                      <div class="stack-sm">
+                        ${st.components.map((comp, cIdx) => {
+                          const p = store.getPaint(comp.paintId);
+                          return `
+                            <div style="display:flex; align-items:center; gap:6px;">
+                              <input type="number" min="1" max="20" data-studio-parts="${sIdx}:${stIdx}:${cIdx}" value="${comp.parts || 1}" title="Mix Parts Ratio" class="input input-sm mono" style="width:54px; text-align:center;" />
+                              <span style="font-size:11px; color:var(--text-muted);">pt</span>
+                              <button type="button" data-studio-pick="${sIdx}:${stIdx}:${cIdx}" class="paint-pick-btn">
+                                ${p
+                                  ? `<span class="swatch-dot" style="background:${esc(normalizeHex(p.hex))}; width:14px; height:14px; flex-shrink:0;"></span><span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"><strong>${esc(p.name)}</strong> <span style="color:var(--text-muted);">(${esc(p.brand)})</span></span>`
+                                  : `<span style="color:var(--text-muted);">Select paint from Paint Rack...</span>`
+                                }
+                              </button>
+                              ${st.components.length > 1
+                                ? `<button type="button" data-studio-del-comp="${sIdx}:${stIdx}:${cIdx}" class="btn btn-sm btn-ghost" style="color:var(--rose); padding:0 6px;">✕</button>`
+                                : ''
+                              }
+                            </div>
+                          `;
+                        }).join('')}
+                      </div>
+
+                      <div class="form-grid-4" style="grid-template-columns: 1fr 1fr 1.6fr;">
+                        <select data-studio-tech="${sIdx}:${stIdx}" class="select select-sm">
+                          ${TECHNIQUES.map(t => `<option value="${esc(t)}" ${(st.technique || 'Layer') === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}
+                        </select>
+                        <input data-studio-medium="${sIdx}:${stIdx}" value="${esc(st.medium || '')}" placeholder="Thinning (e.g. 2:1)" class="input input-sm" />
+                        <input data-studio-note="${sIdx}:${stIdx}" value="${esc(st.note || '')}" placeholder="Application note..." class="input input-sm" />
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('')}
+    </div>
   `;
+}
+
+function bindStudioEditorEvents(rec) {
+  const pane = document.getElementById('rec-studio-pane');
+  if (!pane) return;
+
+  async function saveStudio(rerender = false) {
+    (rec.sections || []).forEach(sec => {
+      (sec.steps || []).forEach(st => {
+        st.paintId = st.components?.[0]?.paintId || st.paintId || '';
+      });
+    });
+    await store.persist();
+    if (rerender) renderRecipesView();
+  }
+
+  document.getElementById('studio-rec-name').addEventListener('change', async e => {
+    const val = e.target.value.trim();
+    if (!val) return toast('Recipe name cannot be empty', 'error');
+    rec.name = val;
+    await saveStudio(true);
+  });
+  document.getElementById('studio-rec-folder').addEventListener('change', async e => {
+    rec.folderId = e.target.value;
+    await saveStudio(true);
+  });
+  document.getElementById('studio-rec-tags').addEventListener('change', async e => {
+    rec.tags = e.target.value.split(',').map(s => s.trim()).filter(Boolean);
+    await saveStudio(false);
+  });
+  document.getElementById('studio-rec-notes').addEventListener('change', async e => {
+    rec.notes = e.target.value.trim();
+    await saveStudio(false);
+  });
+
+  pane.querySelectorAll('[data-export-recipe]').forEach(btn => {
+    btn.addEventListener('click', () => exportSingleRecipeJson(btn.dataset.exportRecipe));
+  });
+
+  document.getElementById('studio-add-sec').addEventListener('click', async () => {
+    rec.sections = rec.sections || [];
+    rec.sections.push({ id: uid('sec'), partName: 'New Part / Area', steps: [] });
+    await saveStudio(true);
+  });
+
+  // Quick-Add Typeahead per Section
+  pane.querySelectorAll('[data-qa-input]').forEach(inp => {
+    const sIdx = Number(inp.dataset.qaInput);
+    const resBox = pane.querySelector(`[data-qa-results="${sIdx}"]`);
+    const techSel = pane.querySelector(`[data-qa-tech="${sIdx}"]`);
+
+    function addQuickStep(paintId) {
+      if (!paintId) return;
+      rec.sections[sIdx].steps = rec.sections[sIdx].steps || [];
+      rec.sections[sIdx].steps.push({
+        id: uid('st'),
+        paintId,
+        components: [{ paintId, parts: 1 }],
+        technique: techSel?.value || 'Layer',
+        medium: '',
+        note: ''
+      });
+      saveStudio(true);
+    }
+
+    function updateQuickResults() {
+      const q = inp.value.trim().toLowerCase();
+      if (!q) {
+        resBox.classList.add('hidden');
+        resBox.innerHTML = '';
+        return;
+      }
+      const matches = store.state.paints
+        .filter(p => `${p.brand} ${p.name} ${p.productNumber || ''}`.toLowerCase().includes(q))
+        .slice(0, 8);
+      if (!matches.length) {
+        resBox.innerHTML = `<div style="padding:8px 10px; font-size:12px; color:var(--text-muted);">No matching paint in your Paint Rack</div>`;
+        resBox.classList.remove('hidden');
+        return;
+      }
+      resBox.innerHTML = matches.map(p => `
+        <button type="button" data-qa-pick="${esc(p.id)}" class="paint-picker-item">
+          <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+            <span class="swatch-dot" style="background:${esc(normalizeHex(p.hex))}; width:14px; height:14px; flex-shrink:0;"></span>
+            <span style="font-size:12px; font-weight:700;">${esc(p.name)}</span>
+            <span style="font-size:11px; color:var(--text-muted);">${esc(p.brand)}</span>
+          </div>
+          <span style="font-size:11px; color:var(--accent-text);">+ Add</span>
+        </button>
+      `).join('');
+      resBox.classList.remove('hidden');
+    }
+
+    inp.addEventListener('input', updateQuickResults);
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const first = resBox.querySelector('[data-qa-pick]');
+        if (first) addQuickStep(first.dataset.qaPick);
+      } else if (e.key === 'Escape') {
+        resBox.classList.add('hidden');
+      }
+    });
+    resBox.addEventListener('click', e => {
+      const btn = e.target.closest('[data-qa-pick]');
+      if (btn) addQuickStep(btn.dataset.qaPick);
+    });
+    const addBtn = pane.querySelector(`[data-qa-btn="${sIdx}"]`);
+    if (addBtn) {
+      addBtn.addEventListener('click', () => {
+        const first = resBox.querySelector('[data-qa-pick]');
+        if (first) {
+          addQuickStep(first.dataset.qaPick);
+        } else {
+          openInventoryPaintPicker('', paintId => {
+            if (paintId) addQuickStep(paintId);
+          });
+        }
+      });
+    }
+  });
+
+  // Section & Step Controls
+  const secRoot = document.getElementById('studio-sections');
+  if (!secRoot) return;
+
+  secRoot.addEventListener('change', async e => {
+    if (e.target.dataset.studioSecName !== undefined) {
+      rec.sections[Number(e.target.dataset.studioSecName)].partName = e.target.value;
+      await saveStudio(false);
+    } else if (e.target.dataset.studioParts !== undefined) {
+      const [s, st, c] = e.target.dataset.studioParts.split(':').map(Number);
+      rec.sections[s].steps[st].components[c].parts = Math.max(1, Number(e.target.value) || 1);
+      await saveStudio(true);
+    } else if (e.target.dataset.studioTech !== undefined) {
+      const [s, st] = e.target.dataset.studioTech.split(':').map(Number);
+      rec.sections[s].steps[st].technique = e.target.value;
+      await saveStudio(true);
+    } else if (e.target.dataset.studioMedium !== undefined) {
+      const [s, st] = e.target.dataset.studioMedium.split(':').map(Number);
+      rec.sections[s].steps[st].medium = e.target.value;
+      await saveStudio(false);
+    } else if (e.target.dataset.studioNote !== undefined) {
+      const [s, st] = e.target.dataset.studioNote.split(':').map(Number);
+      rec.sections[s].steps[st].note = e.target.value;
+      await saveStudio(false);
+    }
+  });
+
+  secRoot.addEventListener('click', async e => {
+    const toggleBtn = e.target.closest('[data-studio-toggle-sec]');
+    if (toggleBtn) {
+      const sid = toggleBtn.dataset.studioToggleSec;
+      if (studioCollapsedSecs.has(sid)) studioCollapsedSecs.delete(sid);
+      else studioCollapsedSecs.add(sid);
+      return renderRecipesView();
+    }
+
+    const delSecBtn = e.target.closest('[data-studio-del-sec]');
+    if (delSecBtn) {
+      rec.sections.splice(Number(delSecBtn.dataset.studioDelSec), 1);
+      return await saveStudio(true);
+    }
+
+    const moveBtn = e.target.closest('[data-studio-move]');
+    if (moveBtn) {
+      const [s, st, dir] = moveBtn.dataset.studioMove.split(':').map(Number);
+      const arr = rec.sections[s].steps;
+      const target = st + dir;
+      if (target >= 0 && target < arr.length) {
+        [arr[st], arr[target]] = [arr[target], arr[st]];
+        return await saveStudio(true);
+      }
+    }
+
+    const addMixBtn = e.target.closest('[data-studio-add-mix]');
+    if (addMixBtn) {
+      const [s, st] = addMixBtn.dataset.studioAddMix.split(':').map(Number);
+      openInventoryPaintPicker('', paintId => {
+        if (!paintId) return;
+        rec.sections[s].steps[st].components.push({ paintId, parts: 1 });
+        saveStudio(true);
+      });
+      return;
+    }
+
+    const delStepBtn = e.target.closest('[data-studio-del-step]');
+    if (delStepBtn) {
+      const [s, st] = delStepBtn.dataset.studioDelStep.split(':').map(Number);
+      rec.sections[s].steps.splice(st, 1);
+      return await saveStudio(true);
+    }
+
+    const delCompBtn = e.target.closest('[data-studio-del-comp]');
+    if (delCompBtn) {
+      const [s, st, c] = delCompBtn.dataset.studioDelComp.split(':').map(Number);
+      rec.sections[s].steps[st].components.splice(c, 1);
+      return await saveStudio(true);
+    }
+
+    const pickBtn = e.target.closest('[data-studio-pick]');
+    if (pickBtn) {
+      const [s, st, c] = pickBtn.dataset.studioPick.split(':').map(Number);
+      const currentId = rec.sections[s].steps[st].components[c]?.paintId || '';
+      openInventoryPaintPicker(currentId, paintId => {
+        rec.sections[s].steps[st].components[c].paintId = paintId;
+        saveStudio(true);
+      });
+      return;
+    }
+
+    const chipBtn = e.target.closest('[data-studio-chip]');
+    if (chipBtn) {
+      const [s, st] = chipBtn.dataset.studioChip.split(':').map(Number);
+      const currentId = rec.sections[s].steps[st].components?.[0]?.paintId || '';
+      openInventoryPaintPicker(currentId, paintId => {
+        if (!rec.sections[s].steps[st].components?.length) {
+          rec.sections[s].steps[st].components = [{ paintId, parts: 1 }];
+        } else {
+          rec.sections[s].steps[st].components[0].paintId = paintId;
+        }
+        saveStudio(true);
+      });
+    }
+  });
 }
 
 async function applyRecipeToJob(recipeId, jobId) {
@@ -7106,40 +7785,6 @@ function openRecipeModal(recipeId = null) {
         ]
       };
 
-  const paintFilter = { search: '', brand: 'all', paintType: 'all', stock: 'all' };
-
-  function getFilteredPaints() {
-    const q = paintFilter.search.trim().toLowerCase();
-    return store.state.paints
-      .filter(p => {
-        if (paintFilter.brand !== 'all' && p.brand !== paintFilter.brand) return false;
-        if (paintFilter.paintType !== 'all' && p.paintType !== paintFilter.paintType) return false;
-        if (paintFilter.stock === 'in_stock' && p.stock !== 'in_stock') return false;
-        if (paintFilter.stock === 'available' && p.stock === 'out') return false;
-        if (q) {
-          const hay = `${p.brand} ${p.name} ${p.productNumber || ''} ${p.setName || ''}`.toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
-        return true;
-      })
-      .sort((a, b) => a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name));
-  }
-
-  function paintOptionsHtml(selectedId) {
-    const filtered = getFilteredPaints();
-    const list = filtered.slice();
-    if (selectedId && !list.some(p => p.id === selectedId)) {
-      const sel = store.state.paints.find(p => p.id === selectedId);
-      if (sel) list.unshift(sel);
-    }
-    return (
-      `<option value="">Select paint...</option>` +
-      list
-        .map(p => `<option value="${esc(p.id)}" ${p.id === selectedId ? 'selected' : ''}>${esc(p.brand)} — ${esc(p.name)}${p.paintType ? ` (${esc(p.paintType)})` : ''}</option>`)
-        .join('')
-    );
-  }
-
   function renderSections() {
     const secContainer = document.getElementById('rm-sections');
     if (!secContainer) return;
@@ -7150,6 +7795,21 @@ function openRecipeModal(recipeId = null) {
           <input data-sec-name="${sIdx}" value="${esc(sec.partName)}" placeholder="Part / Area (e.g., Power Armor, Trim, Plasma)" class="input input-sm" style="font-weight:700;" />
           <button type="button" data-del-sec="${sIdx}" class="btn btn-sm btn-ghost" style="color:var(--rose);">Remove Area</button>
         </div>
+
+        ${sec.steps.length ? `
+          <div class="swatch-strip" title="Click any swatch chip to change its paint">
+            ${sec.steps.map((st, stIdx) => {
+              const info = store.resolveStepInfo(st);
+              return `
+                ${stIdx > 0 ? '<span class="swatch-arrow">→</span>' : ''}
+                <button type="button" data-rm-chip="${sIdx}:${stIdx}" class="swatch-chip" style="background:rgba(20,28,47,0.9); color:var(--text-primary);">
+                  <span class="swatch-chip-dot" style="background-color:${esc(info.swatchHex)};"></span>
+                  <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${st.technique ? `${esc(st.technique)}: ` : ''}${esc(info.label)}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        ` : ''}
 
         <div class="stack-sm">
           ${sec.steps.map((st, stIdx) => {
@@ -7164,27 +7824,35 @@ function openRecipeModal(recipeId = null) {
                     <span class="swatch-dot" data-step-swatch="${sIdx}:${stIdx}" style="background:${esc(info.swatchHex)}; width:20px; height:20px;"></span>
                     <span data-step-preview-lbl="${sIdx}:${stIdx}" style="font-size:12px; font-weight:700;">Step ${stIdx + 1}: ${esc(info.label)}</span>
                   </div>
-                  <div style="display:flex; gap:6px;">
+                  <div style="display:flex; gap:4px;">
+                    <button type="button" data-move-step="${sIdx}:${stIdx}:-1" class="btn btn-sm btn-ghost" style="min-height:26px; padding:0 7px;" ${stIdx === 0 ? 'disabled' : ''}>↑</button>
+                    <button type="button" data-move-step="${sIdx}:${stIdx}:1" class="btn btn-sm btn-ghost" style="min-height:26px; padding:0 7px;" ${stIdx === sec.steps.length - 1 ? 'disabled' : ''}>↓</button>
                     <button type="button" data-add-mix-comp="${sIdx}:${stIdx}" class="btn btn-sm btn-soft" style="min-height:26px; padding:0 8px; font-size:11px;">+ Mix Paint</button>
                     <button type="button" data-del-step="${sIdx}:${stIdx}" class="btn btn-sm btn-ghost" style="min-height:26px; padding:0 7px; color:var(--rose);">✕</button>
                   </div>
                 </div>
 
-                <!-- Paint Component(s) with Ratio Parts -->
+                <!-- Paint Component(s) with Ratio Parts + Inventory Paint Picker -->
                 <div class="stack-sm">
-                  ${st.components.map((comp, cIdx) => `
-                    <div style="display:flex; align-items:center; gap:6px;">
-                      <input type="number" min="1" max="20" data-comp-parts="${sIdx}:${stIdx}:${cIdx}" value="${comp.parts || 1}" title="Mix Parts Ratio" class="input input-sm mono" style="width:58px; text-align:center;" />
-                      <span style="font-size:11px; color:var(--text-muted);">pt</span>
-                      <select data-comp-paint="${sIdx}:${stIdx}:${cIdx}" class="select select-sm" style="flex:1;">
-                        ${paintOptionsHtml(comp.paintId)}
-                      </select>
-                      ${st.components.length > 1
-                        ? `<button type="button" data-del-comp="${sIdx}:${stIdx}:${cIdx}" class="btn btn-sm btn-ghost" style="color:var(--rose); padding:0 6px;">✕</button>`
-                        : ''
-                      }
-                    </div>
-                  `).join('')}
+                  ${st.components.map((comp, cIdx) => {
+                    const p = store.getPaint(comp.paintId);
+                    return `
+                      <div style="display:flex; align-items:center; gap:6px;">
+                        <input type="number" min="1" max="20" data-comp-parts="${sIdx}:${stIdx}:${cIdx}" value="${comp.parts || 1}" title="Mix Parts Ratio" class="input input-sm mono" style="width:58px; text-align:center;" />
+                        <span style="font-size:11px; color:var(--text-muted);">pt</span>
+                        <button type="button" data-comp-pick="${sIdx}:${stIdx}:${cIdx}" class="paint-pick-btn">
+                          ${p
+                            ? `<span class="swatch-dot" style="background:${esc(normalizeHex(p.hex))}; width:14px; height:14px; flex-shrink:0;"></span><span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"><strong>${esc(p.name)}</strong> <span style="color:var(--text-muted);">(${esc(p.brand)})</span></span>`
+                            : `<span style="color:var(--text-muted);">Select paint from Paint Rack...</span>`
+                          }
+                        </button>
+                        ${st.components.length > 1
+                          ? `<button type="button" data-del-comp="${sIdx}:${stIdx}:${cIdx}" class="btn btn-sm btn-ghost" style="color:var(--rose); padding:0 6px;">✕</button>`
+                          : ''
+                        }
+                      </div>
+                    `;
+                  }).join('')}
                 </div>
 
                 <div class="form-grid-4" style="grid-template-columns: 1fr 1fr 1.6fr;">
@@ -7231,35 +7899,8 @@ function openRecipeModal(recipeId = null) {
       </div>
 
       <div style="display:flex; align-items:center; justify-content:space-between;">
-        <span style="font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-secondary);">Parts / Areas & Mix Steps</span>
+        <span style="font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-secondary);">Parts / Areas &amp; Mix Steps</span>
         <button id="rm-add-sec" type="button" class="btn btn-sm btn-soft">+ Add Part / Area</button>
-      </div>
-
-      <!-- Paint Dropdown Filter Bar -->
-      <div class="panel-inset stack-sm" style="padding:10px 12px; background:var(--bg-surface);">
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-          <span style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:var(--text-secondary);">Filter Paint Dropdowns</span>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <span id="rm-paint-count" style="font-size:11px; color:var(--text-muted);" class="mono">${store.state.paints.length} of ${store.state.paints.length} paints</span>
-            <button id="rm-paint-clear" type="button" class="btn btn-sm btn-ghost" style="min-height:24px; padding:0 8px; font-size:11px;">Reset</button>
-          </div>
-        </div>
-        <div class="form-grid-4" style="grid-template-columns: 1.5fr 1fr 1fr 0.9fr;">
-          <input id="rm-paint-search" placeholder="Search name, brand, code..." class="input input-sm" />
-          <select id="rm-paint-brand" class="select select-sm">
-            <option value="all">All Brands</option>
-            ${store.getAllBrands().map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join('')}
-          </select>
-          <select id="rm-paint-type" class="select select-sm">
-            <option value="all">All Types</option>
-            ${[...new Set([...PAINT_TYPES.map(t => t.value), ...store.state.paints.map(p => p.paintType).filter(Boolean)])].map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('')}
-          </select>
-          <select id="rm-paint-stock" class="select select-sm">
-            <option value="all">All Stock</option>
-            <option value="available">In Stock / Low</option>
-            <option value="in_stock">In Stock Only</option>
-          </select>
-        </div>
       </div>
 
       <div id="rm-sections" class="stack-md"></div>
@@ -7274,46 +7915,6 @@ function openRecipeModal(recipeId = null) {
   renderSections();
 
   const secRoot = document.getElementById('rm-sections');
-
-  function refreshPaintDropdowns() {
-    const countEl = document.getElementById('rm-paint-count');
-    if (countEl) {
-      countEl.textContent = `${getFilteredPaints().length} of ${store.state.paints.length} paints`;
-    }
-    secRoot.querySelectorAll('select[data-comp-paint]').forEach(sel => {
-      const [s, st, c] = sel.dataset.compPaint.split(':').map(Number);
-      const currentId = draft.sections[s]?.steps[st]?.components[c]?.paintId || '';
-      sel.innerHTML = paintOptionsHtml(currentId);
-    });
-  }
-
-  document.getElementById('rm-paint-search').addEventListener('input', e => {
-    paintFilter.search = e.target.value;
-    refreshPaintDropdowns();
-  });
-  document.getElementById('rm-paint-brand').addEventListener('change', e => {
-    paintFilter.brand = e.target.value;
-    refreshPaintDropdowns();
-  });
-  document.getElementById('rm-paint-type').addEventListener('change', e => {
-    paintFilter.paintType = e.target.value;
-    refreshPaintDropdowns();
-  });
-  document.getElementById('rm-paint-stock').addEventListener('change', e => {
-    paintFilter.stock = e.target.value;
-    refreshPaintDropdowns();
-  });
-  document.getElementById('rm-paint-clear').addEventListener('click', () => {
-    paintFilter.search = '';
-    paintFilter.brand = 'all';
-    paintFilter.paintType = 'all';
-    paintFilter.stock = 'all';
-    document.getElementById('rm-paint-search').value = '';
-    document.getElementById('rm-paint-brand').value = 'all';
-    document.getElementById('rm-paint-type').value = 'all';
-    document.getElementById('rm-paint-stock').value = 'all';
-    refreshPaintDropdowns();
-  });
 
   function refreshStepPreview(sIdx, stIdx) {
     const st = draft.sections[sIdx]?.steps[stIdx];
@@ -7343,29 +7944,66 @@ function openRecipeModal(recipeId = null) {
   });
 
   secRoot.addEventListener('change', e => {
-    if (e.target.dataset.compPaint !== undefined) {
-      const [s, st, c] = e.target.dataset.compPaint.split(':').map(Number);
-      draft.sections[s].steps[st].components[c].paintId = e.target.value;
-      refreshStepPreview(s, st);
-    } else if (e.target.dataset.stepTech !== undefined) {
+    if (e.target.dataset.stepTech !== undefined) {
       const [s, st] = e.target.dataset.stepTech.split(':').map(Number);
       draft.sections[s].steps[st].technique = e.target.value;
+      renderSections();
     }
   });
 
   secRoot.addEventListener('click', e => {
+    const pickBtn = e.target.closest('[data-comp-pick]');
+    if (pickBtn) {
+      const [s, st, c] = pickBtn.dataset.compPick.split(':').map(Number);
+      const currentId = draft.sections[s].steps[st].components[c]?.paintId || '';
+      openInventoryPaintPicker(currentId, paintId => {
+        draft.sections[s].steps[st].components[c].paintId = paintId;
+        draft.sections[s].steps[st].paintId = draft.sections[s].steps[st].components[0]?.paintId || '';
+        renderSections();
+      });
+      return;
+    }
+
+    const chipBtn = e.target.closest('[data-rm-chip]');
+    if (chipBtn) {
+      const [s, st] = chipBtn.dataset.rmChip.split(':').map(Number);
+      const currentId = draft.sections[s].steps[st].components?.[0]?.paintId || '';
+      openInventoryPaintPicker(currentId, paintId => {
+        draft.sections[s].steps[st].components[0].paintId = paintId;
+        draft.sections[s].steps[st].paintId = paintId;
+        renderSections();
+      });
+      return;
+    }
+
+    const moveBtn = e.target.closest('[data-move-step]');
+    if (moveBtn) {
+      const [s, st, dir] = moveBtn.dataset.moveStep.split(':').map(Number);
+      const arr = draft.sections[s].steps;
+      const target = st + dir;
+      if (target >= 0 && target < arr.length) {
+        [arr[st], arr[target]] = [arr[target], arr[st]];
+        renderSections();
+      }
+      return;
+    }
+
     const addStepBtn = e.target.closest('[data-add-step]');
     if (addStepBtn) {
       const s = Number(addStepBtn.dataset.addStep);
-      draft.sections[s].steps.push({
-        id: uid('st'),
-        paintId: defaultPaintId,
-        components: defaultPaintId ? [{ paintId: defaultPaintId, parts: 1 }] : [],
-        technique: 'Layer',
-        medium: '',
-        note: ''
+      openInventoryPaintPicker('', paintId => {
+        if (!paintId) return;
+        draft.sections[s].steps.push({
+          id: uid('st'),
+          paintId,
+          components: [{ paintId, parts: 1 }],
+          technique: 'Layer',
+          medium: '',
+          note: ''
+        });
+        renderSections();
       });
-      return renderSections();
+      return;
     }
 
     const delStepBtn = e.target.closest('[data-del-step]');
@@ -7378,8 +8016,12 @@ function openRecipeModal(recipeId = null) {
     const addMixBtn = e.target.closest('[data-add-mix-comp]');
     if (addMixBtn) {
       const [s, st] = addMixBtn.dataset.addMixComp.split(':').map(Number);
-      draft.sections[s].steps[st].components.push({ paintId: defaultPaintId, parts: 1 });
-      return renderSections();
+      openInventoryPaintPicker('', paintId => {
+        if (!paintId) return;
+        draft.sections[s].steps[st].components.push({ paintId, parts: 1 });
+        renderSections();
+      });
+      return;
     }
 
     const delCompBtn = e.target.closest('[data-del-comp]');
@@ -7421,6 +8063,7 @@ function openRecipeModal(recipeId = null) {
       store.state.recipes[idx] = draft;
     } else {
       store.state.recipes.push(draft);
+      studioSelectedId = draft.id;
     }
     await store.persist();
     closeModal();
