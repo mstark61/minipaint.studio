@@ -7106,13 +7106,36 @@ function openRecipeModal(recipeId = null) {
         ]
       };
 
+  const paintFilter = { search: '', brand: 'all', paintType: 'all', stock: 'all' };
+
+  function getFilteredPaints() {
+    const q = paintFilter.search.trim().toLowerCase();
+    return store.state.paints
+      .filter(p => {
+        if (paintFilter.brand !== 'all' && p.brand !== paintFilter.brand) return false;
+        if (paintFilter.paintType !== 'all' && p.paintType !== paintFilter.paintType) return false;
+        if (paintFilter.stock === 'in_stock' && p.stock !== 'in_stock') return false;
+        if (paintFilter.stock === 'available' && p.stock === 'out') return false;
+        if (q) {
+          const hay = `${p.brand} ${p.name} ${p.productNumber || ''} ${p.setName || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name));
+  }
+
   function paintOptionsHtml(selectedId) {
+    const filtered = getFilteredPaints();
+    const list = filtered.slice();
+    if (selectedId && !list.some(p => p.id === selectedId)) {
+      const sel = store.state.paints.find(p => p.id === selectedId);
+      if (sel) list.unshift(sel);
+    }
     return (
       `<option value="">Select paint...</option>` +
-      store.state.paints
-        .slice()
-        .sort((a, b) => a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name))
-        .map(p => `<option value="${esc(p.id)}" ${p.id === selectedId ? 'selected' : ''}>${esc(p.brand)} — ${esc(p.name)}</option>`)
+      list
+        .map(p => `<option value="${esc(p.id)}" ${p.id === selectedId ? 'selected' : ''}>${esc(p.brand)} — ${esc(p.name)}${p.paintType ? ` (${esc(p.paintType)})` : ''}</option>`)
         .join('')
     );
   }
@@ -7212,6 +7235,33 @@ function openRecipeModal(recipeId = null) {
         <button id="rm-add-sec" type="button" class="btn btn-sm btn-soft">+ Add Part / Area</button>
       </div>
 
+      <!-- Paint Dropdown Filter Bar -->
+      <div class="panel-inset stack-sm" style="padding:10px 12px; background:var(--bg-surface);">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+          <span style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:var(--text-secondary);">Filter Paint Dropdowns</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span id="rm-paint-count" style="font-size:11px; color:var(--text-muted);" class="mono">${store.state.paints.length} of ${store.state.paints.length} paints</span>
+            <button id="rm-paint-clear" type="button" class="btn btn-sm btn-ghost" style="min-height:24px; padding:0 8px; font-size:11px;">Reset</button>
+          </div>
+        </div>
+        <div class="form-grid-4" style="grid-template-columns: 1.5fr 1fr 1fr 0.9fr;">
+          <input id="rm-paint-search" placeholder="Search name, brand, code..." class="input input-sm" />
+          <select id="rm-paint-brand" class="select select-sm">
+            <option value="all">All Brands</option>
+            ${[...new Set(store.state.paints.map(p => p.brand).filter(Boolean))].sort().map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join('')}
+          </select>
+          <select id="rm-paint-type" class="select select-sm">
+            <option value="all">All Types</option>
+            ${[...new Set(store.state.paints.map(p => p.paintType).filter(Boolean))].sort().map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('')}
+          </select>
+          <select id="rm-paint-stock" class="select select-sm">
+            <option value="all">All Stock</option>
+            <option value="available">In Stock / Low</option>
+            <option value="in_stock">In Stock Only</option>
+          </select>
+        </div>
+      </div>
+
       <div id="rm-sections" class="stack-md"></div>
 
       <div style="display:flex; justify-content:flex-end; gap:8px; padding-top:8px; border-top:1px solid var(--border-subtle);">
@@ -7224,6 +7274,46 @@ function openRecipeModal(recipeId = null) {
   renderSections();
 
   const secRoot = document.getElementById('rm-sections');
+
+  function refreshPaintDropdowns() {
+    const countEl = document.getElementById('rm-paint-count');
+    if (countEl) {
+      countEl.textContent = `${getFilteredPaints().length} of ${store.state.paints.length} paints`;
+    }
+    secRoot.querySelectorAll('select[data-comp-paint]').forEach(sel => {
+      const [s, st, c] = sel.dataset.compPaint.split(':').map(Number);
+      const currentId = draft.sections[s]?.steps[st]?.components[c]?.paintId || '';
+      sel.innerHTML = paintOptionsHtml(currentId);
+    });
+  }
+
+  document.getElementById('rm-paint-search').addEventListener('input', e => {
+    paintFilter.search = e.target.value;
+    refreshPaintDropdowns();
+  });
+  document.getElementById('rm-paint-brand').addEventListener('change', e => {
+    paintFilter.brand = e.target.value;
+    refreshPaintDropdowns();
+  });
+  document.getElementById('rm-paint-type').addEventListener('change', e => {
+    paintFilter.paintType = e.target.value;
+    refreshPaintDropdowns();
+  });
+  document.getElementById('rm-paint-stock').addEventListener('change', e => {
+    paintFilter.stock = e.target.value;
+    refreshPaintDropdowns();
+  });
+  document.getElementById('rm-paint-clear').addEventListener('click', () => {
+    paintFilter.search = '';
+    paintFilter.brand = 'all';
+    paintFilter.paintType = 'all';
+    paintFilter.stock = 'all';
+    document.getElementById('rm-paint-search').value = '';
+    document.getElementById('rm-paint-brand').value = 'all';
+    document.getElementById('rm-paint-type').value = 'all';
+    document.getElementById('rm-paint-stock').value = 'all';
+    refreshPaintDropdowns();
+  });
 
   function refreshStepPreview(sIdx, stIdx) {
     const st = draft.sections[sIdx]?.steps[stIdx];
