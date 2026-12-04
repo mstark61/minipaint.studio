@@ -1301,7 +1301,7 @@ const __modules = Object.create(null);
 __modules['src/data/masterPaints.js'] = (function () {
 // ==========================================================================
 // Curated Offline Master Miniature Paint Catalog
-// Covers Citadel, Vallejo, AK Interactive 3rd Gen, Pro Acryl, Army Painter, Two Thin Coats
+// Covers Citadel, Warhammer Tone Pro, Vallejo, AK Interactive 3rd Gen, Pro Acryl, Army Painter, Two Thin Coats
 // ==========================================================================
 
 const PAINT_TYPES = [
@@ -1318,6 +1318,7 @@ const PAINT_TYPES = [
 
 const DEFAULT_BRANDS = [
   'Citadel / Warhammer',
+  'Warhammer Tone Pro',
   'Vallejo',
   'AK Interactive',
   'Pro Acryl',
@@ -1573,7 +1574,50 @@ const RAW_CATALOG = [
   ['Pro Acryl', 'Black Wash', 'MPA-051', 'Wash', 'Shade', '#1C1D1F'],
   ['Pro Acryl', 'Flesh Wash', 'MPA-053', 'Wash', 'Shade', '#7A3E2A'],
   ['Pro Acryl', 'Transparent Blue', 'MPA-065', 'Transparent', 'Contrast', '#1158B5'],
-  ['Pro Acryl', 'Transparent White', 'MPA-061', 'Transparent', 'Layer', '#F4F6F8']
+  ['Pro Acryl', 'Transparent White', 'MPA-061', 'Transparent', 'Layer', '#F4F6F8'],
+
+  // --- WARHAMMER TONE PRO (30 colour families × 5 tones = 150 paints) ---
+  ...[
+    ['Carmine Blades', ['#3C262A', '#5B3539', '#750019', '#910022', '#C64D50']],
+    ['Bloodtoof Red', ['#581E16', '#94001E', '#AD072B', '#D60020', '#EF353C']],
+    ['Chotec Orange', ['#93150B', '#B82F2D', '#E04A33', '#F56230', '#F78030']],
+    ["Ta'unar Ochre", ['#BB5528', '#D27144', '#E78344', '#EA9B6B', '#E9B06E']],
+    ['Khemri Sands', ['#6C4B12', '#8D5E06', '#B1791E', '#CF8400', '#DC9A00']],
+    ['Hawkshroud Yellow', ['#F69113', '#FBA200', '#FEBB00', '#FFD300', '#FDE07E']],
+    ['Megaboss Yellow', ['#F9AD00', '#F8CE00', '#FFE440', '#F8E85F', '#FFF175']],
+    ['Plague Toad Venom', ['#49892D', '#549B32', '#80C234', '#9CC829', '#C8D600']],
+    ['Kruleboyz Green', ['#4A7D36', '#627F3C', '#7A823F', '#939859', '#AEB16C']],
+    ['Lustria Green', ['#004816', '#006929', '#007931', '#34AD40', '#4EB33F']],
+    ['Kasrkin Green', ['#001B1B', '#1F4530', '#40713C', '#678E55', '#86A978']],
+    ['Hierotek Green', ['#00321C', '#00542D', '#006A2E', '#00894E', '#00B681']],
+    ['Green Morkshroom', ['#143230', '#004F48', '#006458', '#007B6D', '#37AC83']],
+    ['Seraphon Blue', ['#002F34', '#004650', '#006874', '#008D92', '#00B7B9']],
+    ['Craventhrone Cloak', ['#08232E', '#12373E', '#164858', '#41717D', '#598A8E']],
+    ['Stormwolf Blue', ['#233F55', '#405568', '#54697D', '#6E95A4', '#87AFB9']],
+    ['Scinari Blue', ['#004789', '#005895', '#006C9A', '#0088BB', '#009AB9']],
+    ['Blue Gorkshroom', ['#002356', '#004487', '#0057A3', '#006CAD', '#007BB2']],
+    ['Ultramar Blue', ['#001A42', '#0F3062', '#0D4F88', '#436CA1', '#6D9ECF']],
+    ['Shalaxi Violet', ['#130040', '#262E6D', '#324E99', '#6472B9', '#7E8BC8']],
+    ['Enrapturess Dusk', ['#1E1435', '#413549', '#534D5E', '#6E6773', '#817A86']],
+    ['Hive Fleet Purple', ['#1E1A40', '#3C1E54', '#655192', '#8769B1', '#8F82AE']],
+    ['Magnus the Red', ['#3A202D', '#4A123E', '#76003F', '#9A1B59', '#AA4277']],
+    ['Eye of Terror', ['#920030', '#BD0047', '#C20060', '#D4417B', '#DB6499']],
+    ['Carthalos Skin', ['#241815', '#2D140C', '#4E2212', '#5F3A37', '#795346']],
+    ['Celestine Skin', ['#CD8169', '#D58B70', '#D99578', '#EAA889', '#DDB398']],
+    ['Gnarlwood', ['#342928', '#514235', '#725C44', '#776857', '#887B67']],
+    ['Necrolith Bone', ['#877561', '#B0916A', '#B99F7D', '#C1AB86', '#BCB79E']],
+    ['Dataslate Grey', ['#2B2D28', '#3E3D35', '#555650', '#737069', '#878983']],
+    ['Blackstone Void', ['#000208', '#4E5458', '#6E7074', '#9B9D9F', '#FFFFFF']]
+  ].flatMap(([family, hexes]) =>
+    hexes.map((hex, i) => [
+      'Warhammer Tone Pro',
+      `${family} ${i + 1}`,
+      `Tone ${i + 1}`,
+      family,
+      i < 3 ? 'Base' : 'Layer',
+      hex
+    ])
+  )
 ];
 
 const MASTER_PAINTS = RAW_CATALOG.map(([brand, name, productNumber, setName, paintType, hex], idx) => ({
