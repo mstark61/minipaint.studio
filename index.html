@@ -1204,13 +1204,9 @@ button:disabled {
           <span>🎯</span>
           <span>Desk Mode</span>
         </button>
-        <button id="btn-quick-gdrive" type="button" class="btn btn-sm btn-soft hidden" title="1-Tap Two-Way Google Drive Smart Sync">
-          <span>☁</span>
-          <span data-gd-quick-label class="hide-xs">Drive Sync</span>
-        </button>
-        <button id="btn-open-data" type="button" class="btn btn-sm btn-secondary" title="Google Drive Sync, Linked Local File &amp; JSON Backup">
+        <button id="btn-open-data" type="button" class="btn btn-sm btn-secondary" title="Linked Local File &amp; JSON Backup">
           <span>⇄</span>
-          <span class="hide-xs">Drive / Sync</span>
+          <span class="hide-xs">Sync</span>
         </button>
         <button id="btn-new-job" type="button" class="btn btn-sm btn-primary" title="Create Paint Job (Press N)">
           <span>+</span>
@@ -2876,363 +2872,6 @@ async function readStateFromHandle(handle) {
   return { DB_NAME, DB_VERSION, STORE_NAME, LS_KEY, uid, inferPaintType, migrateStateToV2, mergeStates, loadPersistedState, savePersistedState, saveSnapshot, listSnapshots, supportsFileSystemSync, getLinkedFileHandle, linkNewSyncFile, linkExistingSyncFile, unlinkSyncFile, writeStateToHandle, readStateFromHandle };
 })();
 
-// --- Module: src/db/googleDrive.js ---
-__modules['src/db/googleDrive.js'] = (function () {
-// ==========================================================================
-// Serverless Google Drive Cloud Sync (Google Identity Services + Drive API v3)
-// Uses non-sensitive `drive.file` scope to sync `minipaint_studio_sync.json`
-// across Phone, Tablet & Desktop with zero backend server.
-// ==========================================================================
-
-const GSI_SCRIPT_URL = 'https://accounts.google.com/gsi/client';
-const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
-const GDRIVE_CFG_KEY = 'minipaint_gdrive_cfg_v2';
-const GDRIVE_TOKEN_SS_KEY = 'minipaint_gdrive_token_v2';
-const DEFAULT_DRIVE_FILENAME = 'minipaint_studio_sync.json';
-
-let gsiLoadPromise = null;
-let memoryToken = null;
-let memoryTokenExpiry = 0;
-
-function isGoogleOAuthSupportedOrigin() {
-  if (typeof window === 'undefined') return false;
-  const proto = window.location.protocol;
-  return proto === 'https:' || proto === 'http:';
-}
-
-function loadGDriveConfig() {
-  const fallback = {
-    clientId: '',
-    fileId: '',
-    fileName: DEFAULT_DRIVE_FILENAME,
-    autoSync: false,
-    lastSyncedAt: 0
-  };
-  try {
-    const raw = localStorage.getItem(GDRIVE_CFG_KEY);
-    if (!raw) return fallback;
-    const parsed = JSON.parse(raw);
-    return {
-      clientId: String(parsed.clientId || '').trim(),
-      fileId: String(parsed.fileId || '').trim(),
-      fileName: String(parsed.fileName || DEFAULT_DRIVE_FILENAME).trim() || DEFAULT_DRIVE_FILENAME,
-      autoSync: Boolean(parsed.autoSync),
-      lastSyncedAt: Number(parsed.lastSyncedAt) || 0
-    };
-  } catch {
-    return fallback;
-  }
-}
-
-function saveGDriveConfig(cfg) {
-  const clean = {
-    clientId: String(cfg.clientId || '').trim(),
-    fileId: String(cfg.fileId || '').trim(),
-    fileName: String(cfg.fileName || DEFAULT_DRIVE_FILENAME).trim() || DEFAULT_DRIVE_FILENAME,
-    autoSync: Boolean(cfg.autoSync),
-    lastSyncedAt: Number(cfg.lastSyncedAt) || 0
-  };
-  try {
-    localStorage.setItem(GDRIVE_CFG_KEY, JSON.stringify(clean));
-  } catch {
-    // Ignore private-browsing quota issues
-  }
-  return clean;
-}
-
-// Auto-import Client ID if opened via a `#gdrive_client=...` setup link on mobile
-function consumeUrlHashGDriveSetup() {
-  if (typeof window === 'undefined' || !window.location.hash) return null;
-  const hash = window.location.hash.slice(1);
-  const match = hash.match(/(?:^|&)gdrive_client=([^&]+)/);
-  if (!match) return null;
-  let cid = '';
-  try {
-    cid = decodeURIComponent(match[1].replace(/\+/g, ' ')).trim();
-  } catch {
-    cid = match[1].trim();
-  }
-  if (!cid) return null;
-
-  const cur = loadGDriveConfig();
-  cur.clientId = cid;
-  const saved = saveGDriveConfig(cur);
-
-  try {
-    const cleanUrl = window.location.pathname + window.location.search;
-    window.history.replaceState(null, '', cleanUrl);
-  } catch {
-    // Ignore history errors on restricted origins
-  }
-  return saved;
-}
-
-function buildPhoneSetupLink(clientId) {
-  const base = window.location.origin + window.location.pathname + window.location.search;
-  return `${base}#gdrive_client=${encodeURIComponent(clientId.trim())}`;
-}
-
-function preloadGoogleIdentityScript() {
-  if (!isGoogleOAuthSupportedOrigin()) return Promise.resolve(false);
-  if (typeof window !== 'undefined' && window.google?.accounts?.oauth2) {
-    return Promise.resolve(true);
-  }
-  if (gsiLoadPromise) return gsiLoadPromise;
-
-  gsiLoadPromise = new Promise((resolve, reject) => {
-    const existing = document.querySelector(`script[src="${GSI_SCRIPT_URL}"]`);
-    if (existing) {
-      existing.addEventListener('load', () => resolve(true), { once: true });
-      existing.addEventListener('error', () => {
-        gsiLoadPromise = null;
-        reject(new Error('Could not load Google Sign-In script. Check your internet connection.'));
-      }, { once: true });
-      return;
-    }
-
-    const script = document.createElement('script');
-    script.src = GSI_SCRIPT_URL;
-    script.async = true;
-    script.defer = true;
-
-    const timer = setTimeout(() => {
-      gsiLoadPromise = null;
-      reject(new Error('Timed out loading Google Sign-In script.'));
-    }, 10000);
-
-    script.onload = () => {
-      clearTimeout(timer);
-      resolve(true);
-    };
-    script.onerror = () => {
-      clearTimeout(timer);
-      gsiLoadPromise = null;
-      reject(new Error('Could not reach accounts.google.com. Check internet or ad-blocker settings.'));
-    };
-    document.head.appendChild(script);
-  });
-
-  return gsiLoadPromise;
-}
-
-function getCachedToken() {
-  if (memoryToken && Date.now() < memoryTokenExpiry - 30000) {
-    return memoryToken;
-  }
-  try {
-    const raw = sessionStorage.getItem(GDRIVE_TOKEN_SS_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed.token && Date.now() < parsed.expiry - 30000) {
-        memoryToken = parsed.token;
-        memoryTokenExpiry = parsed.expiry;
-        return memoryToken;
-      }
-    }
-  } catch {
-    // Ignore sessionStorage errors
-  }
-  return null;
-}
-
-function setCachedToken(token, expiresInSec = 3599) {
-  memoryToken = token;
-  memoryTokenExpiry = Date.now() + Number(expiresInSec || 3599) * 1000;
-  try {
-    sessionStorage.setItem(
-      GDRIVE_TOKEN_SS_KEY,
-      JSON.stringify({ token: memoryToken, expiry: memoryTokenExpiry })
-    );
-  } catch {
-    // Ignore
-  }
-}
-
-function clearGDriveToken() {
-  memoryToken = null;
-  memoryTokenExpiry = 0;
-  try {
-    sessionStorage.removeItem(GDRIVE_TOKEN_SS_KEY);
-  } catch {
-    // Ignore
-  }
-}
-
-function hasActiveGDriveToken() {
-  return Boolean(getCachedToken());
-}
-
-// IMPORTANT: When `window.google.accounts.oauth2` is already preloaded, calling this
-// directly inside a click handler triggers `requestAccessToken` synchronously so
-// mobile Safari / iOS never blocks the OAuth popup.
-function requestGDriveToken(clientId, opts = {}) {
-  const { forceConsent = false } = opts;
-  if (!isGoogleOAuthSupportedOrigin()) {
-    return Promise.reject(
-      new Error('Google Sign-In requires an https:// or http://localhost page (such as GitHub Pages).')
-    );
-  }
-  const cid = String(clientId || '').trim();
-  if (!cid) {
-    return Promise.reject(new Error('Enter your Google OAuth Client ID first.'));
-  }
-
-  if (!forceConsent) {
-    const existing = getCachedToken();
-    if (existing) return Promise.resolve(existing);
-  }
-
-  const runTokenFlow = () =>
-    new Promise((resolve, reject) => {
-      const oauth2 = window.google?.accounts?.oauth2;
-      if (!oauth2) {
-        reject(new Error('Google Identity Services is still loading—please tap again in a moment.'));
-        return;
-      }
-      const tokenClient = oauth2.initTokenClient({
-        client_id: cid,
-        scope: DRIVE_SCOPE,
-        callback: resp => {
-          if (resp.error) {
-            reject(new Error(resp.error_description || resp.error || 'Google Drive authorization failed'));
-            return;
-          }
-          setCachedToken(resp.access_token, resp.expires_in);
-          resolve(resp.access_token);
-        },
-        error_callback: err => {
-          const msg =
-            err?.type === 'popup_closed'
-              ? 'Google sign-in popup was closed.'
-              : err?.type === 'popup_failed_to_open'
-                ? 'Popup blocked by browser. Allow popups for this site and try again.'
-                : err?.message || 'Google authorization could not complete.';
-          reject(new Error(msg));
-        }
-      });
-
-      tokenClient.requestAccessToken({ prompt: forceConsent ? 'consent' : '' });
-    });
-
-  if (window.google?.accounts?.oauth2) {
-    return runTokenFlow();
-  }
-  return preloadGoogleIdentityScript().then(() => runTokenFlow());
-}
-
-async function driveFetch(url, token, options = {}) {
-  const headers = {
-    Authorization: `Bearer ${token}`,
-    ...(options.headers || {})
-  };
-  const res = await fetch(url, { ...options, headers });
-  if (res.status === 401) {
-    clearGDriveToken();
-    throw new Error('Google Drive session expired. Tap Sync again to reconnect.');
-  }
-  if (!res.ok) {
-    let detail = `HTTP ${res.status}`;
-    try {
-      const errJson = await res.json();
-      if (errJson?.error?.message) detail = errJson.error.message;
-    } catch {
-      // Ignore non-JSON body
-    }
-    const err = new Error(`Google Drive error: ${detail}`);
-    err.status = res.status;
-    throw err;
-  }
-  return res;
-}
-
-async function findDriveSyncFile(token, config) {
-  const fileName = config.fileName || DEFAULT_DRIVE_FILENAME;
-
-  // 1. Check cached fileId first
-  if (config.fileId) {
-    try {
-      const res = await driveFetch(
-        `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(config.fileId)}?fields=id,name,modifiedTime,trashed`,
-        token
-      );
-      const meta = await res.json();
-      if (meta && meta.id && !meta.trashed) {
-        return meta;
-      }
-    } catch (err) {
-      if (err.status !== 404) throw err;
-    }
-  }
-
-  // 2. Search by filename in My Drive
-  const safeName = fileName.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-  const q = `name = '${safeName}' and trashed = false and mimeType != 'application/vnd.google-apps.folder'`;
-  const url = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&orderBy=modifiedTime desc&pageSize=5&fields=files(id,name,modifiedTime,size)`;
-  const res = await driveFetch(url, token);
-  const data = await res.json();
-  const files = Array.isArray(data.files) ? data.files : [];
-  return files[0] || null;
-}
-
-async function downloadDriveSyncState(token, fileId) {
-  const url = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`;
-  const res = await driveFetch(url, token);
-  const text = await res.text();
-  const parsed = JSON.parse(text);
-  if (!parsed || !Array.isArray(parsed.jobs) || !Array.isArray(parsed.paints)) {
-    throw new Error('The file on Google Drive is not a valid MiniPaint Studio JSON state.');
-  }
-  return parsed;
-}
-
-async function uploadDriveSyncState(token, state, config) {
-  const fileName = config.fileName || DEFAULT_DRIVE_FILENAME;
-  const jsonText = JSON.stringify(state, null, 2);
-
-  // Check if file already exists
-  const existing = await findDriveSyncFile(token, config);
-
-  if (existing && existing.id) {
-    const url = `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(existing.id)}?uploadType=media&fields=id,name,modifiedTime`;
-    const res = await driveFetch(url, token, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json; charset=UTF-8' },
-      body: jsonText
-    });
-    return await res.json();
-  }
-
-  // Create new file in My Drive via multipart upload
-  const boundary = 'mp_drive_sync_' + Date.now().toString(36);
-  const metadata = {
-    name: fileName,
-    mimeType: 'application/json',
-    description: 'MiniPaint Studio v2 Cross-Device Sync State'
-  };
-  const multipartBody = new Blob(
-    [
-      `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n`,
-      JSON.stringify(metadata),
-      `\r\n--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n`,
-      jsonText,
-      `\r\n--${boundary}--`
-    ],
-    { type: `multipart/related; boundary=${boundary}` }
-  );
-
-  const url = 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,modifiedTime';
-  const res = await driveFetch(url, token, {
-    method: 'POST',
-    headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
-    body: multipartBody
-  });
-  return await res.json();
-}
-
-
-  return { DEFAULT_DRIVE_FILENAME, isGoogleOAuthSupportedOrigin, loadGDriveConfig, saveGDriveConfig, consumeUrlHashGDriveSetup, buildPhoneSetupLink, preloadGoogleIdentityScript, clearGDriveToken, hasActiveGDriveToken, requestGDriveToken, findDriveSyncFile, downloadDriveSyncState, uploadDriveSyncState };
-})();
-
 // --- Module: src/state/store.js ---
 __modules['src/state/store.js'] = (function () {
 // ==========================================================================
@@ -3241,7 +2880,6 @@ __modules['src/state/store.js'] = (function () {
 const { DEFAULT_BRANDS } = __modules['src/data/masterPaints.js'];
 const { mixPaintsHex, normalizeHex } = __modules['src/utils/color.js'];
 const { uid, migrateStateToV2, loadPersistedState, savePersistedState, getLinkedFileHandle, writeStateToHandle } = __modules['src/db/storage.js'];
-const { loadGDriveConfig, saveGDriveConfig, consumeUrlHashGDriveSetup, hasActiveGDriveToken, requestGDriveToken, uploadDriveSyncState } = __modules['src/db/googleDrive.js'];
 const STATUS_FLOW = ['unbuilt', 'primed', 'wip', 'based', 'done'];
 const STATUS_LABELS = {
   unbuilt: 'Unbuilt',
@@ -3491,16 +3129,11 @@ function createSeedState() {
 // Reactive Store Singleton
 // ==========================================================================
 
-let gdriveDebounceTimer = null;
-
 const store = {
   state: createSeedState(),
   storageMode: 'Initializing…',
   linkedFileName: null,
   autoSyncLinkedFile: false,
-  gdriveConfig: loadGDriveConfig(),
-  gdriveSyncing: false,
-  justImportedGDriveHash: false,
 
   activeTab: 'catalog',
   activeJobId: null,
@@ -3533,14 +3166,6 @@ const store = {
   },
 
   async init() {
-    const hashCfg = consumeUrlHashGDriveSetup();
-    if (hashCfg) {
-      this.gdriveConfig = hashCfg;
-      this.justImportedGDriveHash = true;
-    } else {
-      this.gdriveConfig = loadGDriveConfig();
-    }
-
     const { state: loaded, mode } = await loadPersistedState();
     this.storageMode = mode;
     if (loaded) {
@@ -3582,23 +3207,6 @@ const store = {
       } catch {
         // Ignore silent background file write errors if permission expired
       }
-    }
-    if (this.gdriveConfig?.autoSync && this.gdriveConfig?.clientId && hasActiveGDriveToken()) {
-      clearTimeout(gdriveDebounceTimer);
-      gdriveDebounceTimer = setTimeout(async () => {
-        try {
-          const token = await requestGDriveToken(this.gdriveConfig.clientId);
-          const meta = await uploadDriveSyncState(token, this.state, this.gdriveConfig);
-          this.gdriveConfig = saveGDriveConfig({
-            ...this.gdriveConfig,
-            fileId: meta?.id || this.gdriveConfig.fileId,
-            lastSyncedAt: Date.now()
-          });
-          this.notify();
-        } catch {
-          // Silent background failure if offline or session expired
-        }
-      }, 2200);
     }
   },
 
@@ -8113,7 +7721,6 @@ __modules['src/app.js'] = (function () {
 // Enhanced Local Backup / Smart Merge / Linked File Sync & PWA Registration
 // ==========================================================================
 const { uid, migrateStateToV2, mergeStates, saveSnapshot, listSnapshots, supportsFileSystemSync, getLinkedFileHandle, linkNewSyncFile, linkExistingSyncFile, unlinkSyncFile, writeStateToHandle, readStateFromHandle } = __modules['src/db/storage.js'];
-const { DEFAULT_DRIVE_FILENAME, isGoogleOAuthSupportedOrigin, saveGDriveConfig, buildPhoneSetupLink, preloadGoogleIdentityScript, hasActiveGDriveToken, clearGDriveToken, requestGDriveToken, findDriveSyncFile, downloadDriveSyncState, uploadDriveSyncState } = __modules['src/db/googleDrive.js'];
 const { store, createSeedState, STATUS_FLOW, STATUS_LABELS, esc, toast, showModal, closeModal, confirmDialog, downloadFile } = __modules['src/state/store.js'];
 const { startTimerForJob, stopAndLogTimer, syncTimerLoop } = __modules['src/state/timer.js'];
 const { renderCatalogView, openNewJobModal, openJobModal } = __modules['src/views/catalogView.js'];
@@ -8136,40 +7743,14 @@ function switchTab(tab) {
   renderActiveView();
 }
 
-function formatShortSyncTime(ts) {
-  if (!ts) return '';
-  const d = new Date(ts);
-  return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-}
-
 function updateHeaderAndNavBadges() {
   const badge = document.getElementById('storage-badge');
-  const gdCfg = store.gdriveConfig || {};
   if (badge) {
     const parts = [store.storageMode];
-    if (store.gdriveSyncing) {
-      parts.push('☁ Syncing Drive…');
-    } else if (gdCfg.clientId && isGoogleOAuthSupportedOrigin()) {
-      parts.push(
-        gdCfg.lastSyncedAt
-          ? `☁ Drive (${formatShortSyncTime(gdCfg.lastSyncedAt)})`
-          : '☁ Drive Ready'
-      );
-    } else if (store.linkedFileName) {
+    if (store.linkedFileName) {
       parts.push(`📁 ${store.linkedFileName}`);
     }
     badge.textContent = parts.join(' · ');
-  }
-
-  const quickGdBtn = document.getElementById('btn-quick-gdrive');
-  if (quickGdBtn) {
-    const showQuick = Boolean(gdCfg.clientId && isGoogleOAuthSupportedOrigin());
-    quickGdBtn.classList.toggle('hidden', !showQuick);
-    quickGdBtn.disabled = Boolean(store.gdriveSyncing);
-    const labelEl = quickGdBtn.querySelector('[data-gd-quick-label]');
-    if (labelEl) {
-      labelEl.textContent = store.gdriveSyncing ? 'Syncing…' : 'Drive Sync';
-    }
   }
 
   const activeQueueCount = store.state.jobs.filter(j => j.status !== 'done').length;
@@ -8200,140 +7781,14 @@ function renderActiveView() {
 }
 
 // ==========================================================================
-// Google Drive Cloud Sync Actions (Two-Way Merge, Force Push, Force Pull)
-// ==========================================================================
-async function performGoogleDriveSmartSync(opts = {}) {
-  const { refreshModal = false } = opts;
-  if (store.gdriveSyncing) return;
-
-  // Trigger OAuth token request synchronously inside user gesture before any await
-  const tokenPromise = requestGDriveToken(store.gdriveConfig.clientId);
-  store.gdriveSyncing = true;
-  store.notify();
-
-  try {
-    const token = await tokenPromise;
-    const remoteMeta = await findDriveSyncFile(token, store.gdriveConfig);
-
-    if (remoteMeta && remoteMeta.id) {
-      const remoteData = await downloadDriveSyncState(token, remoteMeta.id);
-      await saveSnapshot('Before Google Drive Sync', store.state);
-      const { merged, stats } = mergeStates(store.state, remoteData);
-      store.state = merged;
-      await store.persist();
-
-      const nextCfg = { ...store.gdriveConfig, fileId: remoteMeta.id };
-      const uploaded = await uploadDriveSyncState(token, store.state, nextCfg);
-      store.gdriveConfig = saveGDriveConfig({
-        ...nextCfg,
-        fileId: uploaded?.id || remoteMeta.id,
-        lastSyncedAt: Date.now()
-      });
-
-      syncTimerLoop();
-      toast(
-        `Google Drive synced! (+${stats.jobsAdded} new jobs, ${stats.jobsMerged} updated, +${stats.paintsAdded} paints)`,
-        'success'
-      );
-    } else {
-      const uploaded = await uploadDriveSyncState(token, store.state, store.gdriveConfig);
-      store.gdriveConfig = saveGDriveConfig({
-        ...store.gdriveConfig,
-        fileId: uploaded?.id || '',
-        lastSyncedAt: Date.now()
-      });
-      toast(`Created ${store.gdriveConfig.fileName} on Google Drive!`, 'success');
-    }
-  } catch (err) {
-    toast(err.message || 'Google Drive sync failed', 'error');
-  } finally {
-    store.gdriveSyncing = false;
-    store.notify();
-    if (refreshModal && !document.getElementById('modal-root')?.classList.contains('hidden')) {
-      openBackupSyncModal();
-    }
-  }
-}
-
-async function performGoogleDrivePush() {
-  if (store.gdriveSyncing) return;
-  const tokenPromise = requestGDriveToken(store.gdriveConfig.clientId);
-  store.gdriveSyncing = true;
-  store.notify();
-
-  try {
-    const token = await tokenPromise;
-    const uploaded = await uploadDriveSyncState(token, store.state, store.gdriveConfig);
-    store.gdriveConfig = saveGDriveConfig({
-      ...store.gdriveConfig,
-      fileId: uploaded?.id || store.gdriveConfig.fileId,
-      lastSyncedAt: Date.now()
-    });
-    toast(`Saved ${store.gdriveConfig.fileName} to Google Drive!`, 'success');
-  } catch (err) {
-    toast(err.message || 'Upload to Google Drive failed', 'error');
-  } finally {
-    store.gdriveSyncing = false;
-    store.notify();
-    if (!document.getElementById('modal-root')?.classList.contains('hidden')) {
-      openBackupSyncModal();
-    }
-  }
-}
-
-async function performGoogleDrivePullReplace() {
-  if (store.gdriveSyncing) return;
-  const tokenPromise = requestGDriveToken(store.gdriveConfig.clientId);
-  store.gdriveSyncing = true;
-  store.notify();
-
-  try {
-    const token = await tokenPromise;
-    const remoteMeta = await findDriveSyncFile(token, store.gdriveConfig);
-    if (!remoteMeta || !remoteMeta.id) {
-      toast('No sync file found on Google Drive yet. Use Smart Sync or Push first.', 'info');
-      return;
-    }
-    const remoteData = await downloadDriveSyncState(token, remoteMeta.id);
-    await saveSnapshot('Before Google Drive Pull', store.state);
-    store.state = migrateStateToV2(remoteData);
-    store.gdriveConfig = saveGDriveConfig({
-      ...store.gdriveConfig,
-      fileId: remoteMeta.id,
-      lastSyncedAt: Date.now()
-    });
-    await store.persist();
-    syncTimerLoop();
-    toast('Loaded workspace from Google Drive!', 'success');
-  } catch (err) {
-    toast(err.message || 'Download from Google Drive failed', 'error');
-  } finally {
-    store.gdriveSyncing = false;
-    store.notify();
-    if (!document.getElementById('modal-root')?.classList.contains('hidden')) {
-      openBackupSyncModal();
-    }
-  }
-}
-
-// ==========================================================================
-// Google Drive Sync, Linked Local File & Portable JSON Backup Modal
+// Linked Local File & Portable JSON Backup Modal
 // ==========================================================================
 async function openBackupSyncModal() {
-  if (isGoogleOAuthSupportedOrigin()) {
-    preloadGoogleIdentityScript().catch(() => {});
-  }
-
   const snapshots = await listSnapshots();
   const fsSupported = supportsFileSystemSync();
   const handle = await getLinkedFileHandle();
-  const oauthOk = isGoogleOAuthSupportedOrigin();
-  const gdCfg = store.gdriveConfig || {};
-  const hasClientId = Boolean(gdCfg.clientId);
-  const tokenActive = hasActiveGDriveToken();
-  const currentOrigin = typeof window !== 'undefined' ? window.location.origin : '';
 
-  showModal('Google Drive Sync, Linked File & Local Backup', `
+  showModal('Linked File Sync & Local Backup', `
     <div class="stack-md">
       <!-- Storage Status -->
       <div class="panel-inset stack-sm">
@@ -8342,113 +7797,20 @@ async function openBackupSyncModal() {
           <span class="pill-meta">${store.state.jobs.length} Jobs · ${store.state.paints.length} Paints · ${store.state.recipes.length} Recipes</span>
         </div>
         <p style="font-size:12px; color:var(--text-muted);">
-          100% standalone &amp; serverless: all data lives locally in your browser and syncs across your phone, tablet, and computer via <strong>Google Drive Cloud Sync</strong>, a <strong>Google Drive Desktop Folder</strong>, or a portable <code>.json</code> sync file.
+          100% standalone &amp; serverless: all data lives locally in your browser and can be synced across devices via a <strong>Linked Sync File</strong> or a portable <code>.json</code> sync file.
         </p>
       </div>
 
-      <!-- 1. Direct Google Drive Cloud Sync (OAuth2 + Drive API v3) -->
-      <div class="card card-pad stack-sm" style="border-color: var(--accent-border);">
-        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
-          <h4 style="font-size:14px; font-weight:800; display:flex; align-items:center; gap:6px;">
-            <span>☁</span>
-            <span>Google Drive Cloud Sync (Phone, Tablet &amp; PC)</span>
-          </h4>
-          ${oauthOk
-            ? hasClientId
-              ? `<span class="badge ${tokenActive ? 'stock-in_stock' : 'status-wip'}">${tokenActive ? '● Connected' : 'Client ID Saved'}${gdCfg.lastSyncedAt ? ' · ' + esc(formatShortSyncTime(gdCfg.lastSyncedAt)) : ''}</span>`
-              : `<span class="pill-meta">One-Time Setup</span>`
-            : `<span class="pill-meta">Requires https:// Host</span>`
-          }
-        </div>
-
-        ${oauthOk ? `
-          ${hasClientId ? `
-            <p style="font-size:12px; color:var(--text-secondary);">
-              Syncing file <code>${esc(gdCfg.fileName || DEFAULT_DRIVE_FILENAME)}</code> in your Google Drive. <strong>Smart Sync</strong> merges new jobs, photos, logs &amp; paints from both devices automatically.
-            </p>
-            <div class="toolbar">
-              <button id="gd-smart-sync-btn" type="button" class="btn btn-sm btn-primary" ${store.gdriveSyncing ? 'disabled' : ''}>
-                ${store.gdriveSyncing ? '⏳ Syncing with Drive…' : '⇄ Two-Way Smart Sync'}
-              </button>
-              <button id="gd-push-btn" type="button" class="btn btn-sm btn-soft" ${store.gdriveSyncing ? 'disabled' : ''} title="Overwrite Google Drive file with this device">
-                ⬆ Push to Drive
-              </button>
-              <button id="gd-pull-btn" type="button" class="btn btn-sm btn-secondary" ${store.gdriveSyncing ? 'disabled' : ''} title="Replace this device with Google Drive file">
-                ⬇ Pull from Drive
-              </button>
-            </div>
-            <div class="toolbar" style="justify-content:space-between; padding-top:2px;">
-              <label class="btn btn-sm btn-secondary" style="cursor:pointer;">
-                <input id="gd-autosync-chk" type="checkbox" ${gdCfg.autoSync ? 'checked' : ''} style="accent-color:var(--accent);" />
-                <span>Auto-save to Drive while signed in</span>
-              </label>
-              <div class="toolbar">
-                <button id="gd-copy-phone-link" type="button" class="btn btn-sm btn-ghost" title="Copy a link with your Client ID pre-filled to open on your phone">📋 Copy Phone Setup Link</button>
-                <button id="gd-toggle-cfg" type="button" class="btn btn-sm btn-ghost">⚙ Settings</button>
-                ${tokenActive ? `<button id="gd-signout-btn" type="button" class="btn btn-sm btn-ghost" style="color:var(--rose);">Sign Out</button>` : ''}
-              </div>
-            </div>
-          ` : `
-            <p style="font-size:12px; color:var(--text-secondary);">
-              Connect your own free Google OAuth Client ID once so all your devices can 1-tap sync <code>${esc(DEFAULT_DRIVE_FILENAME)}</code> directly with your Google Drive—no backend server required.
-            </p>
-          `}
-
-          <div id="gd-settings-box" class="${hasClientId ? 'hidden' : ''} panel-inset stack-sm" style="margin-top:4px;">
-            <div style="display:grid; grid-template-columns: 1fr; gap:8px;">
-              <div>
-                <label style="display:block; font-size:11.5px; font-weight:700; color:var(--text-secondary); margin-bottom:4px;">Google OAuth 2.0 Client ID</label>
-                <input id="gd-client-id-in" type="text" value="${esc(gdCfg.clientId || '')}" placeholder="1234567890-abcdefg.apps.googleusercontent.com" class="input mono" style="font-size:12px;" />
-              </div>
-              <div style="display:flex; gap:8px; align-items:flex-end; flex-wrap:wrap;">
-                <div style="flex:1; min-width:180px;">
-                  <label style="display:block; font-size:11.5px; font-weight:700; color:var(--text-secondary); margin-bottom:4px;">Google Drive Sync Filename</label>
-                  <input id="gd-filename-in" type="text" value="${esc(gdCfg.fileName || DEFAULT_DRIVE_FILENAME)}" placeholder="minipaint_studio_sync.json" class="input mono" style="font-size:12px;" />
-                </div>
-                <button id="gd-save-cfg-btn" type="button" class="btn btn-sm btn-primary" style="min-height:38px;">Save Drive Config</button>
-                ${hasClientId ? `<button id="gd-clear-cfg-btn" type="button" class="btn btn-sm btn-ghost" style="color:var(--rose); min-height:38px;">Remove</button>` : ''}
-              </div>
-            </div>
-
-            <details style="font-size:12px; color:var(--text-muted); margin-top:2px;">
-              <summary style="cursor:pointer; color:var(--accent-text); font-weight:600;">How to get a free Google Client ID (2-minute one-time setup)</summary>
-              <ol style="margin:8px 0 0 18px; display:grid; gap:5px; line-height:1.45; color:var(--text-secondary);">
-                <li>Open <strong>console.cloud.google.com</strong> → create/select a project → enable <strong>Google Drive API</strong> under <em>APIs &amp; Services → Library</em>.</li>
-                <li>Under <em>Google Auth Platform / OAuth consent screen</em>, set External, enter app name ("MiniPaint Studio"), and add your email under <em>Test users</em> (no verification needed!).</li>
-                <li>Go to <em>Credentials → Create Credentials → OAuth client ID → Web application</em>.</li>
-                <li>
-                  Under <strong>Authorized JavaScript origins</strong>, add this exact origin:
-                  <span style="display:inline-flex; align-items:center; gap:6px; margin-top:3px;">
-                    <code style="padding:2px 6px; background:var(--bg-card); border-radius:4px;">${esc(currentOrigin)}</code>
-                    <button id="gd-copy-origin-btn" type="button" class="btn btn-sm btn-secondary" style="min-height:22px; padding:0 7px; font-size:11px;">Copy</button>
-                  </span>
-                </li>
-                <li>Copy the generated <code>.apps.googleusercontent.com</code> Client ID and paste it above!</li>
-              </ol>
-            </details>
-          </div>
-        ` : `
-          <div class="panel-inset stack-sm" style="font-size:12px; color:var(--text-secondary);">
-            <p>
-              You opened <code>index.html</code> directly as a local file (<code>file://</code>). All app features work offline right here!
-            </p>
-            <p style="color:var(--text-muted);">
-              <strong>Tip:</strong> Google blocks sign-in popups on <code>file://</code> paths. To use <strong>1-tap Google Drive Cloud Sync</strong> on your phone &amp; PC, upload this standalone <code>index.html</code> to <strong>GitHub Pages</strong> (<code>https://</code>)—or sync right now using your <strong>Google Drive Desktop Folder</strong> below!
-            </p>
-          </div>
-        `}
-      </div>
-
-      <!-- 2. File System Sync (Google Drive for Desktop / iCloud / Local Disk) -->
+      <!-- 1. File System Sync (Local / Cloud-Synced Folder) -->
       <div class="card card-pad stack-sm">
         <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
-          <h4 style="font-size:13.5px; font-weight:700;">📁 Linked Sync File (Google Drive Desktop / Local Folder)</h4>
-          ${handle ? `<span class="badge stock-in_stock">Linked: ${esc(handle.name)}</span>` : `<span class="pill-meta">No OAuth Needed</span>`}
+          <h4 style="font-size:13.5px; font-weight:700;">📁 Linked Sync File (Local / Synced Folder)</h4>
+          ${handle ? `<span class="badge stock-in_stock">Linked: ${esc(handle.name)}</span>` : `<span class="pill-meta">No Sign-In Needed</span>`}
         </div>
 
         ${fsSupported ? (
           handle ? `
-            <p style="font-size:12px; color:var(--text-secondary);">Directly reading &amp; writing <strong>${esc(handle.name)}</strong> on disk (great for a synced Google Drive, iCloud, or Dropbox folder).</p>
+            <p style="font-size:12px; color:var(--text-secondary);">Directly reading &amp; writing <strong>${esc(handle.name)}</strong> on disk (great for a synced local, iCloud, or Dropbox folder).</p>
             <div class="toolbar">
               <button id="fs-push-btn" type="button" class="btn btn-sm btn-primary">⬆ Save to Linked File</button>
               <button id="fs-pull-merge-btn" type="button" class="btn btn-sm btn-soft">⬇ Smart Merge from File</button>
@@ -8459,18 +7821,18 @@ async function openBackupSyncModal() {
               <button id="fs-unlink-btn" type="button" class="btn btn-sm btn-ghost" style="color:var(--rose);">Unlink</button>
             </div>
           ` : `
-            <p style="font-size:12px; color:var(--text-muted);">Point MiniPaint Studio to <code>minipaint_studio_sync.json</code> inside your local Google Drive, iCloud Drive, or Dropbox folder for instant file syncing with zero sign-in.</p>
+            <p style="font-size:12px; color:var(--text-muted);">Point MiniPaint Studio to <code>minipaint_studio_sync.json</code> inside a local or cloud-synced folder (such as iCloud Drive or Dropbox) for instant file syncing with zero sign-in.</p>
             <div class="toolbar">
               <button id="fs-create-link-btn" type="button" class="btn btn-sm btn-soft">+ Create New Sync File</button>
               <button id="fs-open-link-btn" type="button" class="btn btn-sm btn-secondary">Link Existing .json File</button>
             </div>
           `
         ) : `
-          <p style="font-size:12px; color:var(--text-muted);">Direct folder linking requires desktop Chrome/Edge. On Safari/iOS/Firefox, use <strong>Google Drive Cloud Sync</strong> above or <strong>Save / Smart Merge (.json)</strong> below via your Files / Google Drive app.</p>
+          <p style="font-size:12px; color:var(--text-muted);">Direct folder linking requires desktop Chrome/Edge. On Safari/iOS/Firefox, use <strong>Save / Smart Merge (.json)</strong> below via your Files app.</p>
         `}
       </div>
 
-      <!-- 3. Universal JSON Export / Smart Merge / Full Replace -->
+      <!-- 2. Universal JSON Export / Smart Merge / Full Replace -->
       <div class="card card-pad stack-sm">
         <h4 style="font-size:13.5px; font-weight:700;">📦 Manual Sync File &amp; Backup (.json)</h4>
         <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap:8px;">
@@ -8485,7 +7847,7 @@ async function openBackupSyncModal() {
           </label>
         </div>
         <p style="font-size:11.5px; color:var(--text-muted);">
-          Works offline on every browser &amp; OS: save <code>minipaint_studio_sync.json</code> to your device or Google Drive app, then <strong>Smart Merge</strong> on another device without overwriting progress.
+          Works offline on every browser &amp; OS: save <code>minipaint_studio_sync.json</code> to your device or cloud storage, then <strong>Smart Merge</strong> on another device without overwriting progress.
         </p>
       </div>
 
@@ -8517,94 +7879,6 @@ async function openBackupSyncModal() {
       </div>
     </div>
   `);
-
-  // Bind Google Drive Cloud Sync controls
-  document.getElementById('gd-smart-sync-btn')?.addEventListener('click', () => {
-    performGoogleDriveSmartSync({ refreshModal: true });
-  });
-  document.getElementById('gd-push-btn')?.addEventListener('click', () => {
-    performGoogleDrivePush();
-  });
-  document.getElementById('gd-pull-btn')?.addEventListener('click', () => {
-    confirmDialog({
-      title: 'Replace Local Workspace from Google Drive?',
-      message: 'A local Restore Snapshot will be saved automatically first. If you want to combine changes from both devices without overwriting, use "Two-Way Smart Sync" instead.',
-      confirmLabel: 'Save Snapshot & Pull',
-      danger: false,
-      onConfirm: () => performGoogleDrivePullReplace()
-    });
-  });
-
-  document.getElementById('gd-autosync-chk')?.addEventListener('change', e => {
-    store.gdriveConfig = saveGDriveConfig({
-      ...store.gdriveConfig,
-      autoSync: e.target.checked
-    });
-    toast(e.target.checked ? 'Auto-save to Google Drive enabled (while signed in)' : 'Google Drive auto-save paused');
-  });
-
-  document.getElementById('gd-toggle-cfg')?.addEventListener('click', () => {
-    document.getElementById('gd-settings-box')?.classList.toggle('hidden');
-  });
-
-  document.getElementById('gd-save-cfg-btn')?.addEventListener('click', () => {
-    const cid = (document.getElementById('gd-client-id-in')?.value || '').trim();
-    const fname = (document.getElementById('gd-filename-in')?.value || '').trim() || DEFAULT_DRIVE_FILENAME;
-    if (!cid) {
-      toast('Paste your Google OAuth Client ID first', 'error');
-      return;
-    }
-    const prevName = store.gdriveConfig?.fileName;
-    store.gdriveConfig = saveGDriveConfig({
-      ...store.gdriveConfig,
-      clientId: cid,
-      fileName: fname,
-      fileId: prevName === fname ? (store.gdriveConfig?.fileId || '') : ''
-    });
-    store.notify();
-    openBackupSyncModal();
-    toast('Google Drive Client ID saved! Tap "Two-Way Smart Sync" to connect.', 'success');
-  });
-
-  document.getElementById('gd-clear-cfg-btn')?.addEventListener('click', () => {
-    clearGDriveToken();
-    store.gdriveConfig = saveGDriveConfig({
-      clientId: '',
-      fileId: '',
-      fileName: DEFAULT_DRIVE_FILENAME,
-      autoSync: false,
-      lastSyncedAt: 0
-    });
-    store.notify();
-    openBackupSyncModal();
-    toast('Google Drive configuration removed');
-  });
-
-  document.getElementById('gd-signout-btn')?.addEventListener('click', () => {
-    clearGDriveToken();
-    store.notify();
-    openBackupSyncModal();
-    toast('Signed out of Google Drive session');
-  });
-
-  document.getElementById('gd-copy-origin-btn')?.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(currentOrigin);
-      toast(`Copied ${currentOrigin}`, 'success');
-    } catch {
-      toast(currentOrigin, 'info');
-    }
-  });
-
-  document.getElementById('gd-copy-phone-link')?.addEventListener('click', async () => {
-    const link = buildPhoneSetupLink(store.gdriveConfig.clientId);
-    try {
-      await navigator.clipboard.writeText(link);
-      toast('Phone setup link copied! Open it on your phone/tablet to auto-configure Drive Sync.', 'success');
-    } catch {
-      toast('Could not copy automatically—copy your Client ID from Settings.', 'info');
-    }
-  });
 
   // Bind File System Sync controls
   document.getElementById('fs-create-link-btn')?.addEventListener('click', async () => {
@@ -8678,7 +7952,7 @@ async function openBackupSyncModal() {
 
   // JSON Export / Merge / Replace
   document.getElementById('bk-export-sync-json').addEventListener('click', () => {
-    const filename = store.gdriveConfig?.fileName || DEFAULT_DRIVE_FILENAME;
+    const filename = 'minipaint_studio_sync.json';
     downloadFile(filename, JSON.stringify(store.state, null, 2), 'application/json');
     toast(`Saved ${filename}!`, 'success');
   });
@@ -8774,7 +8048,6 @@ function bindGlobalEvents() {
 
   document.getElementById('btn-new-job')?.addEventListener('click', openNewJobModal);
   document.getElementById('btn-open-data')?.addEventListener('click', openBackupSyncModal);
-  document.getElementById('btn-quick-gdrive')?.addEventListener('click', () => performGoogleDriveSmartSync());
   document.getElementById('btn-open-desk-top')?.addEventListener('click', () => openDeskMode());
   document.getElementById('btn-open-desk-mobile')?.addEventListener('click', () => openDeskMode());
 
@@ -9034,15 +8307,6 @@ async function bootstrap() {
   syncTimerLoop();
   switchTab('catalog');
   registerPwaServiceWorker();
-
-  if (isGoogleOAuthSupportedOrigin() && store.gdriveConfig?.clientId) {
-    setTimeout(() => preloadGoogleIdentityScript().catch(() => {}), 600);
-  }
-  if (store.justImportedGDriveHash) {
-    store.justImportedGDriveHash = false;
-    openBackupSyncModal();
-    toast('Google Drive Client ID configured from link! Tap "Two-Way Smart Sync" to connect.', 'success');
-  }
 }
 
 bootstrap();
