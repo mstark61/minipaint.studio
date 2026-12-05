@@ -1369,6 +1369,21 @@ button:disabled {
   padding: 4px;
 }
 
+.pw-step-row,
+.cv-row {
+  display: grid;
+  gap: 8px;
+  align-items: center;
+}
+.pw-step-row { grid-template-columns: 110px 22px minmax(0, 1fr) auto; }
+.cv-row { grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1.3fr) auto; }
+@media (max-width: 640px) {
+  .pw-step-row { grid-template-columns: 22px minmax(0, 1fr) auto; }
+  .pw-step-row .pw-step-label { grid-column: 1 / -1; }
+  .cv-row { grid-template-columns: 18px minmax(0, 1fr) auto; }
+  .cv-row .cv-orig { grid-column: 1 / -1; }
+}
+
 .paint-picker-backdrop {
   position: fixed;
   inset: 0;
@@ -5156,6 +5171,511 @@ async function generateRecipeCardPng({
   return { loadImage, compressImageFile, renderFilteredPhotoToCanvas, sampleImageHexAtNormalizedPoint, generateRecipeCardPng };
 })();
 
+// --- Module: src/utils/photoPalette.js ---
+__modules['src/utils/photoPalette.js'] = (function () {
+// ==========================================================================
+// Photo Palette Engine (Recipe from Photo)
+// White balance, tap-to-grow part regions, real shadow/midtone/highlight
+// tones read from the photo, k-means "main colors" and recipe thumbnails.
+// The pixel math is pure (works on plain RGBA arrays) so it can be unit
+// tested; only the helpers at the bottom touch the DOM / canvas.
+// ==========================================================================
+const { labToHex } = __modules['src/utils/color.js'];
+
+const ANALYSIS_MAX_DIM = 256;
+
+const LIN = new Float32Array(256);
+for (let i = 0; i < 256; i++) {
+  const c = i / 255;
+  LIN[i] = c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+}
+
+function fLab(t) {
+  return t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+}
+
+// Linear-light RGB (0..1) -> CIELAB (D65), same constants as utils/color.js
+function linToLab(r, g, b) {
+  const x = (r * 0.4124564 + g * 0.3575761 + b * 0.1804375) / 0.95047;
+  const y = r * 0.2126729 + g * 0.7151522 + b * 0.0721750;
+  const z = (r * 0.0193339 + g * 0.1191920 + b * 0.9503041) / 1.08883;
+  const fx = fLab(x), fy = fLab(y), fz = fLab(z);
+  return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+}
+
+// --------------------------------------------------------------------------
+// White balance: per-channel gains in linear light
+// --------------------------------------------------------------------------
+function clampGain(g) {
+  return Math.max(0.4, Math.min(2.5, g));
+}
+
+function gainsFromAverage(r, g, b) {
+  if (r <= 0 || g <= 0 || b <= 0) return null;
+  const m = (r + g + b) / 3;
+  return [clampGain(m / r), clampGain(m / g), clampGain(m / b)];
+}
+
+// Neutral-patch white balance: the user taps something that should be white/grey
+function whiteBalanceFromPatch(rgba, w, h, x, y, radius = 3) {
+  let r = 0, g = 0, b = 0, n = 0;
+  for (let yy = Math.max(0, y - radius); yy <= Math.min(h - 1, y + radius); yy++) {
+    for (let xx = Math.max(0, x - radius); xx <= Math.min(w - 1, x + radius); xx++) {
+      const i = (yy * w + xx) * 4;
+      if (rgba[i + 3] < 128) continue;
+      r += LIN[rgba[i]]; g += LIN[rgba[i + 1]]; b += LIN[rgba[i + 2]]; n++;
+    }
+  }
+  if (!n) return null;
+  return gainsFromAverage(r / n, g / n, b / n);
+}
+
+// Grey-world fallback: assumes the whole scene averages to neutral grey
+function whiteBalanceGrayWorld(rgba, w, h) {
+  let r = 0, g = 0, b = 0, n = 0;
+  for (let i = 0; i < w * h * 4; i += 4) {
+    if (rgba[i + 3] < 128) continue;
+    const lr = LIN[rgba[i]], lg = LIN[rgba[i + 1]], lb = LIN[rgba[i + 2]];
+    const mx = Math.max(lr, lg, lb);
+    if (mx < 0.02 || mx > 0.97) continue; // skip crushed blacks & clipped whites
+    r += lr; g += lg; b += lb; n++;
+  }
+  if (!n) return null;
+  return gainsFromAverage(r / n, g / n, b / n);
+}
+
+// --------------------------------------------------------------------------
+// Lab buffer: one Lab triple per pixel, plus validity and glare flags
+// --------------------------------------------------------------------------
+function buildLabBuffer(rgba, w, h, gains = null) {
+  const n = w * h;
+  const L = new Float32Array(n), A = new Float32Array(n), B = new Float32Array(n);
+  const valid = new Uint8Array(n);
+  const glare = new Uint8Array(n);
+  const gr = gains ? gains[0] : 1, gg = gains ? gains[1] : 1, gb = gains ? gains[2] : 1;
+  for (let p = 0; p < n; p++) {
+    const i = p * 4;
+    if (rgba[i + 3] < 128) continue;
+    valid[p] = 1;
+    const lab = linToLab(
+      Math.min(1, LIN[rgba[i]] * gr),
+      Math.min(1, LIN[rgba[i + 1]] * gg),
+      Math.min(1, LIN[rgba[i + 2]] * gb)
+    );
+    L[p] = lab[0]; A[p] = lab[1]; B[p] = lab[2];
+    // Specular glare: very bright and nearly colourless. Not paint colour.
+    if (lab[0] > 90 && Math.hypot(lab[1], lab[2]) < 8) glare[p] = 1;
+  }
+  return { w, h, L, A, B, valid, glare };
+}
+
+// 3x3 box blur of the Lab channels, used only to steer region growth
+function blurLab(buf) {
+  const { w, h } = buf;
+  const out = { w, h, L: new Float32Array(w * h), A: new Float32Array(w * h), B: new Float32Array(w * h) };
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let sl = 0, sa = 0, sb = 0, n = 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        const yy = y + dy;
+        if (yy < 0 || yy >= h) continue;
+        for (let dx = -1; dx <= 1; dx++) {
+          const xx = x + dx;
+          if (xx < 0 || xx >= w) continue;
+          const q = yy * w + xx;
+          if (!buf.valid[q]) continue;
+          sl += buf.L[q]; sa += buf.A[q]; sb += buf.B[q]; n++;
+        }
+      }
+      const p = y * w + x;
+      if (n) { out.L[p] = sl / n; out.A[p] = sa / n; out.B[p] = sb / n; }
+    }
+  }
+  return out;
+}
+
+// --------------------------------------------------------------------------
+// Tap-to-grow regions
+// Painted parts are shaded: lightness swings a lot from recess to edge while
+// hue/chroma stays fairly steady. So growth lets lightness drift but keeps
+// the colour (a/b) close to the seed, and stops at sharp local edges.
+// --------------------------------------------------------------------------
+const SPREAD = {
+  tight: { local: 5, ab: 11, l: 30 },
+  medium: { local: 7.5, ab: 16, l: 48 },
+  loose: { local: 10, ab: 22, l: 55 }
+};
+
+function growRegion(buf, sx, sy, opts = {}) {
+  const { spread = 'medium', maxFrac = 0.6, blurred = null } = opts;
+  const cfg = SPREAD[spread] || SPREAD.medium;
+  const { w, h } = buf;
+  const src = blurred || blurLab(buf);
+  const mask = new Uint8Array(w * h);
+  sx = Math.max(0, Math.min(w - 1, Math.round(sx)));
+  sy = Math.max(0, Math.min(h - 1, Math.round(sy)));
+  const seed = sy * w + sx;
+  if (!buf.valid[seed]) return { mask, count: 0 };
+
+  // Seed colour = average of the 5x5 neighbourhood
+  let sL = 0, sA = 0, sB = 0, sn = 0;
+  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+    const xx = sx + dx, yy = sy + dy;
+    if (xx < 0 || yy < 0 || xx >= w || yy >= h) continue;
+    const q = yy * w + xx;
+    if (!buf.valid[q]) continue;
+    sL += src.L[q]; sA += src.A[q]; sB += src.B[q]; sn++;
+  }
+  sL /= sn; sA /= sn; sB /= sn;
+
+  const maxCount = Math.max(1, Math.floor(w * h * maxFrac));
+  const queue = new Int32Array(w * h);
+  let head = 0, tail = 0, count = 0;
+  queue[tail++] = seed;
+  mask[seed] = 1;
+  const local2 = cfg.local * cfg.local;
+  const ab2 = cfg.ab * cfg.ab;
+
+  while (head < tail && count < maxCount) {
+    const p = queue[head++];
+    count++;
+    const px = p % w, py = (p - px) / w;
+    const pL = src.L[p], pA = src.A[p], pB = src.B[p];
+    const fromGlare = buf.glare[p] === 1; // glare only spreads into more glare
+    for (let k = 0; k < 4; k++) {
+      const nx = px + (k === 0 ? 1 : k === 1 ? -1 : 0);
+      const ny = py + (k === 2 ? 1 : k === 3 ? -1 : 0);
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+      const q = ny * w + nx;
+      if (mask[q] || !buf.valid[q]) continue;
+      // Specular hot spots inside a part belong to it (they're excluded from tones later)
+      if (buf.glare[q]) { mask[q] = 1; queue[tail++] = q; continue; }
+      if (fromGlare) continue;
+      const qL = src.L[q], qA = src.A[q], qB = src.B[q];
+      const dl = qL - pL, da = qA - pA, db = qB - pB;
+      if (dl * dl + da * da + db * db > local2) continue;
+      const ea = qA - sA, eb = qB - sB;
+      if (ea * ea + eb * eb > ab2) continue;
+      if (Math.abs(qL - sL) > cfg.l) continue;
+      mask[q] = 1;
+      queue[tail++] = q;
+    }
+  }
+  // Drop glare blobs that are really a white background or a big bright patch:
+  // keep only small specular spots that don't touch the photo's edge.
+  let solid = 0;
+  for (let i = 0; i < tail; i++) if (!buf.glare[queue[i]]) solid++;
+  const seen = new Uint8Array(w * h);
+  const comp = [];
+  let removed = 0;
+  for (let i = 0; i < tail; i++) {
+    const start = queue[i];
+    if (!buf.glare[start] || seen[start]) continue;
+    comp.length = 0;
+    let touchesEdge = false;
+    const stack = [start];
+    seen[start] = 1;
+    while (stack.length) {
+      const p = stack.pop();
+      comp.push(p);
+      const px = p % w, py = (p - px) / w;
+      if (px === 0 || py === 0 || px === w - 1 || py === h - 1) touchesEdge = true;
+      const nb = [px > 0 ? p - 1 : -1, px < w - 1 ? p + 1 : -1, py > 0 ? p - w : -1, py < h - 1 ? p + w : -1];
+      for (const q of nb) {
+        if (q >= 0 && mask[q] && buf.glare[q] && !seen[q]) { seen[q] = 1; stack.push(q); }
+      }
+    }
+    if (touchesEdge || comp.length > Math.max(30, solid * 0.25)) {
+      for (const p of comp) mask[p] = 0;
+      removed += comp.length;
+    }
+  }
+  return { mask, count: tail - removed, capped: count >= maxCount };
+}
+
+// --------------------------------------------------------------------------
+// Tones: real shadow / midtone / light / highlight read from the region
+// --------------------------------------------------------------------------
+function bandMean(idx, buf, from, to) {
+  const n = idx.length;
+  const a = Math.max(0, Math.min(n - 1, Math.floor(n * from)));
+  const b = Math.max(a + 1, Math.min(n, Math.ceil(n * to)));
+  let L = 0, A = 0, B = 0;
+  for (let i = a; i < b; i++) {
+    const p = idx[i];
+    L += buf.L[p]; A += buf.A[p]; B += buf.B[p];
+  }
+  const c = b - a;
+  return { L: L / c, a: A / c, b: B / c };
+}
+
+function regionTones(buf, mask) {
+  const idx = [];
+  let total = 0, glareCount = 0;
+  for (let p = 0; p < mask.length; p++) {
+    if (!mask[p] || !buf.valid[p]) continue;
+    total++;
+    if (buf.glare[p]) { glareCount++; continue; }
+    idx.push(p);
+  }
+  if (idx.length < 4) return null;
+  idx.sort((x, y) => buf.L[x] - buf.L[y]);
+
+  const shadow = bandMean(idx, buf, 0.05, 0.15);
+  const mid = bandMean(idx, buf, 0.4, 0.6);
+  const light = bandMean(idx, buf, 0.65, 0.78);
+  const highlight = bandMean(idx, buf, 0.88, 0.97);
+  const lowL = buf.L[idx[Math.floor(idx.length * 0.05)]];
+  const highL = buf.L[idx[Math.min(idx.length - 1, Math.floor(idx.length * 0.95))]];
+  const spreadL = highL - lowL;
+  const chroma = Math.hypot(mid.a, mid.b);
+  const glareFrac = total ? glareCount / total : 0;
+
+  // Metal reads as a big lightness swing with specular hot spots
+  const metallicHint = spreadL > 40 && glareFrac > 0.01;
+
+  const hex = t => labToHex(t.L, t.a, t.b);
+  return {
+    count: total,
+    shadow: { lab: shadow, hex: hex(shadow) },
+    mid: { lab: mid, hex: hex(mid) },
+    light: { lab: light, hex: hex(light) },
+    highlight: { lab: highlight, hex: hex(highlight) },
+    spreadL: Number(spreadL.toFixed(1)),
+    chroma: Number(chroma.toFixed(1)),
+    glareFrac: Number(glareFrac.toFixed(3)),
+    metallicHint
+  };
+}
+
+// --------------------------------------------------------------------------
+// Main colours: k-means++ on Lab with lightness down-weighted, so a shaded
+// colour lands in one cluster instead of three. Clusters that mostly touch
+// the photo's frame are treated as background.
+// --------------------------------------------------------------------------
+function makeRng(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6D2B79F5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const KM_LW = 0.5; // lightness weight
+
+function kmeansPalette(buf, opts = {}) {
+  const { k = 7, iters = 10, minFrac = 0.02, seed = 7 } = opts;
+  const { w, h } = buf;
+  const n = w * h;
+  const rng = makeRng(seed);
+
+  const usable = [];
+  for (let p = 0; p < n; p++) if (buf.valid[p] && !buf.glare[p]) usable.push(p);
+  if (usable.length < k) return { clusters: [], labels: new Int8Array(n).fill(-1) };
+  const step = Math.max(1, Math.floor(usable.length / 12000));
+  const sample = [];
+  for (let i = 0; i < usable.length; i += step) sample.push(usable[i]);
+
+  const dist2 = (p, c) => {
+    const dl = (buf.L[p] - c[0]) * KM_LW, da = buf.A[p] - c[1], db = buf.B[p] - c[2];
+    return dl * dl + da * da + db * db;
+  };
+
+  // k-means++ seeding
+  const centers = [];
+  const first = sample[Math.floor(rng() * sample.length)];
+  centers.push([buf.L[first], buf.A[first], buf.B[first]]);
+  const dmin = new Float64Array(sample.length).fill(Infinity);
+  while (centers.length < k) {
+    let sum = 0;
+    const c = centers[centers.length - 1];
+    for (let i = 0; i < sample.length; i++) {
+      const d = dist2(sample[i], c);
+      if (d < dmin[i]) dmin[i] = d;
+      sum += dmin[i];
+    }
+    if (sum <= 0) break;
+    let r = rng() * sum;
+    let pick = sample[sample.length - 1];
+    for (let i = 0; i < sample.length; i++) {
+      r -= dmin[i];
+      if (r <= 0) { pick = sample[i]; break; }
+    }
+    centers.push([buf.L[pick], buf.A[pick], buf.B[pick]]);
+  }
+
+  const nearest = p => {
+    let best = 0, bd = Infinity;
+    for (let c = 0; c < centers.length; c++) {
+      const d = dist2(p, centers[c]);
+      if (d < bd) { bd = d; best = c; }
+    }
+    return best;
+  };
+
+  for (let it = 0; it < iters; it++) {
+    const acc = centers.map(() => [0, 0, 0, 0]);
+    for (const p of sample) {
+      const c = nearest(p);
+      acc[c][0] += buf.L[p]; acc[c][1] += buf.A[p]; acc[c][2] += buf.B[p]; acc[c][3]++;
+    }
+    let moved = 0;
+    for (let c = 0; c < centers.length; c++) {
+      if (!acc[c][3]) continue;
+      const nc = [acc[c][0] / acc[c][3], acc[c][1] / acc[c][3], acc[c][2] / acc[c][3]];
+      moved += Math.abs(nc[0] - centers[c][0]) + Math.abs(nc[1] - centers[c][1]) + Math.abs(nc[2] - centers[c][2]);
+      centers[c] = nc;
+    }
+    if (moved < 0.5) break;
+  }
+
+  // Label every pixel and measure each cluster
+  const labels = new Int8Array(n).fill(-1);
+  const counts = new Array(centers.length).fill(0);
+  const frameCounts = new Array(centers.length).fill(0);
+  const fx = Math.max(1, Math.round(w * 0.06)), fy = Math.max(1, Math.round(h * 0.06));
+  let frameTotal = 0, total = 0;
+  for (const p of usable) {
+    const c = nearest(p);
+    labels[p] = c;
+    counts[c]++;
+    total++;
+    const x = p % w, y = (p - x) / w;
+    if (x < fx || y < fy || x >= w - fx || y >= h - fy) { frameCounts[c]++; frameTotal++; }
+  }
+
+  const clusters = centers.map((c, i) => {
+    const frac = counts[i] / Math.max(1, total);
+    // Share of the photo's outer frame this colour covers: backgrounds own most of it
+    const frameShare = frameTotal ? frameCounts[i] / frameTotal : 0;
+    return {
+      index: i,
+      lab: { L: c[0], a: c[1], b: c[2] },
+      hex: labToHex(c[0], c[1], c[2]),
+      frac: Number(frac.toFixed(3)),
+      frameShare: Number(frameShare.toFixed(3)),
+      background: frameShare > 0.35
+    };
+  }).filter(c => c.frac >= minFrac)
+    .sort((a, b) => (a.background - b.background) || (b.frac - a.frac));
+
+  return { clusters, labels };
+}
+
+function maskFromLabel(labels, buf, label) {
+  const mask = new Uint8Array(labels.length);
+  for (let p = 0; p < labels.length; p++) {
+    if (labels[p] === label && buf.valid[p]) mask[p] = 1;
+  }
+  return mask;
+}
+
+function maskCentroid(mask, w) {
+  let sx = 0, sy = 0, n = 0;
+  for (let p = 0; p < mask.length; p++) {
+    if (!mask[p]) continue;
+    const x = p % w;
+    sx += x; sy += (p - x) / w; n++;
+  }
+  return n ? { x: sx / n, y: sy / n } : { x: 0, y: 0 };
+}
+
+function isMaskEdge(mask, w, h, p) {
+  const x = p % w, y = (p - x) / w;
+  return x === 0 || y === 0 || x === w - 1 || y === h - 1 ||
+    !mask[p - 1] || !mask[p + 1] || !mask[p - w] || !mask[p + w];
+}
+
+// --------------------------------------------------------------------------
+// Canvas helpers (DOM)
+// --------------------------------------------------------------------------
+const PART_COLORS = ['#38BDF8', '#F472B6', '#FACC15', '#34D399', '#A78BFA', '#FB923C', '#F87171', '#2DD4BF'];
+
+function analysisSize(img, maxDim = ANALYSIS_MAX_DIM) {
+  const iw = img.naturalWidth || img.width || 1;
+  const ih = img.naturalHeight || img.height || 1;
+  const s = Math.min(1, maxDim / Math.max(iw, ih));
+  return { w: Math.max(1, Math.round(iw * s)), h: Math.max(1, Math.round(ih * s)) };
+}
+
+function imageToRgba(img, maxDim = ANALYSIS_MAX_DIM) {
+  const { w, h } = analysisSize(img, maxDim);
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0, w, h);
+  return { rgba: ctx.getImageData(0, 0, w, h).data, w, h };
+}
+
+function hexToRgbArr(hex) {
+  const v = parseInt(hex.slice(1), 16);
+  return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
+}
+
+// Tinted overlay of the parts at analysis resolution (draw it scaled over the photo)
+function renderPartsOverlay(w, h, parts, highlightMask = null) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  const im = ctx.createImageData(w, h);
+  const d = im.data;
+  const paint = (mask, rgb, fillA, edgeA) => {
+    for (let p = 0; p < mask.length; p++) {
+      if (!mask[p]) continue;
+      const i = p * 4;
+      const a = isMaskEdge(mask, w, h, p) ? edgeA : fillA;
+      if (a > d[i + 3]) { d[i] = rgb[0]; d[i + 1] = rgb[1]; d[i + 2] = rgb[2]; d[i + 3] = a; }
+    }
+  };
+  parts.forEach((part, i) => paint(part.mask, hexToRgbArr(PART_COLORS[i % PART_COLORS.length]), 70, 255));
+  if (highlightMask) paint(highlightMask, [255, 255, 255], 110, 255);
+  ctx.putImageData(im, 0, 0);
+  return c;
+}
+
+// Small JPEG of the source photo with each part outlined and numbered (~20 KB)
+function makeRecipeThumbnail(img, analysisW, analysisH, parts, maxDim = 320, quality = 0.72) {
+  const iw = img.naturalWidth || img.width || 1;
+  const ih = img.naturalHeight || img.height || 1;
+  const s = Math.min(1, maxDim / Math.max(iw, ih));
+  const tw = Math.max(1, Math.round(iw * s)), th = Math.max(1, Math.round(ih * s));
+  const c = document.createElement('canvas');
+  c.width = tw; c.height = th;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(img, 0, 0, tw, th);
+  if (parts.length) {
+    const ov = renderPartsOverlay(analysisW, analysisH, parts);
+    ctx.imageSmoothingEnabled = false;
+    ctx.globalAlpha = 0.9;
+    ctx.drawImage(ov, 0, 0, tw, th);
+    ctx.globalAlpha = 1;
+    ctx.imageSmoothingEnabled = true;
+    ctx.font = 'bold 13px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    parts.forEach((part, i) => {
+      const ctr = maskCentroid(part.mask, analysisW);
+      const x = (ctr.x + 0.5) * (tw / analysisW), y = (ctr.y + 0.5) * (th / analysisH);
+      ctx.fillStyle = 'rgba(8,12,24,0.85)';
+      ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = PART_COLORS[i % PART_COLORS.length];
+      ctx.fillText(String(i + 1), x, y + 0.5);
+    });
+  }
+  return c.toDataURL('image/jpeg', quality);
+}
+
+  return {
+    ANALYSIS_MAX_DIM, PART_COLORS, SPREAD,
+    linToLab, whiteBalanceFromPatch, whiteBalanceGrayWorld, buildLabBuffer, blurLab,
+    growRegion, regionTones, kmeansPalette, maskFromLabel, maskCentroid,
+    analysisSize, imageToRgba, renderPartsOverlay, makeRecipeThumbnail
+  };
+})();
+
 // --- Module: src/sync/engine.js ---
 __modules['src/sync/engine.js'] = (function () {
 // ==========================================================================
@@ -5747,7 +6267,9 @@ function migrateStateToV2(raw) {
           note: String(st.note || '')
         };
       })
-    }))
+    })),
+    // Where the recipe came from (photo thumbnail + palette, or the recipe it was converted from)
+    ...(r.source && typeof r.source === 'object' ? { source: r.source } : {})
   }));
 
   const jobs = (Array.isArray(raw.jobs) ? raw.jobs : []).map((j, idx) => ({
@@ -6903,6 +7425,1189 @@ async function discardTimer() {
 
 
   return { syncTimerLoop, updateLiveTimerClocks, startTimerForJob, stopAndLogTimer, discardTimer };
+})();
+
+// --- Module: src/state/recipeTools.js ---
+__modules['src/state/recipeTools.js'] = (function () {
+// ==========================================================================
+// Owned-First Paint Matching, Recipe Builder & "Convert to My Paints"
+// Shared by the preset loader, the Convert modal and Recipe from Photo.
+// - Matches only against paints you own (In Stock, optionally Low)
+// - Respects paint type: washes for washes, metallics for metallics...
+// - Falls back to other owned brands, then a 2-paint mix of owned paints,
+//   and only then suggests one paint to buy (never auto-added anywhere)
+// ==========================================================================
+const { MASTER_PAINTS } = __modules['src/data/masterPaints.js'];
+const { hexToLab, deltaE2000, matchQuality, mixPaintsHex, normalizeHex } = __modules['src/utils/color.js'];
+const { uid } = __modules['src/db/storage.js'];
+const { store, esc, toast, showModal, closeModal } = __modules['src/state/store.js'];
+
+// --------------------------------------------------------------------------
+// Device-only matching preferences (kept out of the synced state)
+// --------------------------------------------------------------------------
+const PREFS_KEY = 'minipaint_match_prefs_v1';
+const DEFAULT_PREFS = { brand: 'any', threshold: 6.2, includeLow: true, detail: 'triad', spread: 'medium' };
+
+function loadMatchPrefs() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+    return { ...DEFAULT_PREFS, ...(raw && typeof raw === 'object' ? raw : {}) };
+  } catch {
+    return { ...DEFAULT_PREFS };
+  }
+}
+
+function saveMatchPrefs(prefs) {
+  try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch { /* storage full or blocked */ }
+}
+
+// --------------------------------------------------------------------------
+// Paint families & ownership
+// --------------------------------------------------------------------------
+function typeFamily(paintType) {
+  const t = String(paintType || '').toLowerCase();
+  if (t.includes('metal')) return 'metallic';
+  if (t.includes('shade') || t.includes('wash')) return 'shade';
+  if (t.includes('contrast') || t.includes('speed')) return 'contrast';
+  if (t.includes('primer')) return 'primer';
+  if (t.includes('technical') || t.includes('effect')) return 'technical';
+  return 'opaque'; // Base, Layer, Air, Dry
+}
+
+// Penalty (in ΔE units) for using a paint of `candType` where `family` is wanted; null = never
+function familyPenalty(family, candType) {
+  const cf = typeFamily(candType);
+  const t = String(candType || '').toLowerCase();
+  switch (family) {
+    case 'opaque':
+      if (cf === 'opaque') return t.includes('dry') ? 2 : t.includes('air') ? 1 : 0;
+      if (cf === 'primer') return 3;
+      return null;
+    case 'shade':
+      return cf === 'shade' ? 0 : cf === 'contrast' ? 4 : null;
+    case 'contrast':
+      return cf === 'contrast' ? 0 : cf === 'shade' ? 4 : null;
+    case 'metallic':
+      return cf === 'metallic' ? 0 : null;
+    case 'primer':
+      return cf === 'primer' ? 0 : cf === 'opaque' ? 1 : null;
+    case 'technical':
+      return cf === 'technical' ? 0 : null;
+    default:
+      return cf === family ? 0 : null;
+  }
+}
+
+const FAMILY_LABEL = {
+  opaque: 'base/layer', shade: 'shade/wash', contrast: 'contrast/speedpaint',
+  metallic: 'metallic', primer: 'primer', technical: 'technical/effects'
+};
+
+function paintKey(p) {
+  return `${String(p.brand || '').toLowerCase()}::${String(p.name || '').toLowerCase()}`;
+}
+
+function isOwned(p, includeLow = true) {
+  if (!p) return false;
+  return p.stock === 'in_stock' || (includeLow && p.stock === 'low') || (!p.stock);
+}
+
+function ownedPaints(includeLow = true) {
+  return store.state.paints.filter(p => isOwned(p, includeLow));
+}
+
+function ownedBrands() {
+  return [...new Set(store.state.paints.filter(p => isOwned(p, true)).map(p => p.brand).filter(Boolean))].sort();
+}
+
+const labCache = new Map();
+function labOf(hex) {
+  const h = normalizeHex(hex);
+  let lab = labCache.get(h);
+  if (!lab) { lab = hexToLab(h); labCache.set(h, lab); }
+  return lab;
+}
+
+// --------------------------------------------------------------------------
+// Core matcher
+// --------------------------------------------------------------------------
+const MIX_RATIOS = [[1, 1], [2, 1], [1, 2], [3, 1], [1, 3]];
+
+function bestOwnedMix(targetLab, ranked, threshold) {
+  // Only mix paints that are already in the neighbourhood of the target colour.
+  // (Mixing complementary colours to "hit" a hex is accurate on paper but muddy on the palette.)
+  const near = Math.max(22, threshold * 3);
+  const tChroma = Math.hypot(targetLab.a, targetLab.b);
+  const tHue = Math.atan2(targetLab.b, targetLab.a);
+  const hueOk = p => {
+    if (tChroma < 12) return true; // near-neutral target: any hue can tint it
+    const lab = labOf(p.hex);
+    if (Math.hypot(lab.a, lab.b) < 10) return true; // greys/black/white mix with anything
+    let d = Math.abs(Math.atan2(lab.b, lab.a) - tHue);
+    if (d > Math.PI) d = 2 * Math.PI - d;
+    return d <= Math.PI / 3; // within 60 degrees of hue
+  };
+  const cands = ranked.filter(r => r.deltaE <= near && hueOk(r.paint)).slice(0, 14);
+  let best = null;
+  for (let i = 0; i < cands.length; i++) {
+    for (let j = i + 1; j < cands.length; j++) {
+      const A = cands[i].paint, B = cands[j].paint;
+      for (const [pa, pb] of MIX_RATIOS) {
+        const hex = mixPaintsHex([{ hex: A.hex, parts: pa }, { hex: B.hex, parts: pb }]);
+        const dE = deltaE2000(targetLab, labOf(hex));
+        if (!best || dE < best.deltaE) {
+          best = { components: [{ paint: A, parts: pa }, { paint: B, parts: pb }], hex, deltaE: dE };
+        }
+      }
+    }
+  }
+  if (best) {
+    best.deltaE = Number(best.deltaE.toFixed(1));
+    Object.assign(best, matchQuality(best.deltaE));
+    best.withinThreshold = best.deltaE <= threshold;
+  }
+  return best;
+}
+
+function suggestPurchase(targetLab, family, brand, threshold, preferPaint = null) {
+  const ownedKeys = new Set(ownedPaints(true).map(paintKey));
+  // The recipe's own paint is the natural thing to buy, if it fits the brand choice
+  if (preferPaint && preferPaint.hex && !ownedKeys.has(paintKey(preferPaint)) &&
+      (brand === 'any' || preferPaint.brand === brand)) {
+    const dE = deltaE2000(targetLab, labOf(preferPaint.hex));
+    return { paint: preferPaint, deltaE: Number(dE.toFixed(1)), ...matchQuality(dE), isOriginal: true };
+  }
+  let bestBrand = null, bestAny = null;
+  for (const mp of MASTER_PAINTS) {
+    if (familyPenalty(family, mp.paintType) !== 0) continue;
+    if (ownedKeys.has(paintKey(mp))) continue;
+    const dE = deltaE2000(targetLab, labOf(mp.hex));
+    if (!bestAny || dE < bestAny.deltaE) bestAny = { paint: mp, deltaE: dE };
+    if (brand !== 'any' && mp.brand === brand && (!bestBrand || dE < bestBrand.deltaE)) bestBrand = { paint: mp, deltaE: dE };
+  }
+  const pick = bestBrand && bestBrand.deltaE <= threshold ? bestBrand : (bestAny || bestBrand);
+  if (!pick) return null;
+  return { paint: pick.paint, deltaE: Number(pick.deltaE.toFixed(1)), ...matchQuality(pick.deltaE) };
+}
+
+/**
+ * Find the best owned paint for a target colour.
+ * status: 'match' (owned paint within threshold), 'mix' (owned 2-paint mix within threshold),
+ *         'far' (closest owned paint is outside threshold -> buy suggestion), 'none' (no owned paint of that type)
+ */
+function matchTarget(targetHex, opts = {}) {
+  const {
+    family = 'opaque', brand = 'any', threshold = 6.2, includeLow = true,
+    excludeIds = [], allowMix = true, preferBuy = null
+  } = opts;
+  const tLab = labOf(targetHex);
+  const ranked = [];
+  for (const p of ownedPaints(includeLow)) {
+    if (excludeIds.includes(p.id)) continue;
+    const pen = familyPenalty(family, p.paintType);
+    if (pen === null) continue;
+    const dE = deltaE2000(tLab, labOf(p.hex));
+    ranked.push({ paint: p, deltaE: Number(dE.toFixed(1)), score: dE + pen, inBrand: brand === 'any' || p.brand === brand, ...matchQuality(dE) });
+  }
+  ranked.sort((a, b) => a.score - b.score);
+  const inBrand = brand === 'any' ? ranked : ranked.filter(r => r.inBrand);
+
+  let pick = null, otherBrand = false;
+  if (inBrand[0] && inBrand[0].score <= threshold) pick = inBrand[0];
+  else if (ranked[0] && ranked[0].score <= threshold) { pick = ranked[0]; otherBrand = brand !== 'any'; }
+
+  let mix = null;
+  if (!pick && allowMix && (family === 'opaque' || family === 'metallic') && ranked.length >= 2) {
+    const pool = inBrand.length >= 2 ? inBrand : ranked;
+    mix = bestOwnedMix(tLab, pool, threshold);
+    if ((!mix || !mix.withinThreshold) && pool !== ranked) {
+      const any = bestOwnedMix(tLab, ranked, threshold);
+      if (any && (!mix || any.deltaE < mix.deltaE)) mix = any;
+    }
+    if (mix && !mix.withinThreshold) mix = null;
+  }
+
+  const closest = inBrand[0] || ranked[0] || null;
+  const status = pick ? 'match' : mix ? 'mix' : closest ? 'far' : 'none';
+  const buy = status === 'far' || status === 'none'
+    ? suggestPurchase(tLab, family, brand, threshold, preferBuy)
+    : null;
+  // A purchase that's no better than what you own isn't worth suggesting
+  const buyUseful = buy && (!closest || buy.deltaE < closest.deltaE - 1.5 || buy.isOriginal);
+
+  return {
+    targetHex: normalizeHex(targetHex),
+    family,
+    status,
+    use: pick ? pick.paint : mix ? null : closest ? closest.paint : null,
+    useMatch: pick || (mix ? null : closest),
+    mix,
+    otherBrand,
+    buy: buyUseful ? buy : null,
+    ranked: ranked.slice(0, 10)
+  };
+}
+
+// --------------------------------------------------------------------------
+// Recipe builder (one path for presets, conversions and photo recipes)
+// spec: { name, notes, tags, source, sections: [{ partName, steps: [{ technique, medium, note,
+//         paints: [{ paintId } | { brand, name, hex?, paintType? }, parts] }] }] }
+// --------------------------------------------------------------------------
+function resolveOrAddPaint(ref, missingStock, counter) {
+  if (ref.paintId && store.getPaint(ref.paintId)) return ref.paintId;
+  const brand = ref.brand || '';
+  const name = ref.name || '';
+  const key = paintKey({ brand, name });
+  const existing = store.state.paints.find(p => paintKey(p) === key);
+  if (existing) return existing.id;
+
+  const master = MASTER_PAINTS.find(mp => paintKey(mp) === key) ||
+    MASTER_PAINTS.find(mp => mp.name.toLowerCase() === name.toLowerCase());
+  const newP = {
+    id: uid('pnt'),
+    brand: master ? master.brand : brand,
+    name: master ? master.name : name,
+    productNumber: master ? master.productNumber : (ref.productNumber || ''),
+    setName: master ? master.setName : (ref.setName || ''),
+    paintType: master ? master.paintType : (ref.paintType || 'Layer'),
+    hex: master ? master.hex : normalizeHex(ref.hex),
+    stock: missingStock
+  };
+  store.state.paints.push(newP);
+  if (counter) counter.added++;
+  return newP.id;
+}
+
+function buildRecipeFromSpec(spec, { folderId, missingStock = 'out' } = {}) {
+  const counter = { added: 0 };
+  const recipe = {
+    id: uid('rec'),
+    name: spec.name || 'Untitled Recipe',
+    folderId: folderId || store.state.folders[0]?.id || '',
+    tags: [...(spec.tags || [])],
+    notes: spec.notes || '',
+    sections: (spec.sections || []).map(sec => ({
+      id: uid('sec'),
+      partName: sec.partName || 'Part',
+      steps: (sec.steps || []).map(st => {
+        const comps = (st.paints || []).map(cp => ({
+          paintId: resolveOrAddPaint(cp, missingStock, counter),
+          parts: Math.max(1, Number(cp.parts) || 1)
+        }));
+        return {
+          id: uid('st'),
+          paintId: comps[0]?.paintId || '',
+          components: comps,
+          technique: st.technique || 'Layer',
+          medium: st.medium || '',
+          note: st.note || ''
+        };
+      })
+    }))
+  };
+  if (spec.source) recipe.source = spec.source;
+  return { recipe, addedPaintsCount: counter.added };
+}
+
+// --------------------------------------------------------------------------
+// Convert any recipe or preset to owned paints
+// --------------------------------------------------------------------------
+function resolveRefPaint(ref) {
+  if (ref.paintId) {
+    const p = store.getPaint(ref.paintId);
+    if (p) return p;
+  }
+  const key = paintKey(ref);
+  return store.state.paints.find(p => paintKey(p) === key) ||
+    MASTER_PAINTS.find(mp => paintKey(mp) === key) ||
+    MASTER_PAINTS.find(mp => mp.name.toLowerCase() === String(ref.name || '').toLowerCase()) ||
+    { brand: ref.brand || '', name: ref.name || 'Unknown paint', hex: '#64748B', paintType: 'Layer', unknown: true };
+}
+
+// Normalise a saved recipe or a preset into [{ partName, steps: [{ technique, medium, note, comps: [{ paint, parts }] }] }]
+function normalizeRecipeInput(input) {
+  return (input.sections || []).map(sec => ({
+    partName: sec.partName,
+    steps: (sec.steps || []).map(st => {
+      let refs;
+      if (Array.isArray(st.paints)) refs = st.paints;
+      else if (Array.isArray(st.components) && st.components.length) refs = st.components;
+      else refs = st.paintId ? [{ paintId: st.paintId, parts: 1 }] : [];
+      return {
+        technique: st.technique || 'Layer',
+        medium: st.medium || '',
+        note: st.note || '',
+        comps: refs.map(r => ({ paint: resolveRefPaint(r), parts: Math.max(1, Number(r.parts) || 1) }))
+      };
+    })
+  }));
+}
+
+function convertComponent(orig, opts, allowMix) {
+  const { brand, threshold, includeLow } = opts;
+  const owned = orig && orig.id && store.getPaint(orig.id) === orig && isOwned(orig, includeLow);
+  if (owned && (brand === 'any' || orig.brand === brand)) {
+    return { status: 'owned', use: orig, deltaE: 0, label: 'Owned', tone: 'emerald', ranked: [] };
+  }
+  const m = matchTarget(orig.hex, {
+    family: typeFamily(orig.paintType),
+    brand, threshold, includeLow, allowMix,
+    preferBuy: orig.unknown ? null : orig
+  });
+  if (m.status === 'match') {
+    return { status: m.otherBrand ? 'swapped-other' : 'swapped', use: m.use, deltaE: m.useMatch.deltaE, label: m.useMatch.label, tone: m.useMatch.tone, ranked: m.ranked };
+  }
+  if (m.status === 'mix') {
+    return { status: 'mix', mix: m.mix, deltaE: m.mix.deltaE, label: m.mix.label, tone: m.mix.tone, ranked: m.ranked };
+  }
+  if (m.status === 'far') {
+    return { status: 'buy', use: m.use, deltaE: m.useMatch.deltaE, label: m.useMatch.label, tone: m.useMatch.tone, buy: m.buy, ranked: m.ranked };
+  }
+  return { status: 'none', use: null, buy: m.buy, family: m.family, ranked: [] };
+}
+
+// If a step lands on the same paint as the step before it (while the originals differed),
+// try the next-best owned paint that moves lighter/darker the way the original did.
+function fixRepeats(rows, opts) {
+  for (let i = 1; i < rows.length; i++) {
+    const prev = rows[i - 1], cur = rows[i];
+    if (cur.comps.length !== 1 || prev.comps.length !== 1) continue;
+    const pc = prev.comps[0].result, cc = cur.comps[0].result;
+    if (!pc.use || !cc.use || pc.use.id !== cc.use.id) continue;
+    if (prev.comps[0].orig === cur.comps[0].orig) continue;
+    if (cc.status === 'owned') continue;
+    const dir = Math.sign(labOf(cur.comps[0].orig.hex).L - labOf(prev.comps[0].orig.hex).L);
+    const prevL = labOf(pc.use.hex).L;
+    const alt = (cc.ranked || []).find(r =>
+      r.paint.id !== pc.use.id &&
+      r.score <= opts.threshold + 3 &&
+      (dir === 0 || Math.sign(labOf(r.paint.hex).L - prevL) === dir));
+    if (alt) {
+      cur.comps[0].result = { ...cc, use: alt.paint, deltaE: alt.deltaE, label: alt.label, tone: alt.tone, repeatFixed: true };
+    } else {
+      cur.comps[0].result = { ...cc, repeatWarn: true };
+    }
+  }
+}
+
+function convertRecipe(input, opts) {
+  const sections = normalizeRecipeInput(input).map(sec => {
+    const rows = sec.steps.map(st => ({
+      technique: st.technique, medium: st.medium, note: st.note,
+      comps: st.comps.map(c => ({ orig: c.paint, parts: c.parts, result: convertComponent(c.paint, opts, st.comps.length === 1) }))
+    }));
+    fixRepeats(rows, opts);
+    return { partName: sec.partName, rows };
+  });
+  const counts = { owned: 0, swapped: 0, mix: 0, buy: 0, none: 0 };
+  sections.forEach(s => s.rows.forEach(r => r.comps.forEach(c => {
+    const st = c.result.status;
+    if (st === 'owned') counts.owned++;
+    else if (st === 'swapped' || st === 'swapped-other') counts.swapped++;
+    else counts[st]++;
+  })));
+  return { sections, counts };
+}
+
+// --------------------------------------------------------------------------
+// Shared UI bits
+// --------------------------------------------------------------------------
+function brandOptionsHtml(selected) {
+  const brands = ownedBrands();
+  return `<option value="any" ${selected === 'any' ? 'selected' : ''}>Any brand I own</option>` +
+    brands.map(b => `<option value="${esc(b)}" ${selected === b ? 'selected' : ''}>${esc(b)}</option>`).join('');
+}
+
+function thresholdLabel(t) {
+  return `${matchQuality(t).label} · ΔE ≤ ${Number(t).toFixed(1)}`;
+}
+
+function matchControlsHtml(prefs, idPrefix) {
+  return `
+    <div class="form-grid-3" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px; align-items:end;">
+      <div>
+        <label class="field-label" for="${idPrefix}-brand">Recipe brand</label>
+        <select id="${idPrefix}-brand" class="select select-sm">${brandOptionsHtml(prefs.brand)}</select>
+      </div>
+      <div>
+        <label class="field-label" for="${idPrefix}-thr">Close enough: <span id="${idPrefix}-thr-lbl">${esc(thresholdLabel(prefs.threshold))}</span></label>
+        <input id="${idPrefix}-thr" type="range" min="2.5" max="15" step="0.5" value="${prefs.threshold}" style="width:100%;" title="Left = strict, right = loose" />
+        <div style="display:flex; justify-content:space-between; font-size:10.5px; color:var(--text-muted);"><span>Strict</span><span>Loose</span></div>
+      </div>
+      <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; padding-bottom:6px;">
+        <input id="${idPrefix}-low" type="checkbox" ${prefs.includeLow ? 'checked' : ''} /> Count paints marked Low as owned
+      </label>
+    </div>
+  `;
+}
+
+function bindMatchControls(prefs, idPrefix, onChange) {
+  document.getElementById(`${idPrefix}-brand`)?.addEventListener('change', e => {
+    prefs.brand = e.target.value; saveMatchPrefs(prefs); onChange();
+  });
+  const thr = document.getElementById(`${idPrefix}-thr`);
+  thr?.addEventListener('input', e => {
+    const lbl = document.getElementById(`${idPrefix}-thr-lbl`);
+    if (lbl) lbl.textContent = thresholdLabel(Number(e.target.value));
+  });
+  thr?.addEventListener('change', e => {
+    prefs.threshold = Number(e.target.value); saveMatchPrefs(prefs); onChange();
+  });
+  document.getElementById(`${idPrefix}-low`)?.addEventListener('change', e => {
+    prefs.includeLow = e.target.checked; saveMatchPrefs(prefs); onChange();
+  });
+}
+
+const STATUS_BADGE = {
+  owned: { text: 'Owned', cls: 'stock-in_stock' },
+  swapped: { text: 'Swapped', cls: 'stock-in_stock' },
+  'swapped-other': { text: 'Other brand', cls: 'stock-low' },
+  mix: { text: 'Mix', cls: 'stock-low' },
+  buy: { text: 'Buy?', cls: 'stock-out' },
+  none: { text: 'No match', cls: 'stock-out' }
+};
+
+function statusBadgeHtml(status) {
+  const b = STATUS_BADGE[status] || STATUS_BADGE.none;
+  return `<span class="badge ${b.cls}" style="flex-shrink:0;">${b.text}</span>`;
+}
+
+function paintChipHtml(p, extra = '') {
+  if (!p) return `<span style="color:var(--text-muted); font-size:12px;">—</span>`;
+  return `<span style="display:inline-flex; align-items:center; gap:6px; min-width:0;">
+    <span class="swatch-dot" style="background:${esc(normalizeHex(p.hex))}; width:16px; height:16px; flex-shrink:0;"></span>
+    <span class="truncate" style="font-size:12px;"><strong>${esc(p.name)}</strong> <span style="color:var(--text-muted);">(${esc(p.brand)})</span>${extra}</span>
+  </span>`;
+}
+
+function isOnShoppingList(p) {
+  const key = paintKey(p);
+  return (store.state.shoppingExtras || []).some(x => paintKey(x) === key) ||
+    store.state.paints.some(x => paintKey(x) === key && x.stock === 'out');
+}
+
+async function addToShoppingList(p) {
+  if (!p || isOnShoppingList(p)) return false;
+  store.state.shoppingExtras = store.state.shoppingExtras || [];
+  store.state.shoppingExtras.push({
+    id: uid('shop'),
+    brand: p.brand,
+    name: p.name,
+    productNumber: p.productNumber || '',
+    setName: p.setName || '',
+    paintType: p.paintType || '',
+    hex: normalizeHex(p.hex)
+  });
+  await store.persist();
+  toast(`Added ${p.name} to your shopping list`, 'success');
+  return true;
+}
+
+function buySuggestionHtml(buy, dataAttr) {
+  if (!buy) return '';
+  const listed = isOnShoppingList(buy.paint);
+  return `
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:6px; padding:6px 8px; border-radius:8px; border:1px dashed var(--border-subtle);">
+      <span style="font-size:11.5px; color:var(--text-muted);">Nothing you own is close enough. Consider:</span>
+      ${paintChipHtml(buy.paint, ` <span class="pill-meta">${buy.similarity}%</span>`)}
+      <button type="button" ${dataAttr} class="btn btn-sm ${listed ? 'btn-ghost' : 'btn-secondary'}" style="min-height:24px; font-size:11px;" ${listed ? 'disabled' : ''}>${listed ? '✓ On shopping list' : '+ Shopping list'}</button>
+    </div>
+  `;
+}
+
+// --------------------------------------------------------------------------
+// Convert to My Paints modal
+// source: { recipe } (a saved recipe) or { preset } (a PRESET_RECIPES entry)
+// --------------------------------------------------------------------------
+function openConvertModal(source, opts = {}) {
+  const prefs = loadMatchPrefs();
+  const input = source.recipe || source.preset;
+  if (!input) return;
+  const isSaved = Boolean(source.recipe);
+  const overrides = new Map(); // "s:r:c" -> paintId
+  let saveMode = 'copy';
+  let newName = `${input.name} — my paints`;
+  let folderId = (isSaved ? input.folderId : null) || store.state.folders[0]?.id || '';
+  let result = null;
+
+  function compute() {
+    result = convertRecipe(input, prefs);
+    overrides.forEach((pid, key) => {
+      const [s, r, c] = key.split(':').map(Number);
+      const comp = result.sections[s]?.rows[r]?.comps[c];
+      const p = store.getPaint(pid);
+      if (comp && p) {
+        const dE = Number(deltaE2000(labOf(comp.orig.hex), labOf(p.hex)).toFixed(1));
+        comp.result = { status: 'swapped', use: p, deltaE: dE, ...matchQuality(dE), manual: true, ranked: [] };
+      }
+    });
+  }
+
+  function render() {
+    compute();
+    const c = result.counts;
+    showModal(`Convert to My Paints — ${input.name}`, `
+      <div class="stack-md" id="cv-root">
+        <p style="font-size:12.5px; color:var(--text-secondary);">
+          Each step is matched to paints you own, keeping the paint type (washes stay washes, metallics stay metallics).
+          Tap a replacement to pick a different paint. Nothing is added to your shopping list unless you tap it.
+        </p>
+        ${matchControlsHtml(prefs, 'cv')}
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          <span class="badge stock-in_stock">${c.owned} owned</span>
+          <span class="badge stock-in_stock">${c.swapped} swapped</span>
+          <span class="badge stock-low">${c.mix} mixed</span>
+          <span class="badge stock-out">${c.buy + c.none} need a buy</span>
+        </div>
+        <div class="stack-sm" style="max-height:52vh; overflow-y:auto;">
+          ${result.sections.map((sec, sIdx) => `
+            <div class="panel-inset stack-sm">
+              <p style="font-size:12px; font-weight:800; text-transform:uppercase; color:var(--text-secondary);">${esc(sec.partName)}</p>
+              ${sec.rows.map((row, rIdx) => `
+                <div class="card card-pad stack-sm" style="padding:8px 10px; background:var(--bg-surface);">
+                  <p style="font-size:11px; font-weight:700; color:var(--text-muted);">Step ${rIdx + 1} · ${esc(row.technique)}${row.medium ? ` · ${esc(row.medium)}` : ''}</p>
+                  ${row.comps.map((comp, cIdx) => {
+                    const r = comp.result;
+                    let useHtml;
+                    if (r.status === 'mix') {
+                      useHtml = r.mix.components.map(mc => `${mc.parts}× ${paintChipHtml(mc.paint)}`).join(' + ') +
+                        ` <span class="swatch-dot" title="Estimated mix" style="background:${esc(r.mix.hex)}; width:16px; height:16px;"></span>`;
+                    } else if (r.use) {
+                      useHtml = paintChipHtml(r.use);
+                    } else {
+                      useHtml = `<span style="font-size:12px; color:var(--rose);">No owned ${esc(FAMILY_LABEL[r.family] || '')} paint</span>`;
+                    }
+                    return `
+                      <div class="cv-row">
+                        <span class="cv-orig" style="min-width:0;">${row.comps.length > 1 ? `<span class="pill-meta">${comp.parts} pt</span> ` : ''}${paintChipHtml(comp.orig)}</span>
+                        <span style="color:var(--text-muted);">→</span>
+                        <button type="button" data-cv-pick="${sIdx}:${rIdx}:${cIdx}" class="paint-pick-btn" style="min-width:0; justify-content:flex-start;" title="Pick a different paint">${useHtml}</button>
+                        <span style="display:flex; align-items:center; gap:4px;">
+                          ${r.status !== 'owned' && r.similarity != null ? `<span class="pill-meta">${r.similarity}%</span>` : ''}
+                          ${statusBadgeHtml(r.status)}
+                        </span>
+                      </div>
+                      ${r.repeatFixed ? `<p style="font-size:11px; color:var(--text-muted);">Picked the next-best paint so this step doesn't repeat the one before it.</p>` : ''}
+                      ${r.repeatWarn ? `<p style="font-size:11px; color:var(--amber, #f59e0b);">⚠ Same paint as the step before. You may want to pick a ${'lighter or darker'} one.</p>` : ''}
+                      ${(r.status === 'buy' || r.status === 'none') ? buySuggestionHtml(r.buy, `data-cv-buy="${sIdx}:${rIdx}:${cIdx}"`) : ''}
+                    `;
+                  }).join('')}
+                </div>
+              `).join('')}
+            </div>
+          `).join('')}
+        </div>
+        <div class="panel-inset stack-sm">
+          <div class="form-grid-2">
+            <div>
+              <label class="field-label" for="cv-name">New recipe name</label>
+              <input id="cv-name" class="input input-sm" value="${esc(newName)}" ${saveMode === 'replace' ? 'disabled' : ''} />
+            </div>
+            <div>
+              <label class="field-label" for="cv-folder">Folder</label>
+              <select id="cv-folder" class="select select-sm" ${saveMode === 'replace' ? 'disabled' : ''}>
+                ${store.state.folders.map(f => `<option value="${esc(f.id)}" ${folderId === f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          ${isSaved ? `
+            <div style="display:flex; gap:14px; flex-wrap:wrap; font-size:12.5px;">
+              <label style="display:flex; align-items:center; gap:6px;"><input type="radio" name="cv-mode" value="copy" ${saveMode === 'copy' ? 'checked' : ''}/> Save as a new copy (keeps the original)</label>
+              <label style="display:flex; align-items:center; gap:6px;"><input type="radio" name="cv-mode" value="replace" ${saveMode === 'replace' ? 'checked' : ''}/> Replace the original</label>
+            </div>
+          ` : ''}
+          ${c.none ? `<p style="font-size:11.5px; color:var(--text-muted);">Steps with no owned paint of the right type keep the original paint, marked Out / Need.</p>` : ''}
+          <div style="display:flex; justify-content:flex-end; gap:8px;">
+            <button id="cv-cancel" type="button" class="btn btn-secondary">${opts.backLabel ? esc(opts.backLabel) : 'Cancel'}</button>
+            <button id="cv-save" type="button" class="btn btn-primary">Save converted recipe</button>
+          </div>
+        </div>
+      </div>
+    `, { xl: true });
+    bind();
+  }
+
+  function bind() {
+    bindMatchControls(prefs, 'cv', () => { overrides.clear(); render(); });
+    const body = document.getElementById('modal-body');
+    body.querySelector('#cv-name')?.addEventListener('input', e => { newName = e.target.value; });
+    body.querySelector('#cv-folder')?.addEventListener('change', e => { folderId = e.target.value; });
+    body.querySelectorAll('input[name="cv-mode"]').forEach(r => r.addEventListener('change', e => { saveMode = e.target.value; render(); }));
+    body.querySelectorAll('[data-cv-pick]').forEach(btn => btn.addEventListener('click', () => {
+      const key = btn.dataset.cvPick;
+      const [s, r, c] = key.split(':').map(Number);
+      const cur = result.sections[s].rows[r].comps[c].result;
+      const picker = __modules['src/views/recipesView.js']?.openInventoryPaintPicker;
+      if (!picker) return;
+      picker(cur.use?.id || '', pid => {
+        if (pid) overrides.set(key, pid); else overrides.delete(key);
+        render();
+      });
+    }));
+    body.querySelectorAll('[data-cv-buy]').forEach(btn => btn.addEventListener('click', async () => {
+      const [s, r, c] = btn.dataset.cvBuy.split(':').map(Number);
+      const buy = result.sections[s].rows[r].comps[c].result.buy;
+      if (buy && await addToShoppingList(buy.paint)) render();
+    }));
+    body.querySelector('#cv-cancel')?.addEventListener('click', () => {
+      if (opts.onBack) opts.onBack(); else closeModal();
+    });
+    body.querySelector('#cv-save')?.addEventListener('click', save);
+  }
+
+  async function save() {
+    const spec = {
+      name: saveMode === 'replace' ? input.name : (newName.trim() || `${input.name} — my paints`),
+      notes: input.notes || '',
+      tags: [...(input.tags || [])],
+      source: {
+        type: 'converted',
+        fromRecipeId: isSaved ? input.id : '',
+        fromPresetId: isSaved ? '' : (input.presetId || ''),
+        fromName: input.name,
+        brand: prefs.brand,
+        at: new Date().toISOString()
+      },
+      sections: result.sections.map(sec => ({
+        partName: sec.partName,
+        steps: sec.rows.map(row => {
+          let paints = [];
+          row.comps.forEach(comp => {
+            const r = comp.result;
+            if (r.status === 'mix') {
+              r.mix.components.forEach(mc => paints.push({ paintId: mc.paint.id, parts: mc.parts * comp.parts }));
+            } else if (r.use) {
+              paints.push({ paintId: r.use.id, parts: comp.parts });
+            } else {
+              paints.push({ brand: comp.orig.brand, name: comp.orig.name, hex: comp.orig.hex, paintType: comp.orig.paintType, parts: comp.parts });
+            }
+          });
+          return { technique: row.technique, medium: row.medium, note: row.note, paints };
+        })
+      }))
+    };
+    const { recipe, addedPaintsCount } = buildRecipeFromSpec(spec, { folderId, missingStock: 'out' });
+    if (saveMode === 'replace' && isSaved) {
+      const target = store.state.recipes.find(r => r.id === input.id);
+      if (target) {
+        target.sections = recipe.sections;
+        target.source = { ...recipe.source, fromRecipeId: '' , replaced: true };
+      }
+    } else {
+      store.state.recipes.push(recipe);
+    }
+    await store.persist();
+    if (opts.onSaved) opts.onSaved(saveMode === 'replace' ? input.id : recipe.id);
+    closeModal();
+    store.notify();
+    toast(saveMode === 'replace'
+      ? `Converted "${input.name}" to your paints`
+      : `Saved "${recipe.name}"${addedPaintsCount ? ` (${addedPaintsCount} paint(s) marked Out / Need)` : ''}`, 'success');
+  }
+
+  render();
+}
+
+  return {
+    loadMatchPrefs, saveMatchPrefs, typeFamily, familyPenalty, isOwned, ownedPaints, ownedBrands,
+    matchTarget, buildRecipeFromSpec, convertRecipe, openConvertModal,
+    matchControlsHtml, bindMatchControls, statusBadgeHtml, paintChipHtml, buySuggestionHtml,
+    addToShoppingList, isOnShoppingList, FAMILY_LABEL
+  };
+})();
+
+// --- Module: src/views/photoRecipe.js ---
+__modules['src/views/photoRecipe.js'] = (function () {
+// ==========================================================================
+// Recipe from Photo wizard
+// Photo -> (optional white balance tap) -> tap parts / main-colour chips ->
+// real shadow / midtone / highlight per part -> owned-first paint matching ->
+// a normal recipe with a small outlined thumbnail of the source photo.
+// Runs entirely in the browser: no network, no API keys.
+// ==========================================================================
+const { compressImageFile, loadImage } = __modules['src/utils/image.js'];
+const PP = __modules['src/utils/photoPalette.js'];
+const RT = __modules['src/state/recipeTools.js'];
+const { normalizeHex, deltaE2000, hexToLab, matchQuality } = __modules['src/utils/color.js'];
+const { uid } = __modules['src/db/storage.js'];
+const { store, esc, toast, showModal, closeModal } = __modules['src/state/store.js'];
+
+const PART_NAME_IDEAS = ['Armor', 'Trim', 'Cloth', 'Cloak', 'Skin', 'Leather', 'Metal', 'Gold', 'Silver', 'Weapon', 'Lenses', 'Hair', 'Base', 'Gems', 'Bone'];
+
+// Recipe step templates per detail level. tone = which band of the photo to read.
+function stepPlan(detail, metallic) {
+  if (metallic) {
+    return detail === 'detailed'
+      ? [
+          { tone: 'mid', family: 'metallic', technique: 'Basecoat', medium: 'Water 1:1', note: 'Smooth metallic basecoat' },
+          { tone: 'shadow', family: 'shade', fallback: 'opaque', technique: 'Recess Shade', medium: '', note: 'Wash into recesses to deepen the metal' },
+          { tone: 'light', family: 'metallic', technique: 'Layer', medium: 'Water 2:1', note: 'Re-establish the metal on raised areas' },
+          { tone: 'highlight', family: 'metallic', technique: 'Edge Highlight', medium: '', note: 'Bright metal on sharp edges and points' }
+        ]
+      : [
+          { tone: 'mid', family: 'metallic', technique: 'Basecoat', medium: 'Water 1:1', note: 'Metallic basecoat' },
+          { tone: 'shadow', family: 'shade', fallback: 'opaque', technique: 'Recess Shade', medium: '', note: 'Shadow tone: wash into recesses' },
+          { tone: 'highlight', family: 'metallic', technique: 'Edge Highlight', medium: '', note: 'Highlight tone: sharp edges' }
+        ];
+  }
+  return detail === 'detailed'
+    ? [
+        { tone: 'mid', family: 'opaque', technique: 'Basecoat', medium: 'Water 1:1', note: '2 thin coats of the midtone' },
+        { tone: 'shadow', family: 'shade', fallback: 'opaque', fallbackTechnique: 'Glaze', technique: 'Recess Shade', medium: '', note: 'Shadow into recesses and lower areas' },
+        { tone: 'light', family: 'opaque', technique: 'Layer', medium: 'Water 2:1', note: 'Upper surfaces, leave the recesses dark' },
+        { tone: 'highlight', family: 'opaque', technique: 'Edge Highlight', medium: 'Water 1:1', note: 'Sharp edges, corners and top surfaces' }
+      ]
+    : [
+        { tone: 'mid', family: 'opaque', technique: 'Basecoat', medium: 'Water 1:1', note: 'Midtone basecoat' },
+        { tone: 'shadow', family: 'opaque', technique: 'Layer', medium: 'Water 2:1', note: 'Shadow tone: recesses and undersides' },
+        { tone: 'highlight', family: 'opaque', technique: 'Edge Highlight', medium: '', note: 'Highlight tone: edges and top surfaces' }
+      ];
+}
+
+const TONE_LABEL = { shadow: 'Shadow', mid: 'Midtone', light: 'Light', highlight: 'Highlight' };
+
+async function openPhotoRecipeWizard(opts = {}) {
+  const prefs = RT.loadMatchPrefs();
+  const s = {
+    dataUrl: opts.dataUrl || null,
+    jobId: opts.jobId || '',
+    img: null,
+    rgba: null, w: 0, h: 0,
+    gains: null, wbMode: 'none', // 'none' | 'tap' | 'auto'
+    buf: null, blurred: null,
+    palette: null,
+    tool: 'part', // 'part' | 'wb'
+    parts: [],
+    previewMask: null,
+    overrides: new Map(), // "partId:stepIdx" -> paintId
+    recipeName: opts.name || '',
+    folderId: store.state.folders[0]?.id || '',
+    linkJob: Boolean(opts.jobId),
+    busy: false,
+    fromScreenshot: false
+  };
+
+  function rebuildAnalysis() {
+    s.buf = PP.buildLabBuffer(s.rgba, s.w, s.h, s.gains);
+    s.blurred = PP.blurLab(s.buf);
+    s.palette = PP.kmeansPalette(s.buf, { k: 7 });
+    s.parts.forEach(p => { p.tones = PP.regionTones(s.buf, p.mask); });
+  }
+
+  async function setPhoto(dataUrl) {
+    s.busy = true; render();
+    try {
+      s.dataUrl = dataUrl;
+      s.img = await loadImage(dataUrl);
+      const { rgba, w, h } = PP.imageToRgba(s.img);
+      s.rgba = rgba; s.w = w; s.h = h;
+      s.gains = null; s.wbMode = 'none'; s.parts = []; s.overrides.clear(); s.previewMask = null;
+      rebuildAnalysis();
+    } catch (err) {
+      toast('Could not read that image. Try a JPEG or PNG.', 'error');
+      s.dataUrl = null; s.img = null;
+    }
+    s.busy = false;
+    render();
+  }
+
+  async function takeFile(file, fromScreenshot = false) {
+    if (!file || !file.type.startsWith('image/')) return;
+    const { dataUrl } = await compressImageFile(file, { maxDim: 1280, quality: 0.85 });
+    s.fromScreenshot = fromScreenshot || /screen|shot|png/i.test(file.name || '') || file.type === 'image/png';
+    await setPhoto(dataUrl);
+  }
+
+  function addPart(mask, nameHint) {
+    const tones = PP.regionTones(s.buf, mask);
+    if (!tones) { toast('That area is too small. Try tapping the middle of a part.', 'error'); return; }
+    s.parts.push({
+      id: uid('pp'),
+      name: nameHint || `Part ${s.parts.length + 1}`,
+      mask,
+      tones,
+      metallic: tones.metallicHint
+    });
+    s.previewMask = null;
+  }
+
+  // ---- matching for the preview / save ----
+  function partSteps(part) {
+    if (!part.tones) return [];
+    const plan = stepPlan(prefs.detail, part.metallic);
+    const steps = plan.map((st, idx) => {
+      const target = part.tones[st.tone];
+      let m = RT.matchTarget(target.hex, { family: st.family, brand: prefs.brand, threshold: prefs.threshold, includeLow: prefs.includeLow });
+      let technique = st.technique;
+      if (st.fallback && m.status !== 'match') {
+        const alt = RT.matchTarget(target.hex, { family: st.fallback, brand: prefs.brand, threshold: prefs.threshold, includeLow: prefs.includeLow });
+        const better = alt.status === 'match' || alt.status === 'mix' ||
+          (alt.useMatch && (!m.useMatch || alt.useMatch.deltaE < m.useMatch.deltaE));
+        if (better) { m = alt; technique = st.fallbackTechnique || st.technique; }
+      }
+      const key = `${part.id}:${idx}`;
+      const manual = s.overrides.get(key);
+      if (manual && store.getPaint(manual)) {
+        const p = store.getPaint(manual);
+        const dE = Number(deltaE2000(hexToLab(target.hex), hexToLab(p.hex)).toFixed(1));
+        m = { ...m, status: 'match', use: p, useMatch: { deltaE: dE, ...matchQuality(dE) }, mix: null, buy: null, manual: true };
+      }
+      return { ...st, technique, idx, key, target, m };
+    });
+    // Avoid reusing a paint from an earlier step of this part (e.g. highlight = basecoat):
+    // try the next-best owned paint that is lighter/darker in the same way the photo is.
+    for (let i = 1; i < steps.length; i++) {
+      const b = steps[i];
+      if (b.m.manual || !b.m.use) continue;
+      const earlier = steps.slice(0, i).find(a => a.m.use && a.m.use.id === b.m.use.id);
+      if (!earlier || Math.abs(b.target.lab.L - earlier.target.lab.L) < 6) continue;
+      const wantLighter = b.target.lab.L > earlier.target.lab.L;
+      const baseL = hexToLab(earlier.m.use.hex).L;
+      const used = new Set(steps.slice(0, i).map(a => a.m.use?.id).filter(Boolean));
+      const alt = (b.m.ranked || []).find(r => !used.has(r.paint.id) && r.score <= prefs.threshold + 4 &&
+        (wantLighter ? hexToLab(r.paint.hex).L > baseL : hexToLab(r.paint.hex).L < baseL));
+      if (alt) b.m = { ...b.m, use: alt.paint, useMatch: alt, repeatFixed: true };
+      else b.m = { ...b.m, repeatWarn: true };
+    }
+    return steps;
+  }
+
+  function stepStatus(m) {
+    if (m.status === 'match') return m.otherBrand ? 'swapped-other' : 'owned';
+    if (m.status === 'mix') return 'mix';
+    if (m.status === 'far') return 'buy';
+    return 'none';
+  }
+
+  // ---- render ----
+  function render() {
+    const jobsWithPhotos = store.state.jobs.filter(j => (j.photos || []).length);
+    const hasPhoto = Boolean(s.img);
+    const owned = RT.ownedPaints(prefs.includeLow).length;
+
+    showModal('📷 Recipe from Photo', `
+      <div class="stack-md" id="pw-root">
+        ${!hasPhoto ? `
+          <div class="panel-inset stack-md" style="text-align:center; padding:22px;">
+            <p style="font-size:14px; font-weight:700;">Start with a photo of a painted miniature</p>
+            <p style="font-size:12.5px; color:var(--text-muted);">Use your phone camera, a saved photo, or paste a screenshot (Ctrl/Cmd+V). Everything stays on this device.</p>
+            <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+              <label class="btn btn-primary" style="cursor:pointer;">📷 Take or choose photo
+                <input id="pw-file" type="file" accept="image/*" class="hidden" />
+              </label>
+              ${jobsWithPhotos.length ? `
+                <select id="pw-jobphoto" class="select" style="width:auto; min-width:200px;">
+                  <option value="">…or use a job photo</option>
+                  ${jobsWithPhotos.map(j => j.photos.map((ph, i) => `<option value="${esc(j.id)}|${esc(ph.id)}">${esc(j.title)} — photo ${i + 1}</option>`).join('')).join('')}
+                </select>
+              ` : ''}
+            </div>
+            ${s.busy ? `<p style="font-size:12px; color:var(--accent-text);">Reading photo…</p>` : ''}
+            ${owned === 0 ? `<p style="font-size:12px; color:var(--rose);">Your Paint Rack has no paints marked In Stock yet, so every step will be a buy suggestion.</p>` : ''}
+          </div>
+        ` : `
+          <div class="toolbar" style="justify-content:space-between; flex-wrap:wrap; gap:6px;">
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" data-pw-tool="part" class="btn btn-sm ${s.tool === 'part' ? 'btn-primary' : 'btn-secondary'}">🎯 Tap to add a part</button>
+              <button type="button" data-pw-tool="wb" class="btn btn-sm ${s.tool === 'wb' ? 'btn-primary' : 'btn-secondary'}">⚪ Tap something white/grey</button>
+              <button type="button" id="pw-wb-auto" class="btn btn-sm ${s.wbMode === 'auto' ? 'btn-soft' : 'btn-secondary'}" title="Assume the whole photo averages to grey">Auto color fix</button>
+              ${s.wbMode !== 'none' ? `<button type="button" id="pw-wb-reset" class="btn btn-sm btn-ghost">Undo color fix</button>` : ''}
+            </div>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <label style="font-size:11.5px; color:var(--text-muted);" for="pw-spread">Part size</label>
+              <select id="pw-spread" class="select select-sm" style="width:auto;">
+                ${['tight', 'medium', 'loose'].map(v => `<option value="${v}" ${prefs.spread === v ? 'selected' : ''}>${v[0].toUpperCase() + v.slice(1)}</option>`).join('')}
+              </select>
+              <button type="button" id="pw-new-photo" class="btn btn-sm btn-ghost">Change photo</button>
+            </div>
+          </div>
+          <p style="font-size:12px; color:var(--text-muted);">
+            ${s.tool === 'wb'
+              ? 'Tap a spot that should be neutral white or grey (base rim, primer, a grey card). The whole photo is corrected before matching.'
+              : 'Tap the middle of each painted part (armor, trim, cloak…). The app grows the area and reads its real shadow, midtone and highlight.'}
+            ${s.wbMode === 'none' && s.fromScreenshot ? ' <strong>Tip:</strong> box art and edited photos are often color-graded. A white/grey tap helps a lot.' : ''}
+            ${s.wbMode === 'tap' ? ' ✓ Color corrected from your tap.' : s.wbMode === 'auto' ? ' ✓ Auto color fix on.' : ''}
+          </p>
+          <div class="studio-stage">
+            <div class="studio-canvas-wrap" style="cursor:crosshair; position:relative;">
+              <canvas id="pw-canvas" style="max-width:100%; height:auto; display:block; touch-action:manipulation;"></canvas>
+            </div>
+          </div>
+
+          ${s.palette && s.palette.clusters.length ? `
+            <div class="stack-sm">
+              <p style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-secondary);">Main colors found. Hover to see where, tap to add as a part</p>
+              <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                ${s.palette.clusters.map(c => `
+                  <button type="button" data-pw-chip="${c.index}" class="pill-tag" style="display:inline-flex; align-items:center; gap:6px; cursor:pointer; ${c.background ? 'opacity:0.55;' : ''}" title="${c.background ? 'Probably background' : 'Add as a part'}">
+                    <span class="swatch-dot" style="background:${esc(c.hex)}; width:14px; height:14px;"></span>
+                    ${Math.round(c.frac * 100)}%${c.background ? ' · bg' : ''}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          ${RT.matchControlsHtml(prefs, 'pw')}
+          <div style="display:flex; gap:14px; flex-wrap:wrap; font-size:12.5px; align-items:center;">
+            <span style="font-weight:700; color:var(--text-secondary);">Detail:</span>
+            <label style="display:flex; align-items:center; gap:6px;"><input type="radio" name="pw-detail" value="triad" ${prefs.detail !== 'detailed' ? 'checked' : ''}/> Shadow · Midtone · Highlight</label>
+            <label style="display:flex; align-items:center; gap:6px;"><input type="radio" name="pw-detail" value="detailed" ${prefs.detail === 'detailed' ? 'checked' : ''}/> Detailed steps (like the presets)</label>
+          </div>
+
+          ${s.parts.length ? `
+            <datalist id="pw-part-names">${PART_NAME_IDEAS.map(n => `<option value="${esc(n)}"></option>`).join('')}</datalist>
+            <div class="stack-sm">
+              ${s.parts.map((part, pIdx) => {
+                const steps = partSteps(part);
+                const color = PP.PART_COLORS[pIdx % PP.PART_COLORS.length];
+                return `
+                  <div class="panel-inset stack-sm" style="border-left:4px solid ${color};">
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                      <span class="badge" style="background:${color}; color:#0b1020; justify-content:center; min-width:24px;">${pIdx + 1}</span>
+                      <input data-pw-name="${esc(part.id)}" list="pw-part-names" value="${esc(part.name)}" class="input input-sm" style="flex:1; min-width:140px; font-weight:700;" />
+                      <span style="display:flex; gap:3px;" title="Shadow · Midtone · Highlight read from the photo">
+                        ${['shadow', 'mid', 'light', 'highlight'].map(t => `<span class="swatch-dot" style="background:${esc(part.tones[t].hex)}; width:16px; height:16px;" title="${TONE_LABEL[t]} ${part.tones[t].hex}"></span>`).join('')}
+                      </span>
+                      <label style="display:flex; align-items:center; gap:5px; font-size:12px;" title="${part.tones.metallicHint ? 'Looks metallic (bright hot spots)' : ''}">
+                        <input type="checkbox" data-pw-metal="${esc(part.id)}" ${part.metallic ? 'checked' : ''}/> Metallic${part.tones.metallicHint ? ' ✦' : ''}
+                      </label>
+                      <button type="button" data-pw-del="${esc(part.id)}" class="btn btn-sm btn-ghost" style="color:var(--rose);">Remove</button>
+                    </div>
+                    ${steps.map(st => {
+                      const m = st.m;
+                      const status = stepStatus(m);
+                      let useHtml;
+                      if (m.status === 'mix') {
+                        useHtml = m.mix.components.map(mc => `${mc.parts}× ${RT.paintChipHtml(mc.paint)}`).join(' + ');
+                      } else if (m.use) {
+                        useHtml = RT.paintChipHtml(m.use);
+                      } else {
+                        useHtml = `<span style="font-size:12px; color:var(--rose);">No owned ${esc(RT.FAMILY_LABEL[m.family] || '')} paint</span>`;
+                      }
+                      const sim = m.status === 'mix' ? m.mix.similarity : m.useMatch?.similarity;
+                      return `
+                        <div class="pw-step-row">
+                          <span class="pw-step-label" style="font-size:11.5px; color:var(--text-muted);"><strong style="color:var(--text-secondary);">${esc(st.technique)}</strong><br/>${TONE_LABEL[st.tone]}</span>
+                          <span class="swatch-dot" style="background:${esc(st.target.hex)}; width:22px; height:22px;" title="From photo ${st.target.hex}"></span>
+                          <button type="button" data-pw-pick="${esc(st.key)}" class="paint-pick-btn" style="min-width:0; justify-content:flex-start;" title="Pick a different paint">${useHtml}</button>
+                          <span style="display:flex; align-items:center; gap:4px;">
+                            ${sim != null ? `<span class="pill-meta">${sim}%</span>` : ''}
+                            ${RT.statusBadgeHtml(status)}
+                          </span>
+                        </div>
+                        ${m.repeatWarn ? `<p style="font-size:11px; color:var(--text-muted);">⚠ Same paint as an earlier step. You may want a lighter or darker one.</p>` : ''}
+                        ${(status === 'buy' || status === 'none') ? RT.buySuggestionHtml(m.buy, `data-pw-buy="${esc(st.key)}"`) : ''}
+                      `;
+                    }).join('')}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            <div class="panel-inset stack-sm">
+              <div class="form-grid-2">
+                <div>
+                  <label class="field-label" for="pw-rname">Recipe name</label>
+                  <input id="pw-rname" class="input input-sm" value="${esc(s.recipeName)}" placeholder="e.g. Crimson Fists from box art" />
+                </div>
+                <div>
+                  <label class="field-label" for="pw-folder">Folder</label>
+                  <select id="pw-folder" class="select select-sm">
+                    ${store.state.folders.map(f => `<option value="${esc(f.id)}" ${s.folderId === f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+              ${s.jobId ? `<label style="display:flex; align-items:center; gap:6px; font-size:12.5px;"><input id="pw-linkjob" type="checkbox" ${s.linkJob ? 'checked' : ''}/> Apply to the job this photo came from</label>` : ''}
+              <div style="display:flex; justify-content:flex-end; gap:8px;">
+                <button id="pw-cancel" type="button" class="btn btn-secondary">${opts.backLabel ? esc(opts.backLabel) : 'Cancel'}</button>
+                <button id="pw-save" type="button" class="btn btn-primary">Save recipe</button>
+              </div>
+            </div>
+          ` : `
+            <div class="empty-state" style="padding:14px;">
+              <p style="font-size:12.5px; color:var(--text-muted);">No parts yet. Tap the photo or a main-color chip to add one.</p>
+            </div>
+          `}
+        `}
+      </div>
+    `, { xl: true });
+    bind();
+    drawCanvas();
+  }
+
+  function drawCanvas() {
+    const canvas = document.getElementById('pw-canvas');
+    if (!canvas || !s.img) return;
+    const iw = s.img.naturalWidth || s.img.width, ih = s.img.naturalHeight || s.img.height;
+    const sc = Math.min(1, 900 / Math.max(iw, ih));
+    canvas.width = Math.round(iw * sc); canvas.height = Math.round(ih * sc);
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(s.img, 0, 0, canvas.width, canvas.height);
+    if (s.parts.length || s.previewMask) {
+      const ov = PP.renderPartsOverlay(s.w, s.h, s.parts, s.previewMask);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(ov, 0, 0, canvas.width, canvas.height);
+      ctx.imageSmoothingEnabled = true;
+    }
+  }
+
+  function bind() {
+    const body = document.getElementById('modal-body');
+    body.querySelector('#pw-file')?.addEventListener('change', e => takeFile(e.target.files?.[0]));
+    body.querySelector('#pw-jobphoto')?.addEventListener('change', e => {
+      const [jid, phid] = e.target.value.split('|');
+      const job = store.state.jobs.find(j => j.id === jid);
+      const ph = (job?.photos || []).find(p => p.id === phid);
+      if (!ph) return;
+      s.jobId = jid; s.linkJob = true; s.fromScreenshot = false;
+      if (!s.recipeName) s.recipeName = `${job.title} (from photo)`;
+      setPhoto(ph.dataUrl);
+    });
+    body.querySelector('#pw-new-photo')?.addEventListener('click', () => {
+      s.img = null; s.dataUrl = null; s.parts = []; s.overrides.clear(); render();
+    });
+    body.querySelectorAll('[data-pw-tool]').forEach(b => b.addEventListener('click', () => { s.tool = b.dataset.pwTool; render(); }));
+    body.querySelector('#pw-wb-auto')?.addEventListener('click', () => {
+      const g = PP.whiteBalanceGrayWorld(s.rgba, s.w, s.h);
+      if (!g) return toast('Could not estimate a color fix for this photo', 'error');
+      s.gains = g; s.wbMode = 'auto'; rebuildAnalysis(); render();
+    });
+    body.querySelector('#pw-wb-reset')?.addEventListener('click', () => {
+      s.gains = null; s.wbMode = 'none'; rebuildAnalysis(); render();
+    });
+    body.querySelector('#pw-spread')?.addEventListener('change', e => {
+      prefs.spread = e.target.value; RT.saveMatchPrefs(prefs);
+    });
+
+    const canvas = body.querySelector('#pw-canvas');
+    canvas?.addEventListener('click', e => {
+      const rect = canvas.getBoundingClientRect();
+      const ax = Math.floor(((e.clientX - rect.left) / rect.width) * s.w);
+      const ay = Math.floor(((e.clientY - rect.top) / rect.height) * s.h);
+      if (s.tool === 'wb') {
+        const g = PP.whiteBalanceFromPatch(s.rgba, s.w, s.h, ax, ay, 3);
+        if (!g) return toast('Tap a spot inside the photo', 'error');
+        s.gains = g; s.wbMode = 'tap'; s.tool = 'part';
+        rebuildAnalysis();
+        toast('Colors corrected. Now tap the parts.', 'success');
+        render();
+        return;
+      }
+      const { mask, count } = PP.growRegion(s.buf, ax, ay, { spread: prefs.spread, blurred: s.blurred });
+      if (count < 12) return toast('That spot is too small or uneven. Try the middle of a part, or a looser part size.', 'error');
+      addPart(mask);
+      render();
+    });
+
+    body.querySelectorAll('[data-pw-chip]').forEach(b => {
+      const label = Number(b.dataset.pwChip);
+      b.addEventListener('mouseenter', () => { s.previewMask = PP.maskFromLabel(s.palette.labels, s.buf, label); drawCanvas(); });
+      b.addEventListener('mouseleave', () => { s.previewMask = null; drawCanvas(); });
+      b.addEventListener('click', () => {
+        addPart(PP.maskFromLabel(s.palette.labels, s.buf, label));
+        render();
+      });
+    });
+
+    RT.bindMatchControls(prefs, 'pw', () => { s.overrides.clear(); render(); });
+    body.querySelectorAll('input[name="pw-detail"]').forEach(r => r.addEventListener('change', e => {
+      prefs.detail = e.target.value; RT.saveMatchPrefs(prefs); s.overrides.clear(); render();
+    }));
+
+    body.querySelectorAll('[data-pw-name]').forEach(inp => inp.addEventListener('input', e => {
+      const part = s.parts.find(p => p.id === inp.dataset.pwName);
+      if (part) part.name = e.target.value;
+    }));
+    body.querySelectorAll('[data-pw-metal]').forEach(cb => cb.addEventListener('change', e => {
+      const part = s.parts.find(p => p.id === cb.dataset.pwMetal);
+      if (part) { part.metallic = e.target.checked; render(); }
+    }));
+    body.querySelectorAll('[data-pw-del]').forEach(b => b.addEventListener('click', () => {
+      s.parts = s.parts.filter(p => p.id !== b.dataset.pwDel); render();
+    }));
+    body.querySelectorAll('[data-pw-pick]').forEach(b => b.addEventListener('click', () => {
+      const picker = __modules['src/views/recipesView.js']?.openInventoryPaintPicker;
+      if (!picker) return;
+      picker(s.overrides.get(b.dataset.pwPick) || '', pid => {
+        if (pid) s.overrides.set(b.dataset.pwPick, pid); else s.overrides.delete(b.dataset.pwPick);
+        render();
+      });
+    }));
+    body.querySelectorAll('[data-pw-buy]').forEach(b => b.addEventListener('click', async () => {
+      const [partId, idx] = b.dataset.pwBuy.split(':');
+      const part = s.parts.find(p => p.id === partId);
+      const st = part && partSteps(part)[Number(idx)];
+      if (st?.m.buy && await RT.addToShoppingList(st.m.buy.paint)) render();
+    }));
+
+    body.querySelector('#pw-rname')?.addEventListener('input', e => { s.recipeName = e.target.value; });
+    body.querySelector('#pw-folder')?.addEventListener('change', e => { s.folderId = e.target.value; });
+    body.querySelector('#pw-linkjob')?.addEventListener('change', e => { s.linkJob = e.target.checked; });
+    body.querySelector('#pw-cancel')?.addEventListener('click', () => { if (opts.onBack) opts.onBack(); else closeModal(); });
+    body.querySelector('#pw-save')?.addEventListener('click', save);
+  }
+
+  async function save() {
+    if (!s.parts.length) return toast('Add at least one part first', 'error');
+    const name = s.recipeName.trim() || `Photo recipe ${new Date().toLocaleDateString()}`;
+    let thumb = '';
+    try { thumb = PP.makeRecipeThumbnail(s.img, s.w, s.h, s.parts); } catch { thumb = ''; }
+    const spec = {
+      name,
+      notes: `Built from a photo${s.wbMode !== 'none' ? ' (color corrected)' : ''}. Closeness: ΔE ≤ ${prefs.threshold}.`,
+      tags: ['from-photo'],
+      source: {
+        type: 'photo',
+        thumb,
+        palette: s.parts.map(p => ({ name: p.name, shadow: p.tones.shadow.hex, mid: p.tones.mid.hex, highlight: p.tones.highlight.hex })),
+        detail: prefs.detail,
+        brand: prefs.brand,
+        jobId: s.jobId || '',
+        at: new Date().toISOString()
+      },
+      sections: s.parts.map(part => ({
+        partName: part.name.trim() || 'Part',
+        steps: partSteps(part).map(st => {
+          const m = st.m;
+          let paints;
+          if (m.status === 'mix') paints = m.mix.components.map(mc => ({ paintId: mc.paint.id, parts: mc.parts }));
+          else if (m.use) paints = [{ paintId: m.use.id, parts: 1 }];
+          else if (m.buy) paints = [{ brand: m.buy.paint.brand, name: m.buy.paint.name, hex: m.buy.paint.hex, paintType: m.buy.paint.paintType, parts: 1 }];
+          else paints = [];
+          const note = `${st.note} (photo ${TONE_LABEL[st.tone].toLowerCase()} ${st.target.hex})`;
+          return { technique: st.technique, medium: st.medium, note, paints };
+        }).filter(st => st.paints.length)
+      }))
+    };
+    const { recipe, addedPaintsCount } = RT.buildRecipeFromSpec(spec, { folderId: s.folderId, missingStock: 'out' });
+    store.state.recipes.push(recipe);
+    await store.persist();
+    if (s.jobId && s.linkJob) {
+      const apply = __modules['src/views/recipesView.js']?.applyRecipeToJob;
+      if (apply) await apply(recipe.id, s.jobId);
+    }
+    if (opts.onSaved) opts.onSaved(recipe.id);
+    closeModal();
+    store.notify();
+    toast(`Saved "${recipe.name}"${addedPaintsCount ? ` (${addedPaintsCount} paint(s) marked Out / Need)` : ''}`, 'success');
+  }
+
+  // Paste a screenshot while the wizard is open
+  function onPaste(e) {
+    if (!document.getElementById('pw-root')) { document.removeEventListener('paste', onPaste); return; }
+    const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
+    if (!item) return;
+    e.preventDefault();
+    takeFile(item.getAsFile(), true);
+  }
+  document.addEventListener('paste', onPaste);
+
+  if (s.dataUrl) await setPhoto(s.dataUrl);
+  else render();
+}
+
+  return { openPhotoRecipeWizard };
 })();
 
 // --- Module: src/views/deskMode.js ---
@@ -8393,6 +10098,8 @@ const { PRESET_RECIPES } = __modules['src/data/presetRecipes.js'];
 const { normalizeHex } = __modules['src/utils/color.js'];
 const { uid } = __modules['src/db/storage.js'];
 const { store, STATUS_LABELS, TECHNIQUES, esc, toast, showModal, closeModal, downloadFile } = __modules['src/state/store.js'];
+const { buildRecipeFromSpec, openConvertModal } = __modules['src/state/recipeTools.js'];
+const { openPhotoRecipeWizard } = __modules['src/views/photoRecipe.js'];
 let studioSelectedId = null;
 const studioCollapsedSecs = new Set();
 const pickerPrefs = { brand: 'all', paintType: 'all', inStockOnly: false };
@@ -8576,6 +10283,7 @@ function renderRecipesView() {
           </select>
         </div>
         <div class="toolbar">
+          <button id="btn-photo-recipe" type="button" class="btn btn-sm btn-soft" title="Build a recipe from a photo of a painted miniature">📷 From Photo</button>
           <button id="btn-preset-recipes" type="button" class="btn btn-sm btn-soft">📚 Preset Schemes (${PRESET_RECIPES.length})</button>
           <label class="btn btn-sm btn-secondary" style="cursor:pointer;" title="Import portable single-recipe JSON">
             <span>⬆ Import Scheme</span>
@@ -8647,6 +10355,13 @@ function renderRecipesView() {
 
   document.getElementById('btn-new-recipe').addEventListener('click', () => openRecipeModal());
   document.getElementById('btn-preset-recipes').addEventListener('click', openPresetRecipesModal);
+  document.getElementById('btn-photo-recipe').addEventListener('click', () => openPhotoRecipeWizard({
+    onSaved: id => { studioSelectedId = id; }
+  }));
+  root.querySelectorAll('[data-convert-recipe]').forEach(btn => btn.addEventListener('click', () => {
+    const rec = store.state.recipes.find(r => r.id === btn.dataset.convertRecipe);
+    if (rec) openConvertModal({ recipe: rec }, { onSaved: id => { studioSelectedId = id; } });
+  }));
   document.getElementById('rec-import-json-in').addEventListener('change', handleSingleRecipeImport);
 
   root.querySelectorAll('[data-select-recipe]').forEach(card => {
@@ -8660,6 +10375,34 @@ function renderRecipesView() {
   if (activeRec) {
     bindStudioEditorEvents(activeRec);
   }
+}
+
+// Small banner showing where a recipe came from (photo thumbnail, or the recipe it was converted from)
+function renderRecipeSourceHtml(rec) {
+  const src = rec.source;
+  if (!src || typeof src !== 'object') return '';
+  if (src.type === 'photo') {
+    const thumb = typeof src.thumb === 'string' && src.thumb.startsWith('data:image/') ? src.thumb : '';
+    return `
+      <div class="panel-inset" style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+        ${thumb ? `<img src="${esc(thumb)}" alt="Source photo with parts outlined" style="width:120px; max-height:120px; object-fit:contain; border-radius:8px; border:1px solid var(--border-subtle);" />` : ''}
+        <div class="stack-sm" style="min-width:0; flex:1;">
+          <p style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--accent-text);">📷 Built from a photo</p>
+          ${(Array.isArray(src.palette) ? src.palette : []).map((p, i) => `
+            <div style="display:flex; align-items:center; gap:6px; font-size:12px;">
+              <span class="pill-meta">${i + 1}</span>
+              <span class="truncate">${esc(p.name || 'Part')}</span>
+              ${[p.shadow, p.mid, p.highlight].filter(Boolean).map(h => `<span class="swatch-dot" style="background:${esc(normalizeHex(h))}; width:13px; height:13px;"></span>`).join('')}
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+  if (src.type === 'converted' && src.fromName) {
+    return `<p style="font-size:12px; color:var(--text-muted);">🔄 Converted to your paints from <strong>${esc(src.fromName)}</strong>${src.brand && src.brand !== 'any' ? ` · brand: ${esc(src.brand)}` : ''}</p>`;
+  }
+  return '';
 }
 
 function renderStudioEditorHtml(rec) {
@@ -8678,11 +10421,14 @@ function renderStudioEditorHtml(rec) {
       </div>
       <div style="display:flex; flex-wrap:wrap; gap:6px;">
         <button type="button" data-apply-recipe-modal="${esc(rec.id)}" class="btn btn-sm btn-soft">Apply to Job</button>
+        <button type="button" data-convert-recipe="${esc(rec.id)}" class="btn btn-sm btn-soft" title="Rewrite this recipe using paints you own">🔄 Convert to My Paints</button>
         <button type="button" data-export-recipe="${esc(rec.id)}" class="btn btn-sm btn-secondary" title="Export portable scheme JSON">⬇ Share</button>
         <button type="button" data-dup-recipe="${esc(rec.id)}" class="btn btn-sm btn-secondary">Clone</button>
         <button type="button" data-delete-recipe="${esc(rec.id)}" class="btn btn-sm btn-ghost" style="color:var(--rose);">Delete</button>
       </div>
     </div>
+
+    ${renderRecipeSourceHtml(rec)}
 
     <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
       <span style="font-size:11.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-secondary);">Parts / Areas &amp; Swatch Progression</span>
@@ -9431,7 +11177,10 @@ function openPresetRecipesModal() {
                 <h4 style="font-size:14.5px; font-weight:700; margin-top:4px;">${esc(pr.name)}</h4>
                 <p style="font-size:12px; color:var(--text-muted); margin-top:2px;">${esc(pr.notes)}</p>
               </div>
-              <button type="button" data-load-preset="${esc(pr.presetId)}" class="btn btn-sm btn-primary">+ Load Scheme</button>
+              <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
+                <button type="button" data-convert-preset="${esc(pr.presetId)}" class="btn btn-sm btn-soft" title="Load this scheme using paints you own">🔄 Load with My Paints</button>
+                <button type="button" data-load-preset="${esc(pr.presetId)}" class="btn btn-sm btn-primary">+ Load Scheme</button>
+              </div>
             </div>
             <div style="display:flex; flex-wrap:wrap; gap:6px;">
               ${pr.sections.map(s => `<span class="pill-tag">${esc(s.partName)} (${s.steps.length} steps)</span>`).join('')}
@@ -9449,59 +11198,7 @@ function openPresetRecipesModal() {
       const folderId = document.getElementById('preset-folder-sel').value;
       const missingStock = document.getElementById('preset-stock-sel').value;
 
-      let addedPaintsCount = 0;
-
-      const resolveOrAddPaint = (brand, name) => {
-        const key = `${brand.toLowerCase()}::${name.toLowerCase()}`;
-        const existing = store.state.paints.find(
-          p => `${p.brand.toLowerCase()}::${p.name.toLowerCase()}` === key
-        );
-        if (existing) return existing.id;
-
-        const master = MASTER_PAINTS.find(
-          mp => `${mp.brand.toLowerCase()}::${mp.name.toLowerCase()}` === key
-        ) || MASTER_PAINTS.find(mp => mp.name.toLowerCase() === name.toLowerCase());
-
-        const newP = {
-          id: uid('pnt'),
-          brand: master ? master.brand : brand,
-          name: master ? master.name : name,
-          productNumber: master ? master.productNumber : '',
-          setName: master ? master.setName : '',
-          paintType: master ? master.paintType : 'Layer',
-          hex: master ? master.hex : '#64748B',
-          stock: missingStock
-        };
-        store.state.paints.push(newP);
-        addedPaintsCount++;
-        return newP.id;
-      };
-
-      const newRec = {
-        id: uid('rec'),
-        name: pr.name,
-        folderId,
-        tags: [...(pr.tags || [])],
-        notes: pr.notes || '',
-        sections: pr.sections.map(sec => ({
-          id: uid('sec'),
-          partName: sec.partName,
-          steps: sec.steps.map(st => {
-            const comps = st.paints.map(cp => ({
-              paintId: resolveOrAddPaint(cp.brand, cp.name),
-              parts: cp.parts || 1
-            }));
-            return {
-              id: uid('st'),
-              paintId: comps[0]?.paintId || '',
-              components: comps,
-              technique: st.technique || 'Layer',
-              medium: st.medium || '',
-              note: st.note || ''
-            };
-          })
-        }))
-      };
+      const { recipe: newRec, addedPaintsCount } = buildRecipeFromSpec(pr, { folderId, missingStock });
 
       store.state.recipes.push(newRec);
       await store.persist();
@@ -9513,6 +11210,18 @@ function openPresetRecipesModal() {
           : `Loaded "${pr.name}" using your existing rack!`,
         'success'
       );
+    });
+  });
+
+  document.getElementById('modal-body').querySelectorAll('[data-convert-preset]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const pr = PRESET_RECIPES.find(x => x.presetId === btn.dataset.convertPreset);
+      if (!pr) return;
+      openConvertModal({ preset: pr }, {
+        backLabel: '← Back to presets',
+        onBack: openPresetRecipesModal,
+        onSaved: id => { studioSelectedId = id; }
+      });
     });
   });
 }
@@ -9618,7 +11327,7 @@ function handleSingleRecipeImport(e) {
 }
 
 
-  return { renderRecipesView, applyRecipeToJob, openApplyRecipeModal, openRecipeModal, openPresetRecipesModal };
+  return { renderRecipesView, applyRecipeToJob, openApplyRecipeModal, openRecipeModal, openPresetRecipesModal, openInventoryPaintPicker };
 })();
 
 // --- Module: src/views/queueView.js ---
@@ -10953,7 +12662,8 @@ async function openPhotoStudioModal(jobId, photoId) {
           </div>
         ` : ''}
 
-        <div style="display:flex; justify-content:flex-end;">
+        <div style="display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap;">
+          <button id="st-photo-recipe" type="button" class="btn btn-soft" title="Tap the parts of this photo and get a recipe from your paints">📷 Build Recipe from This Photo</button>
           <button id="st-back-job" type="button" class="btn btn-primary">← Back to Job Details</button>
         </div>
       </div>
@@ -11000,6 +12710,16 @@ async function openPhotoStudioModal(jobId, photoId) {
         await store.persist();
         renderStudioModal();
       }
+    });
+
+    document.getElementById('st-photo-recipe')?.addEventListener('click', () => {
+      __modules['src/views/photoRecipe.js'].openPhotoRecipeWizard({
+        dataUrl: photo.dataUrl,
+        jobId,
+        name: `${job.title} (from photo)`,
+        backLabel: '← Back to Photo Studio',
+        onBack: () => openPhotoStudioModal(jobId, photoId)
+      });
     });
 
     document.getElementById('st-more-equiv')?.addEventListener('click', () => {

@@ -4,9 +4,10 @@
   "type": "module",
   "description": "Tests for MiniPaint Studio. The app itself stays a single index.html with no build step.",
   "scripts": {
-    "test": "node --test sync-engine.test.mjs",
+    "test": "node --test sync-engine.test.mjs photo-palette.test.mjs",
     "test:e2e": "node --test sync-e2e.test.mjs",
-    "test:all": "node --test sync-engine.test.mjs sync-e2e.test.mjs"
+    "test:all": "node --test sync-engine.test.mjs photo-palette.test.mjs sync-e2e.test.mjs photo-recipe-e2e.test.mjs",
+    "test:photo-e2e": "node --test photo-recipe-e2e.test.mjs"
   },
   "devDependencies": {
     "playwright": "^1.49.0"
