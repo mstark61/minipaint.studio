@@ -657,6 +657,11 @@ button:disabled {
 /* ============================
    Cards, Grids & Badges
    ============================ */
+#master-grid > .card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 72px;
+}
+
 .grid-cards {
   display: grid;
   grid-template-columns: repeat(1, minmax(0, 1fr));
@@ -9561,6 +9566,11 @@ function renderShoppingSubView(container, shop) {
   });
 }
 
+const MASTER_PAGE_SIZE = 90;
+const MASTER_APPEND_BATCH = 150;
+let masterAppendObserver = null;
+let masterRenderedMemo = { key: '', count: 0 };
+
 function renderMasterCatalogSubView(container) {
   const pf = store.paintsFilters;
   const q = pf.search.trim().toLowerCase();
@@ -9583,6 +9593,45 @@ function renderMasterCatalogSubView(container) {
     return true;
   });
 
+  // Large lists: the first page renders at once; with "Show all" the rest is
+  // appended in batches as the user scrolls, so phones stay smooth.
+  if (masterAppendObserver) { masterAppendObserver.disconnect(); masterAppendObserver = null; }
+  const showAll = !!pf.masterShowAll;
+  // Re-renders after "+ Rack"/"+ Shop" keep as many cards as were already
+  // loaded, so the page doesn't jump back while browsing the full list.
+  const memoKey = [pf.brand, pf.paintType, q, showAll].join('\u0001');
+  const keepCount = showAll && masterRenderedMemo.key === memoKey ? masterRenderedMemo.count : 0;
+  const firstCount = Math.min(filtered.length, Math.max(MASTER_PAGE_SIZE, keepCount));
+  masterRenderedMemo = { key: memoKey, count: firstCount };
+  const masterCardHtml = mp => {
+    const key = `${mp.brand.toLowerCase()}::${mp.name.toLowerCase()}`;
+    const isOwned = ownedSet.has(key);
+    const isWish = shopSet.has(key);
+    return `
+      <div class="card" style="padding:11px 13px; display:flex; align-items:center; gap:11px;">
+        <div class="swatch-box" style="background-color:${esc(mp.hex)}; width:38px; height:38px;"></div>
+        <div style="min-width:0; flex:1;">
+          <h4 class="truncate" style="font-size:13px; font-weight:700;">${esc(mp.name)}</h4>
+          <p class="truncate" style="font-size:11px; color:var(--text-muted);">${esc(mp.brand)} · ${esc(mp.setName)}</p>
+          <p class="mono" style="font-size:10.5px; color:var(--text-secondary); margin-top:2px;">${esc(mp.productNumber)} · ${esc(mp.paintType)}</p>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:5px; align-items:flex-end;">
+          ${isOwned
+            ? `<span class="badge stock-in_stock">✓ In Rack</span>`
+            : `<button type="button" data-add-master-rack="${esc(mp.catalogId)}" class="btn btn-sm btn-primary" style="min-height:27px; padding:0 9px; font-size:11px;">+ Rack</button>`
+          }
+          <div style="display:flex; gap:4px;">
+            <button type="button" data-equiv-master="${esc(mp.catalogId)}" class="btn btn-sm btn-ghost" style="min-height:25px; padding:0 6px; font-size:11px;">⇄ Sub</button>
+            ${!isOwned && !isWish
+              ? `<button type="button" data-add-master-shop="${esc(mp.catalogId)}" class="btn btn-sm btn-secondary" style="min-height:25px; padding:0 7px; font-size:10.5px;">+ Shop</button>`
+              : isWish ? `<span style="font-size:10.5px; color:var(--accent-text);">On List</span>` : ''
+            }
+          </div>
+        </div>
+      </div>
+    `;
+  };
+
   container.innerHTML = `
     <div class="stack-md">
       <div class="toolbar">
@@ -9600,37 +9649,19 @@ function renderMasterCatalogSubView(container) {
         </select>
       </div>
 
-      <div class="grid-cards">
-        ${filtered.slice(0, 90).map(mp => {
-          const key = `${mp.brand.toLowerCase()}::${mp.name.toLowerCase()}`;
-          const isOwned = ownedSet.has(key);
-          const isWish = shopSet.has(key);
-          return `
-            <div class="card" style="padding:11px 13px; display:flex; align-items:center; gap:11px;">
-              <div class="swatch-box" style="background-color:${esc(mp.hex)}; width:38px; height:38px;"></div>
-              <div style="min-width:0; flex:1;">
-                <h4 class="truncate" style="font-size:13px; font-weight:700;">${esc(mp.name)}</h4>
-                <p class="truncate" style="font-size:11px; color:var(--text-muted);">${esc(mp.brand)} · ${esc(mp.setName)}</p>
-                <p class="mono" style="font-size:10.5px; color:var(--text-secondary); margin-top:2px;">${esc(mp.productNumber)} · ${esc(mp.paintType)}</p>
-              </div>
-              <div style="display:flex; flex-direction:column; gap:5px; align-items:flex-end;">
-                ${isOwned
-                  ? `<span class="badge stock-in_stock">✓ In Rack</span>`
-                  : `<button type="button" data-add-master-rack="${esc(mp.catalogId)}" class="btn btn-sm btn-primary" style="min-height:27px; padding:0 9px; font-size:11px;">+ Rack</button>`
-                }
-                <div style="display:flex; gap:4px;">
-                  <button type="button" data-equiv-master="${esc(mp.catalogId)}" class="btn btn-sm btn-ghost" style="min-height:25px; padding:0 6px; font-size:11px;">⇄ Sub</button>
-                  ${!isOwned && !isWish
-                    ? `<button type="button" data-add-master-shop="${esc(mp.catalogId)}" class="btn btn-sm btn-secondary" style="min-height:25px; padding:0 7px; font-size:10.5px;">+ Shop</button>`
-                    : isWish ? `<span style="font-size:10.5px; color:var(--accent-text);">On List</span>` : ''
-                  }
-                </div>
-              </div>
-            </div>
-          `;
-        }).join('')}
+      <div class="grid-cards" id="master-grid">
+        ${filtered.slice(0, firstCount).map(masterCardHtml).join('')}
       </div>
-      ${filtered.length > 90 ? `<p style="font-size:12px; color:var(--text-muted); text-align:center;">Showing top 90 of ${filtered.length} matches — refine search to narrow further.</p>` : ''}
+      <div id="master-more-sentinel" aria-hidden="true" style="height:1px;"></div>
+      ${filtered.length > MASTER_PAGE_SIZE ? `
+        <div class="stack-sm" style="align-items:center; text-align:center;">
+          <p id="master-count-note" style="font-size:12px; color:var(--text-muted);">${showAll
+            ? `Showing all ${filtered.length} matches.`
+            : `Showing ${MASTER_PAGE_SIZE} of ${filtered.length} matches.`}</p>
+          <button type="button" id="btn-master-show-all" class="btn btn-sm ${showAll ? 'btn-ghost' : 'btn-soft'}">
+              ${showAll ? 'Show fewer' : `Show all ${filtered.length} paints`}
+          </button>
+        </div>` : ''}
     </div>
   `;
 
@@ -9645,9 +9676,48 @@ function renderMasterCatalogSubView(container) {
   document.getElementById('master-brand-sel').addEventListener('change', e => { store.paintsFilters.brand = e.target.value; renderMasterCatalogSubView(container); });
   document.getElementById('master-type-sel').addEventListener('change', e => { store.paintsFilters.paintType = e.target.value; renderMasterCatalogSubView(container); });
 
-  container.querySelectorAll('[data-add-master-rack]').forEach(btn => {
-    btn.addEventListener('click', async () => {
-      const mp = MASTER_PAINTS.find(x => x.catalogId === btn.dataset.addMasterRack);
+  document.getElementById('btn-master-show-all')?.addEventListener('click', () => {
+    store.paintsFilters.masterShowAll = !showAll;
+    const y = window.scrollY;
+    renderMasterCatalogSubView(container);
+    if (showAll) document.getElementById('master-search-in')?.scrollIntoView({ block: 'center' });
+    else window.scrollTo(0, y);
+  });
+
+  const grid = document.getElementById('master-grid');
+  if (showAll && filtered.length > firstCount && grid) {
+    let next = firstCount;
+    const sentinel = document.getElementById('master-more-sentinel');
+    const appendBatch = () => {
+      if (!grid.isConnected) return false;
+      const end = Math.min(filtered.length, next + MASTER_APPEND_BATCH);
+      grid.insertAdjacentHTML('beforeend', filtered.slice(next, end).map(masterCardHtml).join(''));
+      next = end;
+      masterRenderedMemo.count = next;
+      return next < filtered.length;
+    };
+    if ('IntersectionObserver' in window && sentinel) {
+      const io = new IntersectionObserver(entries => {
+        if (!entries.some(e => e.isIntersecting)) return;
+        if (!appendBatch()) { io.disconnect(); if (masterAppendObserver === io) masterAppendObserver = null; return; }
+        // Observers only fire on changes; re-observe so a sentinel that is
+        // still on screen after a batch triggers the next one.
+        io.unobserve(sentinel); io.observe(sentinel);
+      }, { rootMargin: '1200px 0px' });
+      io.observe(sentinel);
+      masterAppendObserver = io;
+    } else {
+      while (appendBatch()) { /* old browsers: render everything */ }
+    }
+  }
+
+  // One delegated listener covers cards appended later.
+  grid?.addEventListener('click', async e => {
+    const btn = e.target.closest('button');
+    if (!btn || !grid.contains(btn)) return;
+    const { addMasterRack, addMasterShop, equivMaster } = btn.dataset;
+    if (addMasterRack) {
+      const mp = MASTER_PAINTS.find(x => x.catalogId === addMasterRack);
       if (!mp) return;
       store.state.paints.push({
         id: uid('pnt'),
@@ -9662,12 +9732,8 @@ function renderMasterCatalogSubView(container) {
       await store.persist();
       store.notify();
       toast(`Added ${mp.name} to My Rack!`, 'success');
-    });
-  });
-
-  container.querySelectorAll('[data-add-master-shop]').forEach(btn => {
-    btn.addEventListener('click', async () => {
-      const mp = MASTER_PAINTS.find(x => x.catalogId === btn.dataset.addMasterShop);
+    } else if (addMasterShop) {
+      const mp = MASTER_PAINTS.find(x => x.catalogId === addMasterShop);
       if (!mp) return;
       store.state.shoppingExtras = store.state.shoppingExtras || [];
       store.state.shoppingExtras.push({
@@ -9682,14 +9748,10 @@ function renderMasterCatalogSubView(container) {
       await store.persist();
       store.notify();
       toast(`Added ${mp.name} to Hobby Store Run!`, 'success');
-    });
-  });
-
-  container.querySelectorAll('[data-equiv-master]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const mp = MASTER_PAINTS.find(x => x.catalogId === btn.dataset.equivMaster);
+    } else if (equivMaster) {
+      const mp = MASTER_PAINTS.find(x => x.catalogId === equivMaster);
       if (mp) openEquivalenceModal(mp);
-    });
+    }
   });
 }
 
