@@ -138,6 +138,7 @@ test('on iPhone the sync file goes to the share sheet (Save to Files)', async ()
     window.__shared = [];
     navigator.canShare = data => Boolean(data && data.files && data.files.length);
     navigator.share = async data => {
+      window.__shareKeys = Object.keys(data);
       for (const f of data.files) window.__shared.push({ name: f.name, type: f.type, text: await f.text() });
     };
   };
@@ -149,6 +150,8 @@ test('on iPhone the sync file goes to the share sheet (Save to Files)', async ()
   const shared = await phone.page.evaluate(() => window.__shared);
   assert.equal(shared.length, 1);
   assert.equal(shared[0].name, 'minipaint_studio_sync.json');
+  // Only the file: a title or text would be saved by iOS as a second .txt file
+  assert.deepEqual(await phone.page.evaluate(() => window.__shareKeys), ['files']);
   const data = JSON.parse(shared[0].text);
   assert.ok(Array.isArray(data.jobs) && data.jobs.length > 0);
   assert.match(await phone.page.textContent('#sync-status-line'), /share sheet/);
