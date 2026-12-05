@@ -6,7 +6,7 @@
   "scripts": {
     "test": "node --test sync-engine.test.mjs photo-palette.test.mjs",
     "test:e2e": "node --test sync-e2e.test.mjs sync-icloud-e2e.test.mjs",
-    "test:all": "node --test sync-engine.test.mjs photo-palette.test.mjs sync-e2e.test.mjs sync-icloud-e2e.test.mjs photo-recipe-e2e.test.mjs",
+    "test:all": "node --test sync-engine.test.mjs photo-palette.test.mjs sync-e2e.test.mjs sync-icloud-e2e.test.mjs photo-recipe-e2e.test.mjs master-catalog-e2e.test.mjs",
     "test:photo-e2e": "node --test photo-recipe-e2e.test.mjs"
   },
   "devDependencies": {
