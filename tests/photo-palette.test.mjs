@@ -50,7 +50,7 @@ function makePhoto({ cast = [1, 1, 1] } = {}) {
 test('grow region from a tap stays inside the shaded red part', () => {
   const { rgba, w, h } = makePhoto();
   const buf = PP.buildLabBuffer(rgba, w, h);
-  const { mask, count } = PP.growRegion(buf, 35, 45, { spread: 'medium' });
+  const { mask, count } = PP.growRegion(buf, 35, 45);
   const discArea = Math.PI * 25 * 25;
   assert.ok(count > discArea * 0.8, `region too small: ${count}`);
   assert.ok(count < discArea * 1.1, `region leaked: ${count}`);
@@ -72,7 +72,7 @@ test('tones are read from the photo: shadow darker than midtone darker than high
 test('specular glare is kept in the part but excluded from its tones', () => {
   const { rgba, w, h } = makePhoto();
   const buf = PP.buildLabBuffer(rgba, w, h);
-  const { mask } = PP.growRegion(buf, 88, 55, { spread: 'loose' });
+  const { mask } = PP.growRegion(buf, 88, 55);
   const t = PP.regionTones(buf, mask);
   assert.ok(t, 'gold region found');
   assert.ok(t.highlight.lab.L < 95, 'highlight should not be the white glare dot');
@@ -128,4 +128,42 @@ test('a white product-shot background is not swallowed through specular pixels',
   const { mask, count } = PP.growRegion(buf, 40, 40);
   assert.equal(mask[2 * w + 2], 0, 'background corner must not be in the part');
   assert.ok(count < Math.PI * 20 * 20 * 1.1, `region leaked: ${count}`);
+});
+
+// A blue part split in two by a gold band, on grey: the classic "it only took half" case
+function splitPart() {
+  const w = 100, h = 100;
+  const rgba = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4;
+    let v = [120, 120, 120];
+    if (Math.hypot(x - 50, y - 50) < 35) v = [30, 70 - (y - 15) * 0.4, 170 - (y - 15) * 1.4];
+    if (Math.abs(y - 50) <= 3 && Math.hypot(x - 50, y - 50) < 35) v = [210, 160, 50];
+    rgba[i] = v[0]; rgba[i + 1] = v[1]; rgba[i + 2] = v[2]; rgba[i + 3] = 255;
+  }
+  return { rgba, w, h };
+}
+const area = m => m.reduce((a, b) => a + b, 0);
+
+test('Add area joins a second tap to the same part, Erase removes, Size grows and shrinks', () => {
+  const { rgba, w, h } = splitPart();
+  const buf = PP.buildLabBuffer(rgba, w, h);
+  const sel = PP.prepareSelection(buf);
+  const tap = (x, y) => { const geo = PP.geodesicFrom(buf, sel, x, y); return { x, y, geo, T: PP.autoThreshold(geo, buf, sel) }; };
+  const upper = tap(50, 30), lower = tap(50, 70);
+  const one = PP.buildPartMask(buf, { seeds: [upper], erases: [], size: 0 });
+  const both = PP.buildPartMask(buf, { seeds: [upper, lower], erases: [], size: 0 });
+  assert.equal(one[70 * w + 50], 0, 'one tap stays above the band');
+  assert.equal(both[70 * w + 50], 1, 'second tap adds the lower half');
+  assert.ok(area(both) > area(one) * 1.6);
+  assert.equal(both[50 * w + 50], 0, 'the gold band is not part of the blue part');
+  assert.equal(both[5 * w + 5], 0, 'background stays out');
+
+  const erased = PP.buildPartMask(buf, { seeds: [upper, lower], erases: [tap(50, 72)], size: 0 });
+  assert.equal(erased[70 * w + 50], 0, 'erase removes the lower half again');
+  assert.equal(erased[30 * w + 50], 1, 'and keeps the upper half');
+
+  const small = PP.buildPartMask(buf, { seeds: [upper], erases: [], size: -1 });
+  const big = PP.buildPartMask(buf, { seeds: [upper], erases: [], size: 1 });
+  assert.ok(area(small) <= area(one) && area(one) <= area(big), 'size slider is monotonic');
 });
