@@ -18,15 +18,32 @@ With a **linked sync file**, *Sync Now* pulls in changes from other devices (aft
 
 Files saved by older versions still merge safely: anything without timestamps is combined from both sides, as before.
 
+## Recipe from a photo
+
+On the **Recipes & Mixes** tab, tap **📷 From Photo** (or **📷 Build Recipe from This Photo** in a job's Photo Studio). Take a picture with your phone, pick a saved photo, or paste a screenshot.
+
+1. Optionally tap something white or grey (a base rim, primer, a grey card) so the app can correct the photo's color cast. Box art and edited photos especially benefit.
+2. Tap the middle of each painted part, or tap one of the main-color chips. The app outlines the part and reads its real shadow, midtone and highlight from the photo.
+3. Pick a **Recipe brand**, set how close is **close enough** with the slider, and choose *Shadow · Midtone · Highlight* or *Detailed steps*.
+4. Each step is matched to paints you own. If none is close enough it tries a mix of two of your paints, and only then suggests one paint to buy. Nothing goes on your shopping list unless you tap **+ Shopping list**.
+5. Save. The recipe keeps a small (about 10–20 KB) thumbnail of the photo with the parts outlined.
+
+Everything runs in your browser. Photos are never uploaded anywhere.
+
+## Convert a recipe to your paints
+
+**🔄 Convert to My Paints** (on any recipe) and **🔄 Load with My Paints** (on any preset scheme) rewrite each step using paints you own, with the same brand dropdown and closeness slider. Paint types are kept: washes are only swapped for washes, contrast paints for contrast paints, metallics for metallics. It saves a copy by default so the original stays as a reference. Paints marked *Out / Need* don't count as owned.
+
 ## Tests
 
 The app stays a single self-contained `index.html`. Tests live in `tests/` and load the sync engine straight from it:
 
 ```
 cd tests
-node --test sync-engine.test.mjs                 # unit tests, no install needed
+node --test sync-engine.test.mjs photo-palette.test.mjs   # unit tests, no install needed
 npm install && npx playwright install chromium
 node --test sync-e2e.test.mjs                    # two simulated devices in a real browser
+node --test photo-recipe-e2e.test.mjs            # photo recipes and conversions in a real browser
 ```
 
 Have fun.

@@ -18,7 +18,11 @@ jobs:
           node-version: 22
       - name: Sync engine unit tests
         run: node --test sync-engine.test.mjs
+      - name: Photo palette unit tests
+        run: node --test photo-palette.test.mjs
       - name: Install Playwright
         run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
       - name: In-browser sync tests
         run: node --test sync-e2e.test.mjs sync-icloud-e2e.test.mjs
+      - name: In-browser photo recipe tests
+        run: node --test photo-recipe-e2e.test.mjs
