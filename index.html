@@ -441,6 +441,65 @@ button:disabled {
   border-color: var(--border-strong);
 }
 
+.btn.sync-behind {
+  position: relative;
+  border-color: var(--sky-border);
+}
+.btn.sync-behind::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--sky);
+  box-shadow: 0 0 0 2px var(--bg-canvas);
+}
+
+.merge-group {
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-inset);
+  padding: 10px 12px;
+}
+.merge-group h5 {
+  font-size: 12.5px;
+  font-weight: 700;
+  margin: 0 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.merge-group.added { border-color: var(--emerald-border); }
+.merge-group.added h5 { color: var(--emerald); }
+.merge-group.updated { border-color: var(--sky-border); }
+.merge-group.updated h5 { color: var(--sky); }
+.merge-group.removed { border-color: var(--rose-border); background: var(--rose-soft); }
+.merge-group.removed h5 { color: var(--rose); }
+.merge-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  max-height: 180px;
+  overflow-y: auto;
+}
+.merge-list .merge-kind {
+  color: var(--text-muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-right: 6px;
+}
+.merge-list .merge-fields {
+  color: var(--text-muted);
+  margin-left: 4px;
+}
+
 .btn-soft {
   background: var(--accent-soft);
   border: 1px solid var(--accent-border);
@@ -5095,6 +5154,521 @@ async function generateRecipeCardPng({
   return { loadImage, compressImageFile, renderFilteredPhotoToCanvas, sampleImageHexAtNormalizedPoint, generateRecipeCardPng };
 })();
 
+// --- Module: src/sync/engine.js ---
+__modules['src/sync/engine.js'] = (function () {
+// ==========================================================================
+// Multi-Device Sync Engine
+// Per-field "last edit wins" timestamps, deletion tracking (tombstones),
+// set/list element merging, and a human-readable change summary for preview.
+//
+// Every save diffs the state against the last saved copy and stamps what
+// changed into state.syncMeta.t:
+//   "<collection>/<id>"                    entity created or deleted
+//   "<collection>/<id>.<field>"            scalar / object field edited
+//   "<collection>/<id>.<field>[<json>]"    set element added or removed
+//   "<collection>/<id>.<field>@<itemId>"   list item added, edited or removed
+// Merging two states keeps, for every key, whichever side changed it last.
+// Data saved before this engine existed has no timestamps; for it the merge
+// falls back to the old "keep everything from both sides" behaviour.
+// ==========================================================================
+
+const SYNC_META_VERSION = 1;
+
+const COLLECTIONS = {
+  folders: { kind: 'folder', noun: 'folder', label: f => f.name },
+  paints: { kind: 'paint', noun: 'paint', label: p => `${p.brand} ${p.name}`.trim() },
+  recipes: { kind: 'recipe', noun: 'recipe', label: r => r.name },
+  jobs: {
+    kind: 'job',
+    noun: 'paint job',
+    label: j => j.title,
+    sets: ['tags', 'paintIds', 'appliedRecipeIds', 'completedSteps'],
+    matrices: ['batchMatrix'],
+    lists: ['timeLogs', 'photos', 'subAssemblies']
+  },
+  shoppingExtras: { kind: 'extra', noun: 'shopping list item', label: x => `${x.brand || ''} ${x.name || ''}`.trim() }
+};
+
+const FIELD_LABELS = {
+  completedSteps: 'steps', batchMatrix: 'batch progress', timeLogs: 'time logs',
+  subAssemblies: 'sub-assemblies', paintIds: 'paints', appliedRecipeIds: 'recipes',
+  queueOrder: 'queue position', modelCount: 'model count', targetPoints: 'points goal',
+  productNumber: 'product number', setName: 'range', paintType: 'type', jobType: 'job type',
+  folderId: 'folder', sections: 'steps'
+};
+
+// Fields that are bookkeeping, not user edits
+const UNTRACKED_FIELDS = new Set(['id', 'updatedAt']);
+
+function clone(v) {
+  if (typeof structuredClone === 'function') return structuredClone(v);
+  return JSON.parse(JSON.stringify(v));
+}
+
+function deepEqual(a, b) {
+  if (a === b) return true;
+  if (typeof a !== typeof b || a === null || b === null || typeof a !== 'object') return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  if (Array.isArray(a)) {
+    if (a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) if (!deepEqual(a[i], b[i])) return false;
+    return true;
+  }
+  const ka = Object.keys(a);
+  const kb = Object.keys(b);
+  if (ka.length !== kb.length) return false;
+  for (const k of ka) {
+    if (!Object.prototype.hasOwnProperty.call(b, k) || !deepEqual(a[k], b[k])) return false;
+  }
+  return true;
+}
+
+function ensureMeta(state) {
+  if (!state.syncMeta || typeof state.syncMeta !== 'object' || typeof state.syncMeta.t !== 'object' || !state.syncMeta.t) {
+    state.syncMeta = { v: SYNC_META_VERSION, t: {} };
+  }
+  state.syncMeta.v = SYNC_META_VERSION;
+  return state.syncMeta;
+}
+
+function normalizeMeta(raw) {
+  const t = {};
+  if (raw && typeof raw === 'object' && raw.t && typeof raw.t === 'object') {
+    for (const [k, v] of Object.entries(raw.t)) {
+      const n = Number(v);
+      if (k && Number.isFinite(n) && n > 0) t[k] = n;
+    }
+  }
+  return { v: SYNC_META_VERSION, t };
+}
+
+function byId(arr) {
+  const m = new Map();
+  for (const item of Array.isArray(arr) ? arr : []) {
+    if (item && item.id != null) m.set(String(item.id), item);
+  }
+  return m;
+}
+
+function elemKey(v) {
+  return JSON.stringify(v);
+}
+
+function matrixElems(matrix) {
+  const out = new Map();
+  for (const [stepKey, arr] of Object.entries(matrix && typeof matrix === 'object' ? matrix : {})) {
+    for (const v of Array.isArray(arr) ? arr : []) out.set(elemKey([stepKey, v]), [stepKey, v]);
+  }
+  return out;
+}
+
+function setElems(arr) {
+  const out = new Map();
+  for (const v of Array.isArray(arr) ? arr : []) out.set(elemKey(v), v);
+  return out;
+}
+
+// --------------------------------------------------------------------------
+// Stamping: record what changed between two saved versions of the state
+// --------------------------------------------------------------------------
+
+function stampEntity(t, base, prevE, nextE, cfg, now) {
+  const sets = new Set(cfg.sets || []);
+  const matrices = new Set(cfg.matrices || []);
+  const lists = new Set(cfg.lists || []);
+  let n = 0;
+  const fields = new Set([...Object.keys(prevE), ...Object.keys(nextE)]);
+  for (const f of fields) {
+    if (UNTRACKED_FIELDS.has(f)) continue;
+    const pv = prevE[f];
+    const nv = nextE[f];
+    if (sets.has(f) || matrices.has(f)) {
+      const pm = matrices.has(f) ? matrixElems(pv) : setElems(pv);
+      const nm = matrices.has(f) ? matrixElems(nv) : setElems(nv);
+      for (const k of pm.keys()) if (!nm.has(k)) { t[`${base}.${f}[${k}]`] = now; n++; }
+      for (const k of nm.keys()) if (!pm.has(k)) { t[`${base}.${f}[${k}]`] = now; n++; }
+      if (matrices.has(f)) {
+        // A step row that was added or cleared with no elements still counts
+        const pk = Object.keys(pv || {}).sort();
+        const nk = Object.keys(nv || {}).sort();
+        if (!deepEqual(pk, nk)) { t[`${base}.${f}`] = now; n++; }
+      }
+    } else if (lists.has(f)) {
+      const pm = byId(pv);
+      const nm = byId(nv);
+      for (const [id, item] of nm) {
+        if (!pm.has(id) || !deepEqual(pm.get(id), item)) { t[`${base}.${f}@${id}`] = now; n++; }
+      }
+      for (const id of pm.keys()) if (!nm.has(id)) { t[`${base}.${f}@${id}`] = now; n++; }
+    } else if (!deepEqual(pv, nv)) {
+      t[`${base}.${f}`] = now;
+      n++;
+    }
+  }
+  return n;
+}
+
+// Diff prev -> next and write timestamps into next.syncMeta. Returns change count.
+function stampChanges(prev, next, now = Date.now()) {
+  const prevMeta = normalizeMeta(prev && prev.syncMeta);
+  const nextMeta = normalizeMeta(next.syncMeta);
+  // Never lose history: keep the newest time known to either version
+  for (const [k, v] of Object.entries(prevMeta.t)) {
+    if (!nextMeta.t[k] || nextMeta.t[k] < v) nextMeta.t[k] = v;
+  }
+  next.syncMeta = nextMeta;
+  if (!prev) return 0;
+  const t = nextMeta.t;
+  let n = 0;
+  for (const [coll, cfg] of Object.entries(COLLECTIONS)) {
+    const pm = byId(prev[coll]);
+    const nm = byId(next[coll]);
+    for (const [id, e] of nm) {
+      const base = `${coll}/${id}`;
+      if (!pm.has(id)) { t[base] = now; n++; continue; }
+      n += stampEntity(t, base, pm.get(id), e, cfg, now);
+    }
+    for (const id of pm.keys()) {
+      if (!nm.has(id)) { t[`${coll}/${id}`] = now; n++; }
+    }
+  }
+  return n;
+}
+
+// Keeps the last saved copy so each save only stamps what really changed.
+function createTracker() {
+  let baseline = null;
+  return {
+    // Adopt a state as-is (after load or a merge) without stamping anything
+    track(state) {
+      if (!state) return;
+      state.syncMeta = normalizeMeta(state.syncMeta);
+      baseline = clone(state);
+    },
+    stamp(state, now = Date.now()) {
+      if (!state) return 0;
+      const n = stampChanges(baseline, state, now);
+      baseline = clone(state);
+      return n;
+    },
+    hasBaseline() {
+      return baseline !== null;
+    }
+  };
+}
+
+// --------------------------------------------------------------------------
+// Merge
+// --------------------------------------------------------------------------
+
+// Rewrites incoming ids that refer to the same thing under a different id
+// (for example the same paint added on two devices) to the local id.
+function remapIncomingIds(base, inc) {
+  const maps = { folders: new Map(), paints: new Map(), recipes: new Map(), shoppingExtras: new Map() };
+  const keyFns = {
+    folders: f => String(f.name || '').toLowerCase(),
+    paints: p => `${String(p.brand || '').toLowerCase()}::${String(p.name || '').toLowerCase()}`,
+    recipes: r => String(r.name || '').toLowerCase(),
+    shoppingExtras: x => `${String(x.brand || '').toLowerCase()}::${String(x.name || '').toLowerCase()}`
+  };
+  const incT = inc.syncMeta.t;
+  for (const coll of Object.keys(maps)) {
+    const baseIds = byId(base[coll]);
+    const incIds = byId(inc[coll]);
+    const baseByKey = new Map();
+    for (const e of base[coll] || []) {
+      const id = String(e.id);
+      if (!incIds.has(id) && !incT[`${coll}/${id}`]) baseByKey.set(keyFns[coll](e), id);
+    }
+    for (const e of inc[coll] || []) {
+      const id = String(e.id);
+      if (baseIds.has(id)) continue;
+      const match = baseByKey.get(keyFns[coll](e));
+      if (match) {
+        maps[coll].set(id, match);
+        baseByKey.delete(keyFns[coll](e));
+      }
+    }
+  }
+
+  const fm = id => maps.folders.get(id) || id;
+  const pm = id => maps.paints.get(id) || id;
+  const rm = id => maps.recipes.get(id) || id;
+
+  for (const coll of Object.keys(maps)) {
+    for (const e of inc[coll] || []) e.id = maps[coll].get(String(e.id)) || e.id;
+  }
+  for (const r of inc.recipes || []) {
+    r.folderId = fm(r.folderId);
+    for (const sec of r.sections || []) {
+      for (const st of sec.steps || []) {
+        st.paintId = pm(st.paintId);
+        st.components = (st.components || []).map(c => ({ ...c, paintId: pm(c.paintId) }));
+      }
+    }
+  }
+  for (const j of inc.jobs || []) {
+    j.folderId = fm(j.folderId);
+    j.paintIds = [...new Set((j.paintIds || []).map(pm))];
+    j.appliedRecipeIds = [...new Set((j.appliedRecipeIds || []).map(rm))];
+    for (const ph of j.photos || []) {
+      for (const pin of ph.pins || []) pin.paintId = pin.paintId ? pm(pin.paintId) : pin.paintId;
+    }
+  }
+
+  // Move timestamps over to the remapped ids
+  const remapped = {};
+  for (const [k, v] of Object.entries(incT)) {
+    let nk = k;
+    const m = /^(\w+)\/([^.@[]+)(.*)$/.exec(k);
+    if (m && maps[m[1]] && maps[m[1]].has(m[2])) nk = `${m[1]}/${maps[m[1]].get(m[2])}${m[3]}`;
+    if (m && m[1] === 'jobs') {
+      // element keys that embed a paint or recipe id
+      nk = nk.replace(/\.paintIds\[(.*)\]$/, (all, json) => {
+        try { return `.paintIds[${elemKey(pm(JSON.parse(json)))}]`; } catch { return all; }
+      }).replace(/\.appliedRecipeIds\[(.*)\]$/, (all, json) => {
+        try { return `.appliedRecipeIds[${elemKey(rm(JSON.parse(json)))}]`; } catch { return all; }
+      });
+    }
+    remapped[nk] = Math.max(remapped[nk] || 0, v);
+  }
+  inc.syncMeta.t = remapped;
+  return maps;
+}
+
+// When one side's copy of an entity wins outright (added, or kept over a
+// delete), its field times must come from that same side; the other side's
+// times describe values that no longer exist.
+function adoptEntityTimes(tOut, src, prefix) {
+  const p1 = prefix + '.';
+  for (const k of Object.keys(tOut)) if (k.startsWith(p1)) delete tOut[k];
+  for (const [k, v] of Object.entries(src)) if (k.startsWith(p1)) tOut[k] = v;
+}
+
+function newestTime(t, prefix) {
+  let max = t[prefix] || 0;
+  const p1 = prefix + '.';
+  for (const [k, v] of Object.entries(t)) {
+    if (v > max && k.startsWith(p1)) max = v;
+  }
+  return max;
+}
+
+// Decide presence of an element that exists on at least one side.
+// Returns 'base' | 'inc' indicating whose view (present/absent) wins.
+function presenceWinner(inBase, inInc, tb, ti) {
+  if (inBase && inInc) return 'both';
+  if (inBase) return tb >= ti ? 'base' : 'inc';   // inc removed it later?
+  return ti >= tb ? 'inc' : 'base';                 // base removed it later?
+}
+
+function mergeElementSet(baseArr, incArr, keyPrefix, bt, it, isMatrix, tOut, record) {
+  const bm = isMatrix ? matrixElems(baseArr) : setElems(baseArr);
+  const im = isMatrix ? matrixElems(incArr) : setElems(incArr);
+  const result = [];
+  let added = 0;
+  let removed = 0;
+  const seen = new Set();
+  const consider = (k, v) => {
+    if (seen.has(k)) return;
+    seen.add(k);
+    const key = `${keyPrefix}[${k}]`;
+    const tb = bt[key] || 0;
+    const ti = it[key] || 0;
+    const w = presenceWinner(bm.has(k), im.has(k), tb, ti);
+    const keep = w === 'both' || (w === 'base' && bm.has(k)) || (w === 'inc' && im.has(k));
+    if (keep) result.push(v);
+    if (keep && !bm.has(k)) added++;
+    if (!keep && bm.has(k)) removed++;
+    const mx = Math.max(tb, ti);
+    if (mx) tOut[key] = mx;
+  };
+  for (const [k, v] of bm) consider(k, v);
+  for (const [k, v] of im) consider(k, v);
+  // removals recorded only on one side for elements present on neither are already gone
+  if (record && (added || removed)) record(added, removed);
+
+  if (!isMatrix) return result;
+  const out = {};
+  const rowKeys = new Set([...Object.keys(baseArr || {}), ...Object.keys(incArr || {})]);
+  for (const rk of rowKeys) out[rk] = [];
+  for (const [stepKey, v] of result) {
+    if (!out[stepKey]) out[stepKey] = [];
+    out[stepKey].push(v);
+  }
+  return out;
+}
+
+function mergeIdList(baseArr, incArr, keyPrefix, bt, it, tOut, record) {
+  const bm = byId(baseArr);
+  const im = byId(incArr);
+  const result = [];
+  let added = 0;
+  let removed = 0;
+  let changed = 0;
+  const handle = (id, fromBase) => {
+    const key = `${keyPrefix}@${id}`;
+    const tb = bt[key] || 0;
+    const ti = it[key] || 0;
+    const inB = bm.has(id);
+    const inI = im.has(id);
+    const mx = Math.max(tb, ti);
+    if (mx) tOut[key] = mx;
+    if (inB && inI) {
+      const b = bm.get(id);
+      const i = im.get(id);
+      if (ti > tb && !deepEqual(b, i)) { changed++; return i; }
+      return b;
+    }
+    const w = presenceWinner(inB, inI, tb, ti);
+    if (inB) {
+      if (w === 'base') return bm.get(id);
+      removed++;
+      return null;
+    }
+    if (w === 'inc' && !fromBase) { added++; return im.get(id); }
+    return null;
+  };
+  for (const id of bm.keys()) {
+    const v = handle(id, true);
+    if (v) result.push(v);
+  }
+  for (const id of im.keys()) {
+    if (bm.has(id)) continue;
+    const v = handle(id, false);
+    if (v) result.push(v);
+  }
+  if (record && (added || removed || changed)) record(added, removed, changed);
+  return result;
+}
+
+function mergeEntity(b, i, coll, cfg, bt, it, tOut) {
+  const base = `${coll}/${b.id}`;
+  const sets = new Set(cfg.sets || []);
+  const matrices = new Set(cfg.matrices || []);
+  const lists = new Set(cfg.lists || []);
+  const out = { ...b };
+  const changedFields = [];
+  // Legacy fallback for fields neither side has stamped: trust the newer job
+  const legacyIncWins = (Number(i.updatedAt) || 0) > (Number(b.updatedAt) || 0);
+  const fields = new Set([...Object.keys(b), ...Object.keys(i)]);
+  for (const f of fields) {
+    if (f === 'id') continue;
+    if (f === 'updatedAt') {
+      out.updatedAt = Math.max(Number(b.updatedAt) || 0, Number(i.updatedAt) || 0) || b.updatedAt;
+      continue;
+    }
+    const key = `${base}.${f}`;
+    if (sets.has(f) || matrices.has(f)) {
+      const legacy = !Object.keys(bt).some(k => k.startsWith(key)) && !Object.keys(it).some(k => k.startsWith(key));
+      out[f] = mergeElementSet(b[f], i[f], key, bt, it, matrices.has(f), tOut, legacy ? null : () => changedFields.push(f));
+      if (legacy && !deepEqual(out[f], b[f])) changedFields.push(f);
+      if (matrices.has(f) && (bt[key] || it[key])) tOut[key] = Math.max(bt[key] || 0, it[key] || 0);
+      continue;
+    }
+    if (lists.has(f)) {
+      out[f] = mergeIdList(b[f], i[f], key, bt, it, tOut, () => changedFields.push(f));
+      continue;
+    }
+    const tb = bt[key] || 0;
+    const ti = it[key] || 0;
+    const mx = Math.max(tb, ti);
+    if (mx) tOut[key] = mx;
+    let takeInc;
+    if (tb || ti) takeInc = ti > tb;
+    else takeInc = legacyIncWins && i[f] !== undefined && i[f] !== '' && i[f] !== null;
+    if (!(f in b) && f in i) takeInc = true;
+    if (takeInc && !deepEqual(b[f], i[f])) {
+      out[f] = clone(i[f]);
+      changedFields.push(f);
+    }
+  }
+  return { entity: out, changedFields: [...new Set(changedFields)] };
+}
+
+/**
+ * Merge `incomingRaw` into `baseRaw` (the local state).
+ * Returns { merged, stats, changes } where `changes` lists, in plain words,
+ * everything the merge would change on this device.
+ */
+function mergeSyncStates(baseRaw, incomingRaw, opts = {}) {
+  const base = clone(baseRaw);
+  const inc = clone(incomingRaw);
+  base.syncMeta = normalizeMeta(base.syncMeta);
+  inc.syncMeta = normalizeMeta(inc.syncMeta);
+  remapIncomingIds(base, inc);
+
+  const bt = base.syncMeta.t;
+  const it = inc.syncMeta.t;
+  const tOut = { ...bt };
+  for (const [k, v] of Object.entries(it)) if (!tOut[k] || tOut[k] < v) tOut[k] = v;
+
+  const changes = [];
+  const stats = {
+    foldersAdded: 0, paintsAdded: 0, recipesAdded: 0, jobsAdded: 0, extrasAdded: 0,
+    jobsMerged: 0, updated: 0, removed: 0, total: 0
+  };
+
+  for (const [coll, cfg] of Object.entries(COLLECTIONS)) {
+    const bm = byId(base[coll]);
+    const im = byId(inc[coll]);
+    const result = [];
+    const label = e => (cfg.label(e) || cfg.noun);
+
+    for (const [id, b] of bm) {
+      if (im.has(id)) {
+        const { entity, changedFields } = mergeEntity(b, im.get(id), coll, cfg, bt, it, tOut);
+        result.push(entity);
+        if (coll === 'jobs') stats.jobsMerged++;
+        if (changedFields.length) {
+          stats.updated++;
+          changes.push({ type: 'updated', coll, kind: cfg.kind, noun: cfg.noun, id, label: label(entity), fields: changedFields.map(f => FIELD_LABELS[f] || f) });
+        }
+        continue;
+      }
+      // Only here: was it deleted on the other device after our last edit?
+      const delAt = it[`${coll}/${id}`] || 0;
+      const lastLocal = newestTime(bt, `${coll}/${id}`);
+      if (delAt && delAt > lastLocal) {
+        stats.removed++;
+        changes.push({ type: 'removed', coll, kind: cfg.kind, noun: cfg.noun, id, label: label(b) });
+      } else {
+        if (delAt) adoptEntityTimes(tOut, bt, `${coll}/${id}`);
+        result.push(b);
+      }
+    }
+
+    for (const [id, i] of im) {
+      if (bm.has(id)) continue;
+      const delAt = bt[`${coll}/${id}`] || 0;
+      const lastRemote = newestTime(it, `${coll}/${id}`);
+      if (delAt && delAt >= lastRemote) continue; // we deleted it after their last edit
+      adoptEntityTimes(tOut, it, `${coll}/${id}`);
+      const added = clone(i);
+      if (coll === 'jobs') {
+        const maxQ = result.reduce((m, j) => Math.max(m, Number(j.queueOrder) || 0), 0);
+        if (result.some(j => Number(j.queueOrder) === Number(added.queueOrder))) added.queueOrder = maxQ + 1;
+      }
+      result.push(added);
+      const statKey = { folders: 'foldersAdded', paints: 'paintsAdded', recipes: 'recipesAdded', jobs: 'jobsAdded', shoppingExtras: 'extrasAdded' }[coll];
+      stats[statKey]++;
+      changes.push({ type: 'added', coll, kind: cfg.kind, noun: cfg.noun, id, label: label(added) });
+    }
+    base[coll] = result;
+  }
+
+  base.syncMeta = { v: SYNC_META_VERSION, t: tOut };
+  base.updatedAt = opts.now || Date.now();
+  stats.total = changes.length;
+  return { merged: base, stats, changes };
+}
+
+return {
+  SYNC_META_VERSION, COLLECTIONS, deepEqual, normalizeMeta, ensureMeta,
+  stampChanges, createTracker, mergeSyncStates
+};
+})();
+
 // --- Module: src/db/storage.js ---
 __modules['src/db/storage.js'] = (function () {
 // ==========================================================================
@@ -5102,6 +5676,8 @@ __modules['src/db/storage.js'] = (function () {
 // File System Access API ("Link Local Sync File")
 // ==========================================================================
 const { normalizeHex } = __modules['src/utils/color.js'];
+const { mergeSyncStates, createTracker, normalizeMeta } = __modules['src/sync/engine.js'];
+const syncTracker = createTracker();
 const DB_NAME = 'MiniPaintStudioDB';
 const DB_VERSION = 1;
 const STORE_NAME = 'appState';
@@ -5214,7 +5790,7 @@ function migrateStateToV2(raw) {
     })),
     notes: String(j.notes || ''),
     createdAt: j.createdAt || Date.now(),
-    updatedAt: j.updatedAt || Date.now()
+    updatedAt: Number(j.updatedAt) || 0
   }));
 
   return {
@@ -5225,128 +5801,20 @@ function migrateStateToV2(raw) {
     jobs,
     shoppingExtras: Array.isArray(raw.shoppingExtras) ? raw.shoppingExtras : [],
     activeTimer: raw.activeTimer && raw.activeTimer.jobId ? raw.activeTimer : null,
-    updatedAt: Date.now()
+    syncMeta: normalizeMeta(raw.syncMeta),
+    updatedAt: Number(raw.updatedAt) || Date.now()
   };
 }
 
-// Smart Merge two states without losing work from either device
+// Smart Merge two states without losing work from either device.
+// Field-level "last edit wins" with deletion tracking (see src/sync/engine.js).
+// Returns { merged, stats, changes }.
 function mergeStates(baseRaw, incomingRaw) {
-  const base = migrateStateToV2(JSON.parse(JSON.stringify(baseRaw)));
-  const inc = migrateStateToV2(JSON.parse(JSON.stringify(incomingRaw)));
-
-  const stats = { foldersAdded: 0, paintsAdded: 0, recipesAdded: 0, jobsAdded: 0, jobsMerged: 0 };
-
-  // 1. Merge Folders (map incoming folder IDs if name matches existing)
-  const folderIdMap = new Map();
-  for (const inf of inc.folders) {
-    const match = base.folders.find(
-      f => f.id === inf.id || f.name.toLowerCase() === inf.name.toLowerCase()
-    );
-    if (match) {
-      folderIdMap.set(inf.id, match.id);
-      if (!match.targetPoints && inf.targetPoints) match.targetPoints = inf.targetPoints;
-    } else {
-      base.folders.push(inf);
-      folderIdMap.set(inf.id, inf.id);
-      stats.foldersAdded++;
-    }
-  }
-
-  // 2. Merge Paints
-  const paintIdMap = new Map();
-  for (const inp of inc.paints) {
-    const key = `${inp.brand.toLowerCase()}::${inp.name.toLowerCase()}`;
-    const match = base.paints.find(
-      p => p.id === inp.id || `${p.brand.toLowerCase()}::${p.name.toLowerCase()}` === key
-    );
-    if (match) {
-      paintIdMap.set(inp.id, match.id);
-      match.stock = inp.stock || match.stock;
-      if (!match.productNumber && inp.productNumber) match.productNumber = inp.productNumber;
-    } else {
-      base.paints.push(inp);
-      paintIdMap.set(inp.id, inp.id);
-      stats.paintsAdded++;
-    }
-  }
-
-  // 3. Merge Recipes
-  const recipeIdMap = new Map();
-  for (const inr of inc.recipes) {
-    inr.folderId = folderIdMap.get(inr.folderId) || inr.folderId;
-    inr.sections.forEach(sec => {
-      sec.steps.forEach(st => {
-        st.paintId = paintIdMap.get(st.paintId) || st.paintId;
-        st.components = (st.components || []).map(c => ({
-          ...c,
-          paintId: paintIdMap.get(c.paintId) || c.paintId
-        }));
-      });
-    });
-
-    const match = base.recipes.find(
-      r => r.id === inr.id || r.name.toLowerCase() === inr.name.toLowerCase()
-    );
-    if (match) {
-      recipeIdMap.set(inr.id, match.id);
-      // Update sections if incoming has more steps
-      const baseSteps = match.sections.reduce((s, sec) => s + sec.steps.length, 0);
-      const incSteps = inr.sections.reduce((s, sec) => s + sec.steps.length, 0);
-      if (incSteps >= baseSteps) match.sections = inr.sections;
-    } else {
-      base.recipes.push(inr);
-      recipeIdMap.set(inr.id, inr.id);
-      stats.recipesAdded++;
-    }
-  }
-
-  // 4. Merge Jobs
-  const maxQueue = base.jobs.reduce((m, j) => Math.max(m, j.queueOrder || 0), 0);
-  let nextOrder = maxQueue + 1;
-
-  for (const inj of inc.jobs) {
-    inj.folderId = folderIdMap.get(inj.folderId) || inj.folderId;
-    inj.paintIds = [...new Set((inj.paintIds || []).map(pid => paintIdMap.get(pid) || pid))];
-    inj.appliedRecipeIds = [...new Set((inj.appliedRecipeIds || []).map(rid => recipeIdMap.get(rid) || rid))];
-
-    const existing = base.jobs.find(j => j.id === inj.id);
-    if (!existing) {
-      inj.queueOrder = nextOrder++;
-      base.jobs.push(inj);
-      stats.jobsAdded++;
-    } else {
-      // Union timeLogs, photos, tags, paintIds, recipes, completedSteps
-      const tlIds = new Set(existing.timeLogs.map(t => t.id));
-      for (const tl of inj.timeLogs) {
-        if (!tlIds.has(tl.id)) existing.timeLogs.push(tl);
-      }
-      const phIds = new Set(existing.photos.map(ph => ph.id));
-      for (const ph of inj.photos) {
-        if (!phIds.has(ph.id)) existing.photos.push(ph);
-      }
-      existing.paintIds = [...new Set([...existing.paintIds, ...inj.paintIds])];
-      existing.appliedRecipeIds = [...new Set([...existing.appliedRecipeIds, ...inj.appliedRecipeIds])];
-      existing.tags = [...new Set([...existing.tags, ...inj.tags])];
-      existing.completedSteps = [...new Set([...existing.completedSteps, ...inj.completedSteps])];
-
-      // Merge batch matrix
-      for (const [stepKey, arr] of Object.entries(inj.batchMatrix || {})) {
-        const cur = existing.batchMatrix[stepKey] || [];
-        existing.batchMatrix[stepKey] = [...new Set([...cur, ...arr])];
-      }
-
-      if ((inj.updatedAt || 0) >= (existing.updatedAt || 0)) {
-        existing.status = inj.status;
-        existing.notes = inj.notes || existing.notes;
-        existing.points = inj.points || existing.points;
-        existing.modelCount = inj.modelCount || existing.modelCount;
-      }
-      stats.jobsMerged++;
-    }
-  }
-
-  base.updatedAt = Date.now();
-  return { merged: base, stats };
+  const base = migrateStateToV2(baseRaw);
+  const inc = migrateStateToV2(incomingRaw);
+  const result = mergeSyncStates(base, inc);
+  result.merged = migrateStateToV2(result.merged);
+  return result;
 }
 
 // ==========================================================================
@@ -5402,7 +5870,9 @@ async function loadPersistedState() {
   try {
     const saved = await idbGet('main');
     if (saved && saved.jobs && saved.paints) {
-      return { state: migrateStateToV2(saved), mode: 'Device IndexedDB' };
+      const state = migrateStateToV2(saved);
+      syncTracker.track(state);
+      return { state, mode: 'Device IndexedDB' };
     }
     return { state: null, mode: 'Device IndexedDB' };
   } catch {
@@ -5411,7 +5881,9 @@ async function loadPersistedState() {
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && parsed.jobs) {
-          return { state: migrateStateToV2(parsed), mode: 'Browser LocalStorage' };
+          const state = migrateStateToV2(parsed);
+          syncTracker.track(state);
+          return { state, mode: 'Browser LocalStorage' };
         }
       }
       return { state: null, mode: 'Browser LocalStorage' };
@@ -5421,8 +5893,20 @@ async function loadPersistedState() {
   }
 }
 
+// Adopt a state without stamping its differences as new local edits
+// (used right after a merge so merged-in changes keep their original times).
+function adoptSyncedState(state) {
+  syncTracker.track(state);
+}
+
+// Record which fields, list items and entities changed since the last save
+function stampLocalChanges(state) {
+  return syncTracker.stamp(state);
+}
+
 async function savePersistedState(state) {
   state.updatedAt = Date.now();
+  stampLocalChanges(state);
   try {
     await idbPut('main', state);
   } catch {
@@ -5560,7 +6044,7 @@ async function readStateFromHandle(handle) {
 }
 
 
-  return { DB_NAME, DB_VERSION, STORE_NAME, LS_KEY, uid, inferPaintType, migrateStateToV2, mergeStates, loadPersistedState, savePersistedState, saveSnapshot, listSnapshots, supportsFileSystemSync, getLinkedFileHandle, linkNewSyncFile, linkExistingSyncFile, unlinkSyncFile, writeStateToHandle, readStateFromHandle };
+  return { DB_NAME, DB_VERSION, STORE_NAME, LS_KEY, uid, inferPaintType, migrateStateToV2, mergeStates, adoptSyncedState, stampLocalChanges, loadPersistedState, savePersistedState, saveSnapshot, listSnapshots, supportsFileSystemSync, getLinkedFileHandle, linkNewSyncFile, linkExistingSyncFile, unlinkSyncFile, writeStateToHandle, readStateFromHandle };
 })();
 
 // --- Module: src/state/store.js ---
@@ -5570,7 +6054,7 @@ __modules['src/state/store.js'] = (function () {
 // ==========================================================================
 const { DEFAULT_BRANDS } = __modules['src/data/masterPaints.js'];
 const { mixPaintsHex, normalizeHex } = __modules['src/utils/color.js'];
-const { uid, migrateStateToV2, loadPersistedState, savePersistedState, getLinkedFileHandle, writeStateToHandle } = __modules['src/db/storage.js'];
+const { uid, migrateStateToV2, mergeStates, loadPersistedState, savePersistedState, getLinkedFileHandle, writeStateToHandle, readStateFromHandle } = __modules['src/db/storage.js'];
 const STATUS_FLOW = ['unbuilt', 'primed', 'wip', 'based', 'done'];
 const STATUS_LABELS = {
   unbuilt: 'Unbuilt',
@@ -5825,6 +6309,10 @@ const store = {
   storageMode: 'Initializing…',
   linkedFileName: null,
   autoSyncLinkedFile: false,
+  // True when the linked file holds edits from another device that this one
+  // has not merged yet. Auto-save pauses until the user reviews them.
+  linkedFileBehind: false,
+  _fileQueue: Promise.resolve(),
 
   activeTab: 'catalog',
   activeJobId: null,
@@ -5892,12 +6380,43 @@ const store = {
   async persist() {
     await savePersistedState(this.state);
     if (this.autoSyncLinkedFile) {
+      // Queue file writes so rapid edits never interleave reads and writes
+      this._fileQueue = this._fileQueue.then(() => this.autoSaveLinkedFile());
+      await this._fileQueue;
+    }
+  },
+
+  // Write to the linked file only if that cannot erase another device's work:
+  // if the file has edits this device hasn't merged, pause and ask instead.
+  async autoSaveLinkedFile() {
+    try {
+      const handle = await getLinkedFileHandle();
+      if (!handle) return;
+      let remote = null;
       try {
-        const handle = await getLinkedFileHandle();
-        if (handle) await writeStateToHandle(handle, this.state);
-      } catch {
-        // Ignore silent background file write errors if permission expired
+        remote = await readStateFromHandle(handle);
+      } catch (err) {
+        if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError' || /permission/i.test(err.message || ''))) throw err;
+        remote = null; // missing, empty or unreadable file: safe to (re)write
       }
+      if (remote) {
+        const { changes } = mergeStates(this.state, remote);
+        if (changes.length) {
+          if (!this.linkedFileBehind) {
+            this.linkedFileBehind = true;
+            this.notify();
+            toast(`${handle.name} has ${changes.length} change${changes.length === 1 ? '' : 's'} from another device. Open Sync to review before saving.`, 'info');
+          }
+          return;
+        }
+      }
+      await writeStateToHandle(handle, this.state);
+      if (this.linkedFileBehind) {
+        this.linkedFileBehind = false;
+        this.notify();
+      }
+    } catch {
+      // Ignore silent background file errors if permission expired
     }
   },
 
@@ -10956,7 +11475,7 @@ __modules['src/app.js'] = (function () {
 // MiniPaint Studio v2 — Application Bootstrapper, Global Event Delegation,
 // Enhanced Local Backup / Smart Merge / Linked File Sync & PWA Registration
 // ==========================================================================
-const { uid, migrateStateToV2, mergeStates, saveSnapshot, listSnapshots, supportsFileSystemSync, getLinkedFileHandle, linkNewSyncFile, linkExistingSyncFile, unlinkSyncFile, writeStateToHandle, readStateFromHandle } = __modules['src/db/storage.js'];
+const { uid, migrateStateToV2, mergeStates, adoptSyncedState, saveSnapshot, listSnapshots, supportsFileSystemSync, getLinkedFileHandle, linkNewSyncFile, linkExistingSyncFile, unlinkSyncFile, writeStateToHandle, readStateFromHandle } = __modules['src/db/storage.js'];
 const { store, createSeedState, STATUS_FLOW, STATUS_LABELS, esc, toast, showModal, closeModal, confirmDialog, downloadFile } = __modules['src/state/store.js'];
 const { startTimerForJob, stopAndLogTimer, syncTimerLoop } = __modules['src/state/timer.js'];
 const { renderCatalogView, openNewJobModal, openJobModal } = __modules['src/views/catalogView.js'];
@@ -10989,6 +11508,14 @@ function updateHeaderAndNavBadges() {
     badge.textContent = parts.join(' · ');
   }
 
+  const syncBtn = document.getElementById('btn-open-data');
+  if (syncBtn) {
+    syncBtn.classList.toggle('sync-behind', Boolean(store.linkedFileBehind));
+    syncBtn.title = store.linkedFileBehind
+      ? 'Your linked file has changes from another device. Click to review and merge.'
+      : 'Linked Local File & JSON Backup';
+  }
+
   const activeQueueCount = store.state.jobs.filter(j => j.status !== 'done').length;
   const shop = store.computeShoppingList();
 
@@ -11019,6 +11546,130 @@ function renderActiveView() {
 // ==========================================================================
 // Linked Local File & Portable JSON Backup Modal
 // ==========================================================================
+// ==========================================================================
+// Smart Merge Preview: show exactly what a merge will add, change and remove
+// on this device before anything is applied.
+// ==========================================================================
+
+function renderMergeGroup(type, title, icon, items, note) {
+  if (!items.length) return '';
+  const LIMIT = 40;
+  const rows = items.slice(0, LIMIT).map(c => `
+    <li><span class="merge-kind">${esc(c.noun)}</span>${esc(c.label)}${c.fields && c.fields.length ? `<span class="merge-fields">· ${esc(c.fields.join(', '))}</span>` : ''}</li>
+  `).join('');
+  const more = items.length > LIMIT ? `<li style="color:var(--text-muted);">…and ${items.length - LIMIT} more</li>` : '';
+  return `
+    <div class="merge-group ${type}" data-merge-group="${type}">
+      <h5>${icon} ${esc(title)} (${items.length})</h5>
+      ${note ? `<p style="font-size:11.5px; color:var(--text-muted); margin-bottom:6px;">${note}</p>` : ''}
+      <ul class="merge-list">${rows}${more}</ul>
+    </div>
+  `;
+}
+
+async function applyMergedState(merged, snapshotLabel) {
+  await saveSnapshot(snapshotLabel, store.state);
+  store.state = merged;
+  // Merged-in edits keep their original times instead of looking brand new
+  adoptSyncedState(store.state);
+  store.linkedFileBehind = false;
+  await store.persist();
+  syncTimerLoop();
+  store.notify();
+}
+
+/**
+ * Merge `incoming` into this device's data, after the user reviews the changes.
+ * opts: { sourceName, snapshotLabel, onApplied(merged), onCancel(), onNoChanges() }
+ */
+function previewAndApplyMerge(incoming, opts = {}) {
+  const { merged, changes } = mergeStates(store.state, incoming);
+  const sourceName = opts.sourceName || 'sync file';
+
+  if (!changes.length) {
+    if (opts.onNoChanges) return opts.onNoChanges(merged);
+    toast(`Already up to date with ${sourceName}`, 'success');
+    return;
+  }
+
+  const added = changes.filter(c => c.type === 'added');
+  const updated = changes.filter(c => c.type === 'updated');
+  const removed = changes.filter(c => c.type === 'removed');
+  const savedAt = Number(incoming.updatedAt) ? new Date(Number(incoming.updatedAt)).toLocaleString() : null;
+
+  showModal('Review Smart Merge', `
+    <div class="stack-md" data-merge-preview>
+      <p style="font-size:13px; color:var(--text-secondary);">
+        Merging <strong>${esc(sourceName)}</strong>${savedAt ? ` (saved ${esc(savedAt)})` : ''} will make these changes on this device.
+        For anything edited on both devices, the most recent edit wins.
+      </p>
+      ${renderMergeGroup('added', 'New from the other device', '＋', added)}
+      ${renderMergeGroup('updated', 'Updated', '✎', updated)}
+      ${renderMergeGroup('removed', 'Will be removed', '−', removed, 'Deleted on the other device after your last edit to them here.')}
+      <p style="font-size:11.5px; color:var(--text-muted);">A restore point is saved first, so you can undo this from <strong>Local Restore Points</strong>.</p>
+      <div style="display:flex; justify-content:flex-end; gap:8px; padding-top:4px;">
+        <button id="merge-cancel-btn" type="button" class="btn btn-secondary">Cancel</button>
+        <button id="merge-apply-btn" type="button" class="btn ${removed.length ? 'btn-danger' : 'btn-primary'}">Apply ${changes.length} change${changes.length === 1 ? '' : 's'}</button>
+      </div>
+    </div>
+  `);
+
+  document.getElementById('merge-cancel-btn').addEventListener('click', () => {
+    if (opts.onCancel) opts.onCancel();
+    else closeModal();
+  });
+  document.getElementById('merge-apply-btn').addEventListener('click', async e => {
+    e.currentTarget.disabled = true;
+    try {
+      await applyMergedState(merged, opts.snapshotLabel || 'Before Smart Merge');
+      if (opts.onApplied) await opts.onApplied(merged);
+      else {
+        closeModal();
+        toast(`Smart Merge complete: ${changes.length} change${changes.length === 1 ? '' : 's'} applied`, 'success');
+      }
+    } catch (err) {
+      toast(err.message || 'Merge failed', 'error');
+    }
+  });
+}
+
+// Two-way sync with the linked file: pull + review, then write the result back
+async function syncWithLinkedFile(handle) {
+  if (!handle) return;
+  let remote = null;
+  try {
+    remote = await readStateFromHandle(handle);
+  } catch (err) {
+    if (err && (err.name === 'NotAllowedError' || /permission/i.test(err.message || ''))) {
+      toast(err.message || 'Permission denied for sync file', 'error');
+      return;
+    }
+    remote = null; // empty or new file
+  }
+
+  const saveBack = async (msg) => {
+    try {
+      await writeStateToHandle(handle, store.state);
+      store.linkedFileBehind = false;
+      store.notify();
+      openBackupSyncModal();
+      toast(msg, 'success');
+    } catch (err) {
+      toast(err.message || 'Write failed', 'error');
+    }
+  };
+
+  if (!remote) return saveBack(`Saved to ${handle.name}`);
+
+  previewAndApplyMerge(remote, {
+    sourceName: handle.name,
+    snapshotLabel: 'Before Linked File Sync',
+    onCancel: openBackupSyncModal,
+    onNoChanges: () => saveBack(`Up to date. Saved to ${handle.name}`),
+    onApplied: () => saveBack(`Synced with ${handle.name}`)
+  });
+}
+
 async function openBackupSyncModal() {
   const snapshots = await listSnapshots();
   const fsSupported = supportsFileSystemSync();
@@ -11046,10 +11697,10 @@ async function openBackupSyncModal() {
 
         ${fsSupported ? (
           handle ? `
-            <p style="font-size:12px; color:var(--text-secondary);">Directly reading &amp; writing <strong>${esc(handle.name)}</strong> on disk (great for a synced local, iCloud, or Dropbox folder).</p>
+            <p style="font-size:12px; color:var(--text-secondary);">Directly reading &amp; writing <strong>${esc(handle.name)}</strong> on disk (great for a synced local, iCloud, or Dropbox folder). <strong>Sync Now</strong> pulls in changes from your other devices (you review them first), then saves everything back to the file.</p>
+            ${store.linkedFileBehind ? `<p style="font-size:12px; color:var(--sky); padding:8px 10px; border-radius:8px; background:var(--sky-soft); border:1px solid var(--sky-border);">This file has changes from another device. Auto-save is paused so they aren't overwritten. Click <strong>Sync Now</strong> to review them.</p>` : ''}
             <div class="toolbar">
-              <button id="fs-push-btn" type="button" class="btn btn-sm btn-primary">⬆ Save to Linked File</button>
-              <button id="fs-pull-merge-btn" type="button" class="btn btn-sm btn-soft">⬇ Smart Merge from File</button>
+              <button id="fs-sync-now-btn" type="button" class="btn btn-sm btn-primary">⇅ Sync Now</button>
               <label class="btn btn-sm btn-secondary" style="cursor:pointer;">
                 <input id="fs-autosync-chk" type="checkbox" ${store.autoSyncLinkedFile ? 'checked' : ''} style="accent-color:var(--accent);" />
                 <span>Auto-save on edit</span>
@@ -11133,44 +11784,14 @@ async function openBackupSyncModal() {
     try {
       const h = await linkExistingSyncFile();
       store.linkedFileName = h.name;
-      const incoming = await readStateFromHandle(h);
-      await saveSnapshot('Before Linked File Merge', store.state);
-      const { merged, stats } = mergeStates(store.state, incoming);
-      store.state = merged;
-      await store.persist();
-      syncTimerLoop();
       store.notify();
-      openBackupSyncModal();
-      toast(`Linked ${h.name} (+${stats.jobsAdded} jobs, +${stats.paintsAdded} paints)`, 'success');
+      await syncWithLinkedFile(h);
     } catch (err) {
       if (err.name !== 'AbortError') toast(err.message || 'Could not read sync file', 'error');
     }
   });
 
-  document.getElementById('fs-push-btn')?.addEventListener('click', async () => {
-    try {
-      await writeStateToHandle(handle, store.state);
-      toast(`Saved state to ${handle.name}!`, 'success');
-    } catch (err) {
-      toast(err.message || 'Write failed', 'error');
-    }
-  });
-
-  document.getElementById('fs-pull-merge-btn')?.addEventListener('click', async () => {
-    try {
-      const incoming = await readStateFromHandle(handle);
-      await saveSnapshot('Before Linked File Pull', store.state);
-      const { merged, stats } = mergeStates(store.state, incoming);
-      store.state = merged;
-      await store.persist();
-      syncTimerLoop();
-      store.notify();
-      openBackupSyncModal();
-      toast(`Merged from ${handle.name} (+${stats.jobsAdded} jobs, ${stats.jobsMerged} synced)`, 'success');
-    } catch (err) {
-      toast(err.message || 'Read failed', 'error');
-    }
-  });
+  document.getElementById('fs-sync-now-btn')?.addEventListener('click', () => syncWithLinkedFile(handle));
 
   document.getElementById('fs-autosync-chk')?.addEventListener('change', e => {
     store.autoSyncLinkedFile = e.target.checked;
@@ -11201,14 +11822,11 @@ async function openBackupSyncModal() {
       try {
         const parsed = JSON.parse(reader.result);
         if (!parsed.jobs || !parsed.paints) throw new Error('Invalid backup');
-        await saveSnapshot('Before Smart Merge', store.state);
-        const { merged, stats } = mergeStates(store.state, parsed);
-        store.state = merged;
-        await store.persist();
-        syncTimerLoop();
-        closeModal();
-        store.notify();
-        toast(`Smart Merge complete: +${stats.jobsAdded} new jobs, ${stats.jobsMerged} updated, +${stats.paintsAdded} paints!`, 'success');
+        previewAndApplyMerge(parsed, {
+          sourceName: file.name,
+          snapshotLabel: 'Before Smart Merge',
+          onCancel: openBackupSyncModal
+        });
       } catch {
         toast('Could not parse backup JSON file', 'error');
       }
