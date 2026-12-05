@@ -13557,7 +13557,8 @@ async function saveSyncFile() {
   if (canShareSyncFile()) {
     const file = new File([json], SYNC_FILE_NAME, { type: 'application/json' });
     try {
-      await navigator.share({ files: [file], title: 'MiniPaint Studio sync file' });
+      // Share the file alone: on iPhone, any title/text is saved to Files as an extra .txt file
+      await navigator.share({ files: [file] });
       markSynced(store.state, 'share');
       store.notify();
       toast('Sync file shared. Save it to iCloud Drive and replace the old copy.', 'success');
