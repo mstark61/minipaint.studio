@@ -155,6 +155,10 @@ button:disabled {
   position: sticky;
   top: 0;
   z-index: 30;
+  /* Clear the iPhone notch / Dynamic Island when installed full screen */
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
   background: rgba(6, 9, 17, 0.9);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -943,13 +947,13 @@ button:disabled {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding: 0;
+  padding: env(safe-area-inset-top, 0px) 0 0;
 }
 
 @media (min-width: 640px) {
   .modal-backdrop {
     align-items: center;
-    padding: 18px;
+    padding: calc(18px + env(safe-area-inset-top, 0px)) 18px calc(18px + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -958,8 +962,10 @@ button:disabled {
   border: 1px solid var(--border-default);
   width: 100%;
   max-width: 760px;
-  max-height: 92vh;
+  max-height: calc(92vh - env(safe-area-inset-top, 0px));
+  max-height: calc(92dvh - env(safe-area-inset-top, 0px));
   border-radius: 20px 20px 0 0;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -1116,6 +1122,7 @@ button:disabled {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
 }
 
 .desk-topbar {
@@ -1192,8 +1199,8 @@ button:disabled {
    ============================ */
 .toast-container {
   position: fixed;
-  top: 68px;
-  right: 14px;
+  top: calc(68px + env(safe-area-inset-top, 0px));
+  right: calc(14px + env(safe-area-inset-right, 0px));
   z-index: 80;
   display: flex;
   flex-direction: column;
@@ -1392,7 +1399,7 @@ button:disabled {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: max(16px, env(safe-area-inset-top, 0px)) 16px max(16px, env(safe-area-inset-bottom, 0px));
 }
 .paint-picker-popover {
   width: 100%;
@@ -6567,8 +6574,35 @@ async function readStateFromHandle(handle) {
   return migrateStateToV2(parsed);
 }
 
+// Device-local record of the last time this device's data reached a sync file
+// (linked file, share sheet or download). Kept out of the synced state on purpose.
+const SYNC_STATUS_KEY = 'minipaint_sync_status_v1';
 
-  return { DB_NAME, DB_VERSION, STORE_NAME, LS_KEY, uid, inferPaintType, migrateStateToV2, mergeStates, adoptSyncedState, stampLocalChanges, loadPersistedState, savePersistedState, saveSnapshot, listSnapshots, supportsFileSystemSync, getLinkedFileHandle, linkNewSyncFile, linkExistingSyncFile, unlinkSyncFile, writeStateToHandle, readStateFromHandle };
+function readSyncStatus() {
+  try {
+    return JSON.parse(localStorage.getItem(SYNC_STATUS_KEY)) || {};
+  } catch {
+    return {};
+  }
+}
+
+function markSynced(state, via) {
+  const status = { lastSyncedAt: Date.now(), syncedStateAt: Number(state && state.updatedAt) || Date.now(), via };
+  try {
+    localStorage.setItem(SYNC_STATUS_KEY, JSON.stringify(status));
+  } catch {
+    // Storage full or blocked: the badge just won't show a time
+  }
+  return status;
+}
+
+function hasUnsyncedChanges(state) {
+  const status = readSyncStatus();
+  if (!status.lastSyncedAt) return false;
+  return (Number(state && state.updatedAt) || 0) > (Number(status.syncedStateAt) || 0);
+}
+
+  return { DB_NAME, DB_VERSION, STORE_NAME, LS_KEY, uid, inferPaintType, migrateStateToV2, mergeStates, adoptSyncedState, stampLocalChanges, loadPersistedState, savePersistedState, saveSnapshot, listSnapshots, supportsFileSystemSync, getLinkedFileHandle, linkNewSyncFile, linkExistingSyncFile, unlinkSyncFile, writeStateToHandle, readStateFromHandle, readSyncStatus, markSynced, hasUnsyncedChanges };
 })();
 
 // --- Module: src/state/store.js ---
@@ -6578,7 +6612,7 @@ __modules['src/state/store.js'] = (function () {
 // ==========================================================================
 const { DEFAULT_BRANDS } = __modules['src/data/masterPaints.js'];
 const { mixPaintsHex, normalizeHex } = __modules['src/utils/color.js'];
-const { uid, migrateStateToV2, mergeStates, loadPersistedState, savePersistedState, getLinkedFileHandle, writeStateToHandle, readStateFromHandle } = __modules['src/db/storage.js'];
+const { uid, migrateStateToV2, mergeStates, loadPersistedState, savePersistedState, getLinkedFileHandle, writeStateToHandle, readStateFromHandle, markSynced } = __modules['src/db/storage.js'];
 const STATUS_FLOW = ['unbuilt', 'primed', 'wip', 'based', 'done'];
 const STATUS_LABELS = {
   unbuilt: 'Unbuilt',
@@ -6836,6 +6870,9 @@ const store = {
   // True when the linked file holds edits from another device that this one
   // has not merged yet. Auto-save pauses until the user reviews them.
   linkedFileBehind: false,
+  // True when the linked file is still linked but the browser needs a tap
+  // before it may read or write it again (permission resets after a restart).
+  linkedFileNeedsPermission: false,
   _fileQueue: Promise.resolve(),
 
   activeTab: 'catalog',
@@ -6879,6 +6916,11 @@ const store = {
     const handle = await getLinkedFileHandle();
     if (handle && handle.name) {
       this.linkedFileName = handle.name;
+      try {
+        this.autoSyncLinkedFile = localStorage.getItem('minipaint_linked_autosave_v1') === '1';
+      } catch {
+        this.autoSyncLinkedFile = false;
+      }
     }
     this.notify();
   },
@@ -6935,10 +6977,11 @@ const store = {
         }
       }
       await writeStateToHandle(handle, this.state);
-      if (this.linkedFileBehind) {
-        this.linkedFileBehind = false;
-        this.notify();
-      }
+      markSynced(this.state, 'linked');
+      const wasFlagged = this.linkedFileBehind || this.linkedFileNeedsPermission;
+      this.linkedFileBehind = false;
+      this.linkedFileNeedsPermission = false;
+      if (wasFlagged) this.notify();
     } catch {
       // Ignore silent background file errors if permission expired
     }
@@ -13197,7 +13240,7 @@ __modules['src/app.js'] = (function () {
 // MiniPaint Studio v2 — Application Bootstrapper, Global Event Delegation,
 // Enhanced Local Backup / Smart Merge / Linked File Sync & PWA Registration
 // ==========================================================================
-const { uid, migrateStateToV2, mergeStates, adoptSyncedState, saveSnapshot, listSnapshots, supportsFileSystemSync, getLinkedFileHandle, linkNewSyncFile, linkExistingSyncFile, unlinkSyncFile, writeStateToHandle, readStateFromHandle } = __modules['src/db/storage.js'];
+const { uid, migrateStateToV2, mergeStates, adoptSyncedState, saveSnapshot, listSnapshots, supportsFileSystemSync, getLinkedFileHandle, linkNewSyncFile, linkExistingSyncFile, unlinkSyncFile, writeStateToHandle, readStateFromHandle, readSyncStatus, markSynced, hasUnsyncedChanges } = __modules['src/db/storage.js'];
 const { store, createSeedState, STATUS_FLOW, STATUS_LABELS, esc, toast, showModal, closeModal, confirmDialog, downloadFile } = __modules['src/state/store.js'];
 const { startTimerForJob, stopAndLogTimer, syncTimerLoop } = __modules['src/state/timer.js'];
 const { renderCatalogView, openNewJobModal, openJobModal } = __modules['src/views/catalogView.js'];
@@ -13227,15 +13270,22 @@ function updateHeaderAndNavBadges() {
     if (store.linkedFileName) {
       parts.push(`📁 ${store.linkedFileName}`);
     }
+    const syncText = syncStatusText();
+    if (syncText) parts.push(syncText);
     badge.textContent = parts.join(' · ');
   }
 
   const syncBtn = document.getElementById('btn-open-data');
   if (syncBtn) {
-    syncBtn.classList.toggle('sync-behind', Boolean(store.linkedFileBehind));
+    const needsAttention = Boolean(store.linkedFileBehind || store.linkedFileNeedsPermission || hasUnsyncedChanges(store.state));
+    syncBtn.classList.toggle('sync-behind', needsAttention);
     syncBtn.title = store.linkedFileBehind
       ? 'Your linked file has changes from another device. Click to review and merge.'
-      : 'Linked Local File & JSON Backup';
+      : store.linkedFileNeedsPermission
+        ? 'Tap Sync Now to let MiniPaint use your linked file again.'
+        : hasUnsyncedChanges(store.state)
+          ? 'You have changes that are not in your sync file yet.'
+          : 'Linked Local File & JSON Backup';
   }
 
   const activeQueueCount = store.state.jobs.filter(j => j.status !== 'done').length;
@@ -13372,7 +13422,9 @@ async function syncWithLinkedFile(handle) {
   const saveBack = async (msg) => {
     try {
       await writeStateToHandle(handle, store.state);
+      markSynced(store.state, 'linked');
       store.linkedFileBehind = false;
+      store.linkedFileNeedsPermission = false;
       store.notify();
       openBackupSyncModal();
       toast(msg, 'success');
@@ -13392,6 +13444,194 @@ async function syncWithLinkedFile(handle) {
   });
 }
 
+// ==========================================================================
+// Sync status, share-sheet save and multi-file merge (iPhone / Safari / any
+// browser without the File System Access API). Files travel through iCloud
+// Drive (or any folder); Smart Merge does the combining.
+// ==========================================================================
+const SYNC_FILE_NAME = 'minipaint_studio_sync.json';
+
+function formatAgo(ts) {
+  const diff = Math.max(0, Date.now() - Number(ts || 0));
+  const min = Math.round(diff / 60000);
+  if (min < 1) return 'just now';
+  if (min < 60) return `${min}m ago`;
+  const hr = Math.round(min / 60);
+  if (hr < 24) return `${hr}h ago`;
+  const days = Math.round(hr / 24);
+  return days < 30 ? `${days}d ago` : new Date(Number(ts)).toLocaleDateString();
+}
+
+function syncStatusText() {
+  if (store.linkedFileBehind) return 'Changes to review';
+  if (store.linkedFileNeedsPermission) return 'Tap Sync to reconnect';
+  const status = readSyncStatus();
+  if (!status.lastSyncedAt) return '';
+  if (hasUnsyncedChanges(store.state)) return 'Unsynced changes';
+  return `Synced ${formatAgo(status.lastSyncedAt)}`;
+}
+
+// Phones and tablets get the share sheet (Save to Files / iCloud Drive);
+// computers get a normal download.
+function prefersShareSheet() {
+  const ua = navigator.userAgent || '';
+  const isIos = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  return typeof navigator.share === 'function' && (isIos || coarse);
+}
+
+function canShareSyncFile() {
+  if (!prefersShareSheet() || typeof navigator.canShare !== 'function') return false;
+  try {
+    return navigator.canShare({ files: [new File(['{}'], SYNC_FILE_NAME, { type: 'application/json' })] });
+  } catch {
+    return false;
+  }
+}
+
+// Must run straight from a tap: the share sheet needs the user's gesture.
+async function saveSyncFile() {
+  const json = JSON.stringify(store.state, null, 2);
+  if (canShareSyncFile()) {
+    const file = new File([json], SYNC_FILE_NAME, { type: 'application/json' });
+    try {
+      await navigator.share({ files: [file], title: 'MiniPaint Studio sync file' });
+      markSynced(store.state, 'share');
+      store.notify();
+      toast('Sync file shared. Save it to iCloud Drive and replace the old copy.', 'success');
+      return true;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return false;
+      // Share failed for another reason: fall back to a download
+    }
+  }
+  downloadFile(SYNC_FILE_NAME, json, 'application/json');
+  markSynced(store.state, 'download');
+  store.notify();
+  toast(`Saved ${SYNC_FILE_NAME}!`, 'success');
+  return true;
+}
+
+function offerSaveBack() {
+  if (store.autoSyncLinkedFile && store.linkedFileName) return;
+  showPwaBanner('Merged. Save the sync file now so your other devices get your changes too.', 'Save', () => saveSyncFile(), { id: 'sync-saveback-banner' });
+}
+
+// Read one or more sync files (for example iCloud's "minipaint_studio_sync 2.json"
+// conflict copies), combine them with Smart Merge, then review once.
+async function mergeSyncFiles(fileList) {
+  const files = Array.from(fileList || []);
+  if (!files.length) return;
+  const parsed = [];
+  const skipped = [];
+  for (const file of files) {
+    try {
+      const data = JSON.parse(await file.text());
+      if (!data || !data.jobs || !data.paints) throw new Error('Invalid backup');
+      parsed.push(migrateStateToV2(data));
+    } catch {
+      skipped.push(file.name);
+    }
+  }
+  if (!parsed.length) {
+    toast('Could not parse backup JSON file', 'error');
+    return;
+  }
+  if (skipped.length) toast(`Skipped ${skipped.join(', ')}: not a MiniPaint sync file`, 'error');
+
+  let combined = parsed[0];
+  for (let i = 1; i < parsed.length; i++) {
+    combined = mergeStates(combined, parsed[i]).merged;
+  }
+  const sourceName = parsed.length === 1 ? files.find(f => !skipped.includes(f.name)).name : `${parsed.length} sync files`;
+  const changeCount = mergeStates(store.state, combined).changes.length;
+
+  previewAndApplyMerge(combined, {
+    sourceName,
+    snapshotLabel: 'Before Smart Merge',
+    onCancel: openBackupSyncModal,
+    onNoChanges: () => {
+      toast(`Already up to date with ${sourceName}`, 'success');
+      if (hasUnsyncedChanges(store.state)) offerSaveBack();
+    },
+    onApplied: () => {
+      closeModal();
+      toast(`Smart Merge complete: ${changeCount} change${changeCount === 1 ? '' : 's'} applied`, 'success');
+      offerSaveBack();
+    }
+  });
+}
+
+// Linked file (desktop Chrome/Edge): look for other devices' edits on launch
+// and whenever the app comes back to the front. Never prompts by itself.
+let lastLinkedCheckAt = 0;
+async function checkLinkedFileForChanges() {
+  if (Date.now() - lastLinkedCheckAt < 15000) return;
+  lastLinkedCheckAt = Date.now();
+  const handle = await getLinkedFileHandle();
+  if (!handle || typeof handle.queryPermission !== 'function') return;
+  let perm = 'prompt';
+  try {
+    perm = await handle.queryPermission({ mode: 'readwrite' });
+  } catch {
+    return;
+  }
+  if (perm !== 'granted') {
+    if (!store.linkedFileNeedsPermission) {
+      store.linkedFileNeedsPermission = true;
+      store.notify();
+    }
+    return;
+  }
+  if (store.linkedFileNeedsPermission) {
+    store.linkedFileNeedsPermission = false;
+    store.notify();
+  }
+  let remote = null;
+  try {
+    remote = await readStateFromHandle(handle);
+  } catch {
+    return;
+  }
+  const { changes } = mergeStates(store.state, remote);
+  if (changes.length) {
+    if (!store.linkedFileBehind) {
+      store.linkedFileBehind = true;
+      store.notify();
+    }
+    showPwaBanner(`${handle.name} has ${changes.length} change${changes.length === 1 ? '' : 's'} from another device.`, 'Review', () => syncWithLinkedFile(handle), { id: 'sync-linked-banner' });
+  } else if (store.linkedFileBehind) {
+    store.linkedFileBehind = false;
+    store.notify();
+  }
+}
+
+// Gentle reminder for manual (share sheet / download) sync: at most twice a day,
+// only once this device has synced before.
+function maybeRemindUnsynced() {
+  if (store.autoSyncLinkedFile && store.linkedFileName && !store.linkedFileNeedsPermission) return;
+  if (!hasUnsyncedChanges(store.state)) return;
+  const KEY = 'minipaint_sync_reminder_v1';
+  let last = 0;
+  try { last = Number(localStorage.getItem(KEY)) || 0; } catch {}
+  if (Date.now() - last < 12 * 3600000) return;
+  try { localStorage.setItem(KEY, String(Date.now())); } catch {}
+  const status = readSyncStatus();
+  showPwaBanner(`You have changes that aren't in your sync file yet (last synced ${formatAgo(status.lastSyncedAt)}).`, 'Sync', () => openBackupSyncModal(), { id: 'sync-reminder-banner' });
+}
+
+function startSyncWatchers() {
+  setTimeout(() => {
+    checkLinkedFileForChanges();
+    maybeRemindUnsynced();
+  }, 1500);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    checkLinkedFileForChanges();
+    maybeRemindUnsynced();
+  });
+}
+
 async function openBackupSyncModal() {
   const snapshots = await listSnapshots();
   const fsSupported = supportsFileSystemSync();
@@ -13408,6 +13648,14 @@ async function openBackupSyncModal() {
         <p style="font-size:12px; color:var(--text-muted);">
           100% standalone &amp; serverless: all data lives locally in your browser and can be synced across devices via a <strong>Linked Sync File</strong> or a portable <code>.json</code> sync file.
         </p>
+        <p id="sync-status-line" style="font-size:12px; color:${hasUnsyncedChanges(store.state) ? 'var(--sky)' : 'var(--text-secondary)'};">
+          ${(() => {
+            const st = readSyncStatus();
+            if (!st.lastSyncedAt) return 'Not synced from this device yet.';
+            const how = st.via === 'linked' ? 'linked file' : st.via === 'share' ? 'share sheet' : 'download';
+            return `Last synced ${esc(formatAgo(st.lastSyncedAt))} (${how})${hasUnsyncedChanges(store.state) ? ' · <strong>changes since then are not in your sync file yet</strong>' : ' · up to date'}.`;
+          })()}
+        </p>
       </div>
 
       <!-- 1. File System Sync (Local / Cloud-Synced Folder) -->
@@ -13420,6 +13668,7 @@ async function openBackupSyncModal() {
         ${fsSupported ? (
           handle ? `
             <p style="font-size:12px; color:var(--text-secondary);">Directly reading &amp; writing <strong>${esc(handle.name)}</strong> on disk (great for a synced local, iCloud, or Dropbox folder). <strong>Sync Now</strong> pulls in changes from your other devices (you review them first), then saves everything back to the file.</p>
+            ${store.linkedFileNeedsPermission && !store.linkedFileBehind ? `<p style="font-size:12px; color:var(--sky); padding:8px 10px; border-radius:8px; background:var(--sky-soft); border:1px solid var(--sky-border);">Your browser needs your OK to use this file again after a restart. Click <strong>Sync Now</strong> and allow access.</p>` : ''}
             ${store.linkedFileBehind ? `<p style="font-size:12px; color:var(--sky); padding:8px 10px; border-radius:8px; background:var(--sky-soft); border:1px solid var(--sky-border);">This file has changes from another device. Auto-save is paused so they aren't overwritten. Click <strong>Sync Now</strong> to review them.</p>` : ''}
             <div class="toolbar">
               <button id="fs-sync-now-btn" type="button" class="btn btn-sm btn-primary">⇅ Sync Now</button>
@@ -13437,18 +13686,18 @@ async function openBackupSyncModal() {
             </div>
           `
         ) : `
-          <p style="font-size:12px; color:var(--text-muted);">Direct folder linking requires desktop Chrome/Edge. On Safari/iOS/Firefox, use <strong>Save / Smart Merge (.json)</strong> below via your Files app.</p>
+          <p style="font-size:12px; color:var(--text-muted);">Direct folder linking requires desktop Chrome/Edge. On iPhone, iPad, Safari and Firefox, sync through iCloud Drive with the <strong>Sync File</strong> buttons below.</p>
         `}
       </div>
 
       <!-- 2. Universal JSON Export / Smart Merge / Full Replace -->
       <div class="card card-pad stack-sm">
-        <h4 style="font-size:13.5px; font-weight:700;">📦 Manual Sync File &amp; Backup (.json)</h4>
+        <h4 style="font-size:13.5px; font-weight:700;">📦 Sync File &amp; Backup (.json)</h4>
         <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap:8px;">
-          <button id="bk-export-sync-json" type="button" class="btn btn-primary">⬇ Save Sync File (.json)</button>
+          <button id="bk-export-sync-json" type="button" class="btn btn-primary">${canShareSyncFile() ? '⬆ Save to Files / iCloud' : '⬇ Save Sync File (.json)'}</button>
           <label class="btn btn-soft" style="cursor:pointer;">
-            <span>⇄ Smart Merge File (.json)</span>
-            <input id="bk-merge-json" type="file" accept=".json,application/json" class="hidden" />
+            <span>⇄ Smart Merge File(s)</span>
+            <input id="bk-merge-json" type="file" accept=".json,application/json" multiple class="hidden" />
           </label>
           <label class="btn btn-secondary" style="cursor:pointer;">
             <span>↻ Replace State (.json)</span>
@@ -13458,6 +13707,16 @@ async function openBackupSyncModal() {
         <p style="font-size:11.5px; color:var(--text-muted);">
           Works offline on every browser &amp; OS: save <code>minipaint_studio_sync.json</code> to your device or cloud storage, then <strong>Smart Merge</strong> on another device without overwriting progress.
         </p>
+        <details style="font-size:12px; color:var(--text-secondary);">
+          <summary style="cursor:pointer; font-weight:600;">How to sync with iCloud Drive (no account needed)</summary>
+          <ol style="margin:8px 0 0 18px; display:grid; gap:4px;">
+            <li><strong>Pick one place</strong> for the file, such as <em>iCloud Drive › MiniPaint</em>.</li>
+            <li><strong>When you sit down to paint:</strong> tap <em>Smart Merge File(s)</em>, open that folder and pick <code>minipaint_studio_sync.json</code>. If iCloud made copies like <code>… 2.json</code>, select them all and they're merged together.</li>
+            <li><strong>When you're done:</strong> tap <em>Save to Files / iCloud</em>, choose <em>Save to Files</em>, pick the same folder and replace the old file.</li>
+            <li><strong>On a Mac or PC with Chrome or Edge</strong>, use <em>Link Existing .json File</em> above on the same iCloud Drive file instead. It saves on every edit and checks for changes from your phone whenever you come back to the app.</li>
+            <li><strong>Safari on a Mac:</strong> set Safari › Settings › General › File download location to the same iCloud Drive folder, so <em>Save Sync File</em> lands there directly.</li>
+          </ol>
+        </details>
       </div>
 
       <!-- 4. Rolling Local Snapshots -->
@@ -13517,6 +13776,7 @@ async function openBackupSyncModal() {
 
   document.getElementById('fs-autosync-chk')?.addEventListener('change', e => {
     store.autoSyncLinkedFile = e.target.checked;
+    try { localStorage.setItem('minipaint_linked_autosave_v1', store.autoSyncLinkedFile ? '1' : '0'); } catch {}
     toast(store.autoSyncLinkedFile ? 'Auto-save to linked file enabled' : 'Auto-save disabled');
   });
 
@@ -13524,36 +13784,23 @@ async function openBackupSyncModal() {
     await unlinkSyncFile();
     store.linkedFileName = null;
     store.autoSyncLinkedFile = false;
+    store.linkedFileNeedsPermission = false;
+    store.linkedFileBehind = false;
+    try { localStorage.setItem('minipaint_linked_autosave_v1', '0'); } catch {}
     store.notify();
     openBackupSyncModal();
     toast('Sync file unlinked');
   });
 
   // JSON Export / Merge / Replace
-  document.getElementById('bk-export-sync-json').addEventListener('click', () => {
-    const filename = 'minipaint_studio_sync.json';
-    downloadFile(filename, JSON.stringify(store.state, null, 2), 'application/json');
-    toast(`Saved ${filename}!`, 'success');
+  document.getElementById('bk-export-sync-json').addEventListener('click', async () => {
+    if (await saveSyncFile()) openBackupSyncModal();
   });
 
   document.getElementById('bk-merge-json').addEventListener('change', e => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = async () => {
-      try {
-        const parsed = JSON.parse(reader.result);
-        if (!parsed.jobs || !parsed.paints) throw new Error('Invalid backup');
-        previewAndApplyMerge(parsed, {
-          sourceName: file.name,
-          snapshotLabel: 'Before Smart Merge',
-          onCancel: openBackupSyncModal
-        });
-      } catch {
-        toast('Could not parse backup JSON file', 'error');
-      }
-    };
-    reader.readAsText(file);
+    const files = e.target.files;
+    if (!files || !files.length) return;
+    mergeSyncFiles(files);
   });
 
   document.getElementById('bk-replace-json').addEventListener('change', e => {
@@ -13978,6 +14225,7 @@ async function bootstrap() {
   syncTimerLoop();
   switchTab('catalog');
   registerPwaServiceWorker();
+  startSyncWatchers();
 }
 
 bootstrap();
