@@ -28,3 +28,5 @@ jobs:
         run: node --test photo-recipe-e2e.test.mjs
       - name: In-browser paint catalog tests
         run: node --test master-catalog-e2e.test.mjs
+      - name: In-browser achievements tests
+        run: node --test achievements-e2e.test.mjs
