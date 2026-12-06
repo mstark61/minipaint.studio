@@ -89,3 +89,98 @@ test('Show all with a brand filter shows every match on a desktop screen', async
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+// Pick a + Rack button that sits in the middle of the screen.
+async function midScreenRackButton(page) {
+  const id = await page.evaluate(() => {
+    const b = [...document.querySelectorAll('#master-grid [data-add-master-rack]')]
+      .find(el => { const r = el.getBoundingClientRect(); return r.top > 200 && r.bottom < innerHeight - 120; });
+    return b?.dataset.addMasterRack;
+  });
+  assert.ok(id, 'found a + Rack button on screen');
+  return page.locator(`[data-add-master-rack="${id}"]`);
+}
+
+// The card around a button, found by its catalog id so it survives the
+// button being swapped for a badge.
+async function cardOf(btn) {
+  const id = await btn.evaluate(el => el.closest('.card').dataset.scrollAnchor);
+  return btn.page().locator(`[data-scroll-anchor="${id}"]`);
+}
+
+// Watch for any scroll movement and for the list being rebuilt.
+async function startWatching(page) {
+  await page.evaluate(() => {
+    window.__jumps = [];
+    const y0 = window.scrollY;
+    window.addEventListener('scroll', () => { if (Math.abs(window.scrollY - y0) > 1) window.__jumps.push(window.scrollY - y0); });
+    window.__grid = document.getElementById('master-grid');
+  });
+}
+
+for (const [label, viewport] of [['iPhone', { width: 390, height: 844 }], ['desktop', { width: 1280, height: 900 }]]) {
+  for (const showAll of [false, true]) {
+    test(`+ Rack keeps the page still (${label}, ${showAll ? 'Show all' : 'first page'})`, async () => {
+      const { page, errors, context } = await openCatalog(viewport);
+      if (showAll) await page.locator('#btn-master-show-all').click();
+      await page.evaluate(() => window.scrollTo(0, 2000));
+      await page.waitForTimeout(300);
+      const rackBefore = await page.evaluate(() => document.querySelector('[data-paint-subtab="rack"]').textContent.match(/\((\d+)\)/)[1]).then(Number);
+      await startWatching(page);
+
+      // First add with no toast on screen, then a second while it shows,
+      // then a third once it has gone away.
+      for (let i = 0; i < 3; i++) {
+        const btn = await midScreenRackButton(page);
+        const card = await cardOf(btn);
+        const h0 = await card.evaluate(el => el.offsetHeight);
+        await btn.dblclick(); // a quick double tap must add it only once
+        await page.waitForTimeout(150);
+        assert.match(await card.textContent(), /In Rack/);
+        assert.equal(await card.evaluate(el => el.offsetHeight), h0, 'card keeps its height');
+        if (i === 1) await page.waitForTimeout(3400); // let the toasts disappear
+      }
+      await page.waitForTimeout(3400);
+
+      assert.deepEqual(await page.evaluate(() => window.__jumps), [], 'page never moved');
+      assert.ok(await page.evaluate(() => window.__grid === document.getElementById('master-grid')), 'list was not rebuilt');
+      const rackAfter = await page.evaluate(() => document.querySelector('[data-paint-subtab="rack"]').textContent.match(/\((\d+)\)/)[1]).then(Number);
+      assert.equal(rackAfter, rackBefore + 3, 'three paints added, rack count updated');
+      assert.deepEqual(errors, []);
+      await context.close();
+    });
+  }
+}
+
+test('+ Shop updates the card in place and the store run count', async () => {
+  const { page, errors, context } = await openCatalog({ width: 390, height: 844 });
+  await page.evaluate(() => window.scrollTo(0, 1500));
+  await page.waitForTimeout(200);
+  await startWatching(page);
+  const card = await cardOf(await midScreenRackButton(page));
+  const before = await page.evaluate(() => document.querySelector('[data-paint-subtab="shopping"]').textContent.match(/\((\d+)\)/)[1]).then(Number);
+  await card.locator('[data-add-master-shop]').click();
+  await page.waitForTimeout(150);
+  assert.match(await card.textContent(), /On List/);
+  const after = await page.evaluate(() => document.querySelector('[data-paint-subtab="shopping"]').textContent.match(/\((\d+)\)/)[1]).then(Number);
+  assert.equal(after, before + 1);
+  assert.deepEqual(await page.evaluate(() => window.__jumps), []);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('Adding from the Sub finder keeps the catalog where it was', async () => {
+  const { page, errors, context } = await openCatalog({ width: 390, height: 844 });
+  await page.locator('#btn-master-show-all').click();
+  await page.evaluate(() => window.scrollTo(0, 3000));
+  await page.waitForTimeout(300);
+  const card = await cardOf(await midScreenRackButton(page));
+  const top0 = await card.evaluate(el => el.getBoundingClientRect().top);
+  await card.locator('[data-equiv-master]').click();
+  await page.locator('#modal-body [data-eq-add-rack]').first().click();
+  await page.waitForTimeout(300);
+  const top1 = await card.evaluate(el => el.getBoundingClientRect().top);
+  assert.ok(Math.abs(top1 - top0) <= 1, `card stayed put (${top0} -> ${top1})`);
+  assert.deepEqual(errors, []);
+  await context.close();
+});

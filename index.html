@@ -657,6 +657,10 @@ button:disabled {
 /* ============================
    Cards, Grids & Badges
    ============================ */
+/* Off-screen cards skip rendering and use a 72px placeholder height. A
+   rebuilt list would therefore change height above the viewport (and Safari
+   has no scroll anchoring to hide that), so store changes patch the cards in
+   place instead: see refreshMasterCardStates(). */
 #master-grid > .card {
   content-visibility: auto;
   contain-intrinsic-size: auto 72px;
@@ -9907,6 +9911,7 @@ function renderPaintsView() {
   `;
 
   const body = document.getElementById('paints-subview-body');
+  lastPaintsRender = { tab: 'paints', subtab: pf.subtab };
   if (pf.subtab === 'rack') renderRackSubView(body);
   else if (pf.subtab === 'shopping') renderShoppingSubView(body, shop);
   else renderMasterCatalogSubView(body);
@@ -10161,6 +10166,118 @@ const MASTER_APPEND_BATCH = 150;
 let masterAppendObserver = null;
 let masterRenderedMemo = { key: '', count: 0 };
 
+const masterKey = p => `${p.brand.toLowerCase()}::${p.name.toLowerCase()}`;
+
+function masterCardActionsHtml(mp, isOwned, isWish) {
+  // The badge is as tall as the + Rack button, so cards keep their height.
+  return `
+          ${isOwned
+            ? `<span class="badge stock-in_stock" style="min-height:27px; display:inline-flex; align-items:center;">✓ In Rack</span>`
+            : `<button type="button" data-add-master-rack="${esc(mp.catalogId)}" class="btn btn-sm btn-primary" style="min-height:27px; padding:0 9px; font-size:11px;">+ Rack</button>`
+          }
+          <div style="display:flex; gap:4px;">
+            <button type="button" data-equiv-master="${esc(mp.catalogId)}" class="btn btn-sm btn-ghost" style="min-height:25px; padding:0 6px; font-size:11px;">⇄ Sub</button>
+            ${!isOwned && !isWish
+              ? `<button type="button" data-add-master-shop="${esc(mp.catalogId)}" class="btn btn-sm btn-secondary" style="min-height:25px; padding:0 7px; font-size:10.5px;">+ Shop</button>`
+              : isWish ? `<span style="font-size:10.5px; color:var(--accent-text);">On List</span>` : ''
+            }
+          </div>`;
+}
+
+function renderMasterCard(mp, isOwned, isWish) {
+  return `
+      <div class="card" data-scroll-anchor="m:${esc(mp.catalogId)}" data-master-state="${isOwned ? 'owned' : isWish ? 'wish' : 'none'}" style="padding:11px 13px; display:flex; align-items:center; gap:11px;">
+        <div class="swatch-box" style="background-color:${esc(mp.hex)}; width:38px; height:38px;"></div>
+        <div style="min-width:0; flex:1;">
+          <h4 class="truncate" style="font-size:13px; font-weight:700;">${esc(mp.name)}</h4>
+          <p class="truncate" style="font-size:11px; color:var(--text-muted);">${esc(mp.brand)} · ${esc(mp.setName)}</p>
+          <p class="mono" style="font-size:10.5px; color:var(--text-secondary); margin-top:2px;">${esc(mp.productNumber)} · ${esc(mp.paintType)}</p>
+        </div>
+        <div class="master-card-actions" style="display:flex; flex-direction:column; gap:5px; align-items:flex-end;">${masterCardActionsHtml(mp, isOwned, isWish)}
+        </div>
+      </div>
+    `;
+}
+
+// Bring every rendered catalog card's In Rack / On List state up to date
+// without replacing the cards, so nothing on the page moves.
+function refreshMasterCardStates() {
+  const grid = document.getElementById('master-grid');
+  if (!grid) return;
+  const ownedSet = new Set(store.state.paints.map(masterKey));
+  const shopSet = new Set((store.state.shoppingExtras || []).map(masterKey));
+  const byId = new Map(MASTER_PAINTS.map(mp => [mp.catalogId, mp]));
+  for (const card of grid.children) {
+    const mp = byId.get((card.dataset.scrollAnchor || '').slice(2));
+    if (!mp) continue;
+    const key = masterKey(mp);
+    const owned = ownedSet.has(key);
+    const wish = shopSet.has(key);
+    const state = owned ? 'owned' : wish ? 'wish' : 'none';
+    if (card.dataset.masterState === state) continue;
+    card.dataset.masterState = state;
+    const actions = card.querySelector('.master-card-actions');
+    if (actions) actions.innerHTML = masterCardActionsHtml(mp, owned, wish);
+  }
+}
+
+function refreshPaintsSubtabCounts() {
+  const counts = {
+    rack: `My Paint Rack (${store.state.paints.length})`,
+    shopping: `🛒 Hobby Store Run (${store.computeShoppingList().totalCount})`
+  };
+  document.querySelectorAll('#view-paints [data-paint-subtab]').forEach(el => {
+    const text = counts[el.dataset.paintSubtab];
+    if (text) el.textContent = text;
+  });
+}
+
+// Any other re-render of the Paints view (sync, undo, the Sub finder's
+// + Rack) keeps the card the user was looking at in the same spot.
+function captureScrollAnchor(root) {
+  const y = window.scrollY;
+  const headerH = document.querySelector('.app-header')?.getBoundingClientRect().bottom || 0;
+  for (const el of root.querySelectorAll('[data-scroll-anchor]')) {
+    const r = el.getBoundingClientRect();
+    if (r.bottom > headerH) return { y, id: el.dataset.scrollAnchor, top: r.top };
+  }
+  return { y, id: null, top: 0 };
+}
+
+function restoreScrollAnchor(root, saved) {
+  const apply = () => {
+    let target = saved.y;
+    if (saved.id) {
+      const el = [...root.querySelectorAll('[data-scroll-anchor]')].find(n => n.dataset.scrollAnchor === saved.id);
+      if (el) target = window.scrollY + (el.getBoundingClientRect().top - saved.top);
+    }
+    if (Math.abs(window.scrollY - target) > 0.5) window.scrollTo(0, target);
+  };
+  apply();
+  requestAnimationFrame(apply); // Safari can settle layout a frame later
+}
+
+// Store changes re-render the Paints view through here. In the Master
+// Catalog the list itself never changes with the data (only with filters),
+// so cards are patched in place; other sub-views re-render with the scroll
+// position kept. A fresh visit to the view renders normally.
+let lastPaintsRender = { tab: null, subtab: null };
+function notePaintsViewHidden() { lastPaintsRender = { tab: null, subtab: null }; }
+function refreshPaintsView() {
+  const root = document.getElementById('view-paints');
+  const sameSubview = lastPaintsRender.tab === 'paints' && lastPaintsRender.subtab === store.paintsFilters.subtab;
+  if (sameSubview && root?.querySelector('#master-grid')) {
+    refreshPaintsSubtabCounts();
+    refreshMasterCardStates();
+  } else if (sameSubview && root && window.scrollY > 0) {
+    const saved = captureScrollAnchor(root);
+    renderPaintsView();
+    restoreScrollAnchor(root, saved);
+  } else {
+    renderPaintsView();
+  }
+}
+
 function renderMasterCatalogSubView(container) {
   const pf = store.paintsFilters;
   const q = pf.search.trim().toLowerCase();
@@ -10194,32 +10311,8 @@ function renderMasterCatalogSubView(container) {
   const firstCount = Math.min(filtered.length, Math.max(MASTER_PAGE_SIZE, keepCount));
   masterRenderedMemo = { key: memoKey, count: firstCount };
   const masterCardHtml = mp => {
-    const key = `${mp.brand.toLowerCase()}::${mp.name.toLowerCase()}`;
-    const isOwned = ownedSet.has(key);
-    const isWish = shopSet.has(key);
-    return `
-      <div class="card" style="padding:11px 13px; display:flex; align-items:center; gap:11px;">
-        <div class="swatch-box" style="background-color:${esc(mp.hex)}; width:38px; height:38px;"></div>
-        <div style="min-width:0; flex:1;">
-          <h4 class="truncate" style="font-size:13px; font-weight:700;">${esc(mp.name)}</h4>
-          <p class="truncate" style="font-size:11px; color:var(--text-muted);">${esc(mp.brand)} · ${esc(mp.setName)}</p>
-          <p class="mono" style="font-size:10.5px; color:var(--text-secondary); margin-top:2px;">${esc(mp.productNumber)} · ${esc(mp.paintType)}</p>
-        </div>
-        <div style="display:flex; flex-direction:column; gap:5px; align-items:flex-end;">
-          ${isOwned
-            ? `<span class="badge stock-in_stock">✓ In Rack</span>`
-            : `<button type="button" data-add-master-rack="${esc(mp.catalogId)}" class="btn btn-sm btn-primary" style="min-height:27px; padding:0 9px; font-size:11px;">+ Rack</button>`
-          }
-          <div style="display:flex; gap:4px;">
-            <button type="button" data-equiv-master="${esc(mp.catalogId)}" class="btn btn-sm btn-ghost" style="min-height:25px; padding:0 6px; font-size:11px;">⇄ Sub</button>
-            ${!isOwned && !isWish
-              ? `<button type="button" data-add-master-shop="${esc(mp.catalogId)}" class="btn btn-sm btn-secondary" style="min-height:25px; padding:0 7px; font-size:10.5px;">+ Shop</button>`
-              : isWish ? `<span style="font-size:10.5px; color:var(--accent-text);">On List</span>` : ''
-            }
-          </div>
-        </div>
-      </div>
-    `;
+    const key = masterKey(mp);
+    return renderMasterCard(mp, ownedSet.has(key), shopSet.has(key));
   };
 
   container.innerHTML = `
@@ -10308,7 +10401,9 @@ function renderMasterCatalogSubView(container) {
     const { addMasterRack, addMasterShop, equivMaster } = btn.dataset;
     if (addMasterRack) {
       const mp = MASTER_PAINTS.find(x => x.catalogId === addMasterRack);
-      if (!mp) return;
+      if (!mp || btn.disabled) return;
+      btn.disabled = true; // a quick double tap must not add the paint twice
+      btn.blur();
       store.state.paints.push({
         id: uid('pnt'),
         brand: mp.brand,
@@ -10320,11 +10415,15 @@ function renderMasterCatalogSubView(container) {
         stock: 'in_stock'
       });
       await store.persist();
+      // store.notify() patches the cards in place (refreshPaintsView), so
+      // the page never moves under the user's finger.
       store.notify();
       toast(`Added ${mp.name} to My Rack!`, 'success');
     } else if (addMasterShop) {
       const mp = MASTER_PAINTS.find(x => x.catalogId === addMasterShop);
-      if (!mp) return;
+      if (!mp || btn.disabled) return;
+      btn.disabled = true;
+      btn.blur();
       store.state.shoppingExtras = store.state.shoppingExtras || [];
       store.state.shoppingExtras.push({
         id: uid('shop'),
@@ -10779,7 +10878,7 @@ function openCsvImportModal() {
 }
 
 
-  return { renderPaintsView, openEquivalenceModal, openPaintModal, exportPaintsCsv, openCsvImportModal };
+  return { renderPaintsView, refreshPaintsView, notePaintsViewHidden, openEquivalenceModal, openPaintModal, exportPaintsCsv, openCsvImportModal };
 })();
 
 // --- Module: src/views/recipesView.js ---
@@ -13898,7 +13997,7 @@ const { startTimerForJob, stopAndLogTimer, syncTimerLoop } = __modules['src/stat
 const { renderCatalogView, openNewJobModal, openJobModal } = __modules['src/views/catalogView.js'];
 const { renderQueueView, moveJobInQueue } = __modules['src/views/queueView.js'];
 const { renderRecipesView, openRecipeModal, openApplyRecipeModal } = __modules['src/views/recipesView.js'];
-const { renderPaintsView, openPaintModal, openEquivalenceModal } = __modules['src/views/paintsView.js'];
+const { renderPaintsView, refreshPaintsView, notePaintsViewHidden, openPaintModal, openEquivalenceModal } = __modules['src/views/paintsView.js'];
 const { renderStatsView } = __modules['src/views/statsView.js'];
 const { openDeskMode, closeDeskMode, renderDeskOverlay, reacquireDeskWakeLock } = __modules['src/views/deskMode.js'];
 function switchTab(tab) {
@@ -13963,8 +14062,9 @@ function renderActiveView() {
   if (store.activeTab === 'catalog') renderCatalogView();
   else if (store.activeTab === 'queue') renderQueueView();
   else if (store.activeTab === 'recipes') renderRecipesView();
-  else if (store.activeTab === 'paints') renderPaintsView();
+  else if (store.activeTab === 'paints') refreshPaintsView();
   else if (store.activeTab === 'stats') renderStatsView();
+  if (store.activeTab !== 'paints') notePaintsViewHidden();
 }
 
 // ==========================================================================
