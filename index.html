@@ -21,7 +21,7 @@
   </script>
   <style>
 /* ==========================================================================
-   MiniPaint Studio v2 — Self-Contained Dark Studio Design System
+   MiniPaint Studio v3 — Self-Contained Dark Studio Design System
    Zero external CDN dependencies · 100% Offline PWA Ready
    ========================================================================== */
 
@@ -1586,66 +1586,6 @@ body.ra-open { overflow: hidden; }
   .bl-slots { grid-template-columns: 1fr; }
 }
 
-/* ---------- Scheme Planner ---------- */
-.sp-maincolor { display: flex; flex-direction: column; gap: 10px; }
-.sp-colorwell {
-  position: relative; width: 48px; height: 48px; border-radius: 14px; flex-shrink: 0; cursor: pointer;
-  border: 2px solid var(--border-strong); box-shadow: inset 0 0 0 2px rgba(0,0,0,0.25);
-}
-.sp-colorwell input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
-.sp-quick { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 4px; scrollbar-width: none; }
-.sp-quick::-webkit-scrollbar { display: none; }
-.sp-quick-dot {
-  width: 32px; height: 32px; flex-shrink: 0; border-radius: 999px; cursor: pointer;
-  border: 2px solid rgba(255,255,255,0.14);
-}
-.sp-quick-dot:hover { border-color: var(--accent); }
-.sp-harmonies {
-  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(118px, 1fr); gap: 8px;
-  overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x mandatory;
-}
-.sp-harm {
-  scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; gap: 4px;
-  padding: 8px 6px 9px; border-radius: var(--radius-md); border: 1.5px solid var(--border-subtle);
-  background: var(--bg-inset); color: var(--text-secondary); cursor: pointer; min-width: 0;
-}
-.sp-harm.active { border-color: var(--accent); background: var(--accent-soft); color: var(--text-primary); }
-.sp-harm-name { font-size: 11.5px; font-weight: 700; text-align: center; line-height: 1.2; }
-.sp-harm-dots { display: flex; gap: 3px; }
-.sp-harm-dots i { width: 12px; height: 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.15); }
-.sp-figure { display: block; }
-.sp-figure-thumb { width: 74px; height: 120px; }
-.sp-figure-big { width: 100%; max-width: 270px; height: auto; margin: 0 auto; }
-.sp-region { cursor: pointer; transition: opacity 0.12s; }
-.sp-region:hover { opacity: 0.85; }
-.sp-main { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 14px; align-items: start; }
-.sp-preview { padding: 14px; display: flex; flex-direction: column; gap: 10px;
-  background: radial-gradient(circle at 50% 35%, #1d2840 0%, var(--bg-surface) 70%); }
-.sp-preview-fig { padding: 4px 0; }
-.sp-hint { font-size: 11.5px; color: var(--text-muted); text-align: center; }
-.sp-toggles { display: flex; flex-direction: column; gap: 8px; }
-.sp-chiprow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.sp-chiprow > span { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; min-width: 42px; }
-.sp-dot { display: inline-block; width: 10px; height: 10px; border-radius: 999px; margin-right: 4px; vertical-align: -1px; }
-.sp-roles { display: flex; flex-direction: column; gap: 8px; }
-.sp-role {
-  display: flex; align-items: center; gap: 8px; padding: 10px; cursor: pointer;
-  border: 1.5px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-elevated);
-}
-.sp-role.active { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.sp-role.unused { opacity: 0.6; }
-.sp-role-sw { width: 26px; height: 26px; flex-shrink: 0; border-radius: 8px; border: 1px solid rgba(255,255,255,0.14); }
-.sp-role-arrow { color: var(--text-muted); font-size: 12px; margin: 0 -3px; }
-.sp-role-paints { display: flex; flex-direction: column; gap: 2px; margin-top: 3px; min-width: 0; }
-.sp-change { min-height: 26px; font-size: 11.5px; padding: 0 8px; }
-.sp-match { font-size: 12px; color: var(--text-secondary); padding: 8px 10px; border: 1px dashed var(--border-subtle); border-radius: var(--radius-md); }
-.sp-match summary { cursor: pointer; }
-.sp-role-paints > span, .sp-buy > span { max-width: 100%; }
-.sp-buy { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 5px; font-size: 11px; color: var(--text-muted); }
-@media (max-width: 760px) {
-  .sp-main { grid-template-columns: minmax(0, 1fr); }
-  .sp-figure-big { max-width: 220px; }
-}
 /* ============================
    Achievements
    ============================ */
@@ -1833,7 +1773,7 @@ body.ra-open { overflow: hidden; }
         <div class="truncate">
           <h1 class="brand-title truncate">
             <span>MiniPaint Studio</span>
-            <span class="v2-pill">v2</span>
+            <span class="v2-pill">v3</span>
           </h1>
           <p id="storage-badge" class="brand-sub truncate">Local Storage Ready</p>
         </div>
@@ -5654,7 +5594,7 @@ async function generateRecipeCardPng({
   // Footer
   ctx.fillStyle = '#64748b';
   ctx.font = '600 18px system-ui, sans-serif';
-  ctx.fillText('MiniPaint Studio v2 · Hobby & Paint Tracker', 56, H - 44);
+  ctx.fillText('MiniPaint Studio v3 · Hobby & Paint Tracker', 56, H - 44);
 
   return canvas.toDataURL('image/png');
 }
@@ -10036,485 +9976,7 @@ function openBlendLadder(opts = {}) {
   render();
 }
 
-// ==========================================================================
-// SCHEME PLANNER
-// ==========================================================================
-const ROLES = [
-  { id: 'main', label: 'Main', part: 'Armor', family: 'opaque' },
-  { id: 'secondary', label: 'Secondary', part: 'Cloak & tabard', family: 'opaque' },
-  { id: 'accent', label: 'Accent', part: 'Lenses & gems', family: 'opaque' },
-  { id: 'metal', label: 'Metal', part: 'Metal trim', family: 'metallic' },
-  { id: 'neutral', label: 'Leather', part: 'Leather & straps', family: 'opaque' },
-  { id: 'base', label: 'Base', part: 'Base', family: 'opaque' }
-];
-const ROLE_BY_ID = Object.fromEntries(ROLES.map(r => [r.id, r]));
-
-// Secondary / accent hue offsets and tweaks per harmony
-const HARMONIES = [
-  { id: 'complementary', name: 'Complementary', blurb: 'Opposite colors for strong contrast',
-    sec: { dh: 180, c: 0.6, dL: -6 }, acc: { dh: 180, c: 1.15, dL: 18 } },
-  { id: 'split', name: 'Split complementary', blurb: 'Two colors either side of the opposite',
-    sec: { dh: 150, c: 0.75, dL: -4 }, acc: { dh: 210, c: 1.1, dL: 14 } },
-  { id: 'analogous', name: 'Analogous + spot', blurb: 'Neighbouring colors with one pop of contrast',
-    sec: { dh: 35, c: 0.85, dL: -10 }, acc: { dh: 180, c: 1.2, dL: 16 } },
-  { id: 'triadic', name: 'Triadic', blurb: 'Three colors evenly spaced around the wheel',
-    sec: { dh: 120, c: 0.75, dL: -4 }, acc: { dh: 240, c: 1.1, dL: 12 } },
-  { id: 'tonal', name: 'Tonal', blurb: 'One color in light and dark, with a warm spot',
-    sec: { dh: 0, c: 0.55, dL: -22 }, acc: { dh: 180, c: 1.2, dL: 18 } }
-];
-
-const MOODS = [
-  { id: 'vivid', label: 'Vivid', c: 1.2, dL: 2 },
-  { id: 'classic', label: 'Classic', c: 1, dL: 0 },
-  { id: 'grimdark', label: 'Grimdark', c: 0.55, dL: -7 }
-];
-
-const METALS = {
-  gold: { label: 'Gold', hex: '#B8913F' },
-  silver: { label: 'Silver', hex: '#A9AEB3' },
-  bronze: { label: 'Bronze', hex: '#8C6A3E' },
-  copper: { label: 'Copper', hex: '#A0593A' }
-};
-
-const BASES = {
-  earth: { label: 'Earth', hex: '#6B5440' },
-  ash: { label: 'Ash', hex: '#8E8A80' },
-  snow: { label: 'Snow', hex: '#E4E8EC' },
-  desert: { label: 'Desert', hex: '#C2A070' },
-  mars: { label: 'Red dust', hex: '#9A4A2A' }
-};
-
-const QUICK_COLORS = [
-  { name: 'Royal blue', hex: '#1E4FA0' }, { name: 'Blood red', hex: '#8E1B1B' },
-  { name: 'Forest green', hex: '#2F5A2E' }, { name: 'Purple', hex: '#5A2D7A' },
-  { name: 'Orange', hex: '#D0641E' }, { name: 'Yellow', hex: '#E8B820' },
-  { name: 'Teal', hex: '#1C7A78' }, { name: 'Pink', hex: '#C04F7E' },
-  { name: 'Bone', hex: '#D6C9A0' }, { name: 'Brown', hex: '#6A4428' },
-  { name: 'Gunmetal', hex: '#3F464D' }, { name: 'Black', hex: '#1B1C1F' }
-];
-
-/**
- * Ideal target colours for every role.
- * opts: { harmony, mood, metal ('auto' | key), base (key), jitter: { sec, acc } }
- */
-function computeSchemeTargets(mainHex, opts = {}) {
-  const H = HARMONIES.find(h => h.id === opts.harmony) || HARMONIES[0];
-  const mood = MOODS.find(m => m.id === opts.mood) || MOODS[1];
-  const jit = opts.jitter || { sec: 0, acc: 0 };
-  const main = hexToLch(mainHex);
-  const neutralMain = main.C < 12;
-  const anchorHue = neutralMain ? 25 : main.h; // neutral main: anchor on a red spot colour
-  const anchorC = neutralMain ? 42 : main.C;
-
-  const role = (spec, j) => {
-    const C = clamp(anchorC * spec.c * mood.c, 8, 78);
-    const L = clamp(main.L + spec.dL + mood.dL, 18, 86);
-    return lchToHex(L, C, artistToLabHue(labHueToArtist(anchorHue) + spec.dh + j));
-  };
-  let secondary = role(H.sec, jit.sec);
-  if (neutralMain && H.id === 'tonal') secondary = lchToHex(clamp(main.L + 14, 18, 80), 4, 250);
-  const accent = role(H.acc, jit.acc);
-
-  let metalKey = opts.metal && opts.metal !== 'auto' ? opts.metal : 'gold';
-  if (!opts.metal || opts.metal === 'auto') {
-    if (!neutralMain && main.h > 55 && main.h < 105 && main.C > 25) metalKey = 'silver'; // yellow/orange main
-    else if (neutralMain && main.L > 60) metalKey = 'bronze';
-  }
-  const leather = lchToHex(clamp(34 + mood.dL, 18, 50), clamp(22 * mood.c, 6, 30), 58);
-  const baseHex = (BASES[opts.base] || BASES.earth).hex;
-
-  return {
-    main: normalizeHex(mainHex),
-    secondary,
-    accent,
-    metal: METALS[metalKey].hex,
-    neutral: leather,
-    base: baseHex,
-    metalKey
-  };
-}
-
-// --------------------------------------------------------------------------
-// Silhouette: an original armoured figure on a round base. Each region has a
-// default role and can be repainted with any role.
-// --------------------------------------------------------------------------
-const FIGURE = [
-  { id: 'rim', d: 'M30 256 A70 16 0 0 0 170 256 L170 264 A70 16 0 0 1 30 264 Z', fixed: '#1A1B20' },
-  { id: 'ground', d: 'M30 256 A70 16 0 0 1 170 256 A70 16 0 0 1 30 256 Z', role: 'base', label: 'Base' },
-  { id: 'cloak', d: 'M66 86 Q100 78 134 86 L158 238 Q100 252 42 238 Z', role: 'secondary', label: 'Cloak' },
-  { id: 'legL', d: 'M77 166 L98 166 L96 230 L74 230 Z', role: 'main', label: 'Left leg' },
-  { id: 'legR', d: 'M102 166 L123 166 L126 230 L104 230 Z', role: 'main', label: 'Right leg' },
-  { id: 'bootL', d: 'M71 228 L98 228 L99 244 Q84 248 68 244 Z', role: 'neutral', label: 'Left boot' },
-  { id: 'bootR', d: 'M102 228 L129 228 L132 244 Q116 248 101 244 Z', role: 'neutral', label: 'Right boot' },
-  { id: 'tassetL', d: 'M71 156 L92 160 L89 184 L68 179 Z', role: 'main', label: 'Left hip plate' },
-  { id: 'tassetR', d: 'M129 156 L108 160 L111 184 L132 179 Z', role: 'main', label: 'Right hip plate' },
-  { id: 'tabard', d: 'M89 158 L111 158 L109 212 L100 220 L91 212 Z', role: 'secondary', label: 'Tabard' },
-  { id: 'torso', d: 'M71 92 Q100 83 129 92 L124 152 Q100 160 76 152 Z', role: 'main', label: 'Chest' },
-  { id: 'belt', d: 'M73 147 L127 147 L126 160 L74 160 Z', role: 'neutral', label: 'Belt' },
-  { id: 'buckle', d: 'M93 146 L107 146 L107 161 L93 161 Z', role: 'metal', label: 'Buckle' },
-  { id: 'pouch', d: 'M112 157 L123 157 L122 169 L113 169 Z', role: 'neutral', label: 'Pouch' },
-  { id: 'armL', d: 'M58 100 L74 104 L72 148 L57 146 Z', role: 'main', label: 'Left arm' },
-  { id: 'armR', d: 'M126 104 L141 99 L153 137 L137 142 Z', role: 'main', label: 'Right arm' },
-  { id: 'handL', d: 'M54 144 L74 146 L73 162 L55 160 Z', role: 'main', label: 'Left gauntlet' },
-  { id: 'gripR', d: 'M150 120 L157 120 L157 140 L150 140 Z', role: 'neutral', label: 'Sword grip' },
-  { id: 'blade', d: 'M150 150 L157 150 L157 226 L153.5 238 L150 226 Z', role: 'metal', label: 'Blade' },
-  { id: 'guard', d: 'M141 143 L166 143 L166 150 L141 150 Z', role: 'metal', label: 'Crossguard' },
-  { id: 'handR', d: 'M135 132 L155 130 L156 146 L137 148 Z', role: 'main', label: 'Right gauntlet' },
-  { id: 'pommel', d: 'M153.5 112 m-5 0 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0 Z', role: 'accent', label: 'Pommel gem' },
-  { id: 'padL', d: 'M44 97 Q48 73 77 77 L79 104 Q60 111 44 97 Z', role: 'main', label: 'Left shoulder' },
-  { id: 'padR', d: 'M156 97 Q152 73 123 77 L121 104 Q140 111 156 97 Z', role: 'main', label: 'Right shoulder' },
-  { id: 'trimL', d: 'M44 97 Q60 111 79 104 L79 98 Q61 105 47 91 Z', role: 'metal', label: 'Left shoulder trim' },
-  { id: 'trimR', d: 'M156 97 Q140 111 121 104 L121 98 Q139 105 153 91 Z', role: 'metal', label: 'Right shoulder trim' },
-  { id: 'plume', d: 'M97 42 Q99 20 126 26 Q112 31 105 46 Z', role: 'secondary', label: 'Plume' },
-  { id: 'helm', d: 'M85 53 Q100 37 115 53 L115 77 Q100 86 85 77 Z', role: 'main', label: 'Helmet' },
-  { id: 'eyes', d: 'M89 59 L98 59 L98 65 L89 65 Z M102 59 L111 59 L111 65 L102 65 Z', role: 'accent', label: 'Eye lenses' },
-  { id: 'emblem', d: 'M100 102 L110 115 L100 128 L90 115 Z', role: 'metal', label: 'Chest emblem' },
-  { id: 'gem', d: 'M100 115 m-3.6 0 a3.6 3.6 0 1 0 7.2 0 a3.6 3.6 0 1 0 -7.2 0 Z', role: 'accent', label: 'Chest gem' }
-];
-
-let svgSeq = 0;
-function figureSvg(colors, regionRoles, { interactive = false, size = 'big' } = {}) {
-  const gid = `spf${++svgSeq}`;
-  const paths = FIGURE.map(r => {
-    const role = r.fixed ? null : (regionRoles[r.id] || r.role);
-    const fill = r.fixed || colors[role] || '#777';
-    const attrs = interactive && !r.fixed ? ` data-sp-region="${r.id}" class="sp-region"` : '';
-    return `<path d="${r.d}" fill="${esc(fill)}"${attrs}><title>${esc(r.label || '')}</title></path>`;
-  }).join('');
-  const shapes = FIGURE.map(r => `<path d="${r.d}"/>`).join('');
-  return `
-    <svg viewBox="20 10 160 262" class="sp-figure sp-figure-${size}" role="img" aria-label="Scheme preview on a miniature">
-      <defs>
-        <linearGradient id="${gid}-sh" x1="0.15" y1="0" x2="0.85" y2="1">
-          <stop offset="0" stop-color="#fff" stop-opacity="0.30"/>
-          <stop offset="0.45" stop-color="#fff" stop-opacity="0"/>
-          <stop offset="1" stop-color="#000" stop-opacity="0.42"/>
-        </linearGradient>
-        <clipPath id="${gid}-clip">${shapes}</clipPath>
-      </defs>
-      <g stroke="#0A0D14" stroke-width="1.5" stroke-linejoin="round">${paths}</g>
-      <rect x="20" y="10" width="160" height="262" fill="url(#${gid}-sh)" clip-path="url(#${gid}-clip)" pointer-events="none"/>
-    </svg>`;
-}
-
-// Match one role to owned paints
-function matchRole(roleId, targetHex, prefs, overrideId) {
-  const role = ROLE_BY_ID[roleId];
-  const forced = paintById(overrideId);
-  if (forced) {
-    return { targetHex, status: 'chosen', use: forced, hex: normalizeHex(forced.hex), mix: null, buy: null, useMatch: null };
-  }
-  const m = RT.matchTarget(targetHex, {
-    family: role.family, brand: prefs.brand, threshold: prefs.threshold, includeLow: prefs.includeLow
-  });
-  const hex = m.status === 'mix' ? m.mix.hex : m.use ? normalizeHex(m.use.hex) : m.buy ? normalizeHex(m.buy.paint.hex) : targetHex;
-  return { ...m, hex };
-}
-
-function matchedPaintsFor(m) {
-  if (!m) return [];
-  if (m.status === 'mix') return m.mix.components.map(c => ({ paintId: c.paint.id, parts: c.parts }));
-  if (m.use) return [{ paintId: m.use.id, parts: 1 }];
-  if (m.buy) return [{ brand: m.buy.paint.brand, name: m.buy.paint.name, hex: m.buy.paint.hex, paintType: m.buy.paint.paintType, parts: 1 }];
-  return [];
-}
-
-function stepsForRole(roleId, midHex, mid, prefs) {
-  const opts = { brand: prefs.brand, threshold: prefs.threshold, includeLow: prefs.includeLow };
-  const midIds = mid.use ? [mid.use.id] : mid.mix ? mid.mix.components.map(c => c.paint.id) : [];
-  const steps = [];
-  const midPaints = matchedPaintsFor(mid);
-  if (roleId === 'metal') {
-    steps.push({ technique: 'Basecoat', medium: 'Water 1:1', note: 'Smooth metallic basecoat', paints: midPaints });
-    const sh = RT.matchTarget(shiftHex(midHex, -28, 0.7), { ...opts, family: 'shade' });
-    const shP = sh.status === 'none' ? matchedPaintsFor(RT.matchTarget(shiftHex(midHex, -28, 0.7), { ...opts, family: 'opaque' })) : matchedPaintsFor(sh);
-    steps.push({ technique: 'Recess Shade', medium: '', note: 'Wash into recesses to deepen the metal', paints: shP });
-    steps.push({ technique: 'Edge Highlight', medium: '', note: 'Bright metal on sharp edges', paints: matchedPaintsFor(RT.matchTarget(shiftHex(midHex, 16, 0.6), { ...opts, family: 'metallic', excludeIds: midIds })) });
-    return steps;
-  }
-  if (roleId === 'base') {
-    steps.push({ technique: 'Basecoat', medium: 'Water 1:1', note: 'Ground texture basecoat', paints: midPaints });
-    const sh = RT.matchTarget(shiftHex(midHex, -22, 0.8), { ...opts, family: 'shade' });
-    if (sh.status === 'match') steps.push({ technique: 'All-Over Wash', medium: '', note: 'Wash the whole base', paints: matchedPaintsFor(sh) });
-    steps.push({ technique: 'Drybrush', medium: '', note: 'Light drybrush over the texture', paints: matchedPaintsFor(RT.matchTarget(shiftHex(midHex, 18, 0.7), { ...opts, family: 'opaque', excludeIds: midIds })) });
-    return steps;
-  }
-  steps.push({ technique: 'Basecoat', medium: 'Water 1:1', note: '2 thin coats', paints: midPaints });
-  const shTarget = shiftHex(midHex, -20, 0.9);
-  const sh = RT.matchTarget(shTarget, { ...opts, family: 'shade' });
-  if (sh.status === 'match') steps.push({ technique: 'Recess Shade', medium: '', note: 'Shade into recesses', paints: matchedPaintsFor(sh) });
-  else steps.push({ technique: 'Glaze', medium: 'Glaze 1:3', note: 'Shadow tone in recesses and undersides', paints: matchedPaintsFor(RT.matchTarget(shTarget, { ...opts, family: 'opaque', excludeIds: midIds })) });
-  steps.push({ technique: 'Edge Highlight', medium: 'Water 1:1', note: 'Edges and top surfaces', paints: matchedPaintsFor(RT.matchTarget(shiftHex(midHex, 18, 0.85), { ...opts, family: 'opaque', excludeIds: midIds })) });
-  return steps;
-}
-
-function openSchemePlanner(opts = {}) {
-  const prefs = RT.loadMatchPrefs();
-  const startPaint = paintById(opts.paintId);
-  const s = {
-    mainHex: normalizeHex(opts.hex || startPaint?.hex || '#1E4FA0'),
-    mainPaintId: startPaint ? startPaint.id : '',
-    harmony: 'complementary',
-    mood: 'classic',
-    metal: 'auto',
-    base: 'earth',
-    jitter: Object.fromEntries(HARMONIES.map(h => [h.id, { sec: 0, acc: 0 }])),
-    regionRoles: {},
-    overrides: {},
-    brush: 'main',
-    showIdeal: false,
-    name: '',
-    nameTouched: false,
-    folderId: store.state.folders[0]?.id || ''
-  };
-
-  function schemeFor(harmonyId) {
-    const targets = computeSchemeTargets(s.mainHex, { harmony: harmonyId, mood: s.mood, metal: s.metal, base: s.base, jitter: s.jitter[harmonyId] });
-    const matches = {};
-    for (const r of ROLES) {
-      const override = r.id === 'main' && s.mainPaintId && !s.overrides.main ? s.mainPaintId : s.overrides[r.id];
-      matches[r.id] = matchRole(r.id, targets[r.id], prefs, override);
-    }
-    const colors = {};
-    for (const r of ROLES) colors[r.id] = s.showIdeal ? targets[r.id] : matches[r.id].hex;
-    return { targets, matches, colors };
-  }
-
-  function usedRoles() {
-    const set = new Set();
-    FIGURE.forEach(r => { if (!r.fixed) set.add(s.regionRoles[r.id] || r.role); });
-    return ROLES.filter(r => set.has(r.id));
-  }
-
-  function defaultName() {
-    const H = HARMONIES.find(h => h.id === s.harmony);
-    const main = paintById(s.mainPaintId);
-    return `${main ? main.name : 'Custom'} · ${H.name} scheme`;
-  }
-
-  function matchLine(m) {
-    if (m.status === 'chosen') return `${RT.paintChipHtml(m.use)}`;
-    if (m.status === 'mix') return `${m.mix.components.map(c => `${RT.paintChipHtml(c.paint, ` <span class="pill-meta">${c.parts}</span>`)}`).join('')}`;
-    if (m.use) return RT.paintChipHtml(m.use, m.useMatch ? ` <span class="pill-meta">${m.useMatch.similarity}%</span>` : '');
-    if (m.buy) return RT.paintChipHtml(m.buy.paint, ' <span class="pill-meta">to buy</span>');
-    return '<span style="color:var(--text-muted); font-size:12px;">No paint of this type yet</span>';
-  }
-
-  function badgeFor(m) {
-    if (m.status === 'chosen') return '<span class="badge stock-in_stock" style="flex-shrink:0;">Chosen</span>';
-    return RT.statusBadgeHtml(m.status === 'match' ? 'owned' : m.status === 'mix' ? 'mix' : m.buy && !m.use ? 'buy' : m.status === 'far' ? 'swapped-other' : 'none')
-      .replace('Other brand', 'Closest');
-  }
-
-  function render() {
-    const body = document.getElementById('modal-body');
-    if (!body) return;
-    const scrollEl = body;
-    const keepScroll = scrollEl.scrollTop;
-    const all = Object.fromEntries(HARMONIES.map(h => [h.id, schemeFor(h.id)]));
-    const cur = all[s.harmony];
-    const H = HARMONIES.find(h => h.id === s.harmony);
-    if (!s.nameTouched) s.name = defaultName();
-    const roles = usedRoles();
-    const mainPaint = paintById(s.mainPaintId);
-
-    body.innerHTML = `
-      <div id="sp-root" class="stack-md">
-        <div class="sp-maincolor">
-          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-            <label class="sp-colorwell" title="Choose any color" style="background:${esc(s.mainHex)};">
-              <input id="sp-color" type="color" value="${esc(s.mainHex)}" aria-label="Main color" />
-            </label>
-            <div style="min-width:0; flex:1;">
-              <div class="field-label" style="margin:0;">Main color</div>
-              <div style="font-size:13px; font-weight:700;" class="truncate">${mainPaint ? `${esc(mainPaint.name)} <span style="color:var(--text-muted); font-weight:500;">(${esc(mainPaint.brand)})</span>` : `<span class="mono">${esc(s.mainHex)}</span>`}</div>
-            </div>
-            <button type="button" id="sp-from-rack" class="btn btn-sm btn-secondary">From my rack</button>
-            <button type="button" id="sp-random" class="btn btn-sm btn-ghost" title="Surprise me">🎲</button>
-          </div>
-          <div class="sp-quick">
-            ${QUICK_COLORS.map(q => `<button type="button" class="sp-quick-dot" data-sp-quick="${esc(q.hex)}" title="${esc(q.name)}" aria-label="${esc(q.name)}" style="background:${esc(q.hex)};"></button>`).join('')}
-          </div>
-        </div>
-
-        <div class="sp-harmonies" role="listbox" aria-label="Color schemes">
-          ${HARMONIES.map(h => `
-            <button type="button" class="sp-harm ${h.id === s.harmony ? 'active' : ''}" data-sp-harm="${h.id}" role="option" aria-selected="${h.id === s.harmony}">
-              ${figureSvg(all[h.id].colors, s.regionRoles, { size: 'thumb' })}
-              <span class="sp-harm-name">${esc(h.name)}</span>
-              <span class="sp-harm-dots">${['main', 'secondary', 'accent'].map(r => `<i style="background:${esc(all[h.id].colors[r])};"></i>`).join('')}</span>
-            </button>`).join('')}
-        </div>
-
-        <div class="sp-main">
-          <div class="sp-preview card">
-            <div class="sp-preview-fig">${figureSvg(cur.colors, s.regionRoles, { interactive: true })}</div>
-            <p class="sp-hint">${esc(H.blurb)}. Tap a color on the right, then tap parts of the mini to repaint them.</p>
-            <div class="sp-toggles">
-              <div class="sp-chiprow"><span>Mood</span>${MOODS.map(m => `<button type="button" class="chip ${s.mood === m.id ? 'active' : ''}" data-sp-mood="${m.id}">${m.label}</button>`).join('')}</div>
-              <div class="sp-chiprow"><span>Metal</span><button type="button" class="chip ${s.metal === 'auto' ? 'active' : ''}" data-sp-metal="auto">Auto</button>${Object.entries(METALS).map(([k, v]) => `<button type="button" class="chip ${s.metal === k ? 'active' : ''}" data-sp-metal="${k}">${v.label}</button>`).join('')}</div>
-              <div class="sp-chiprow"><span>Base</span>${Object.entries(BASES).map(([k, v]) => `<button type="button" class="chip ${s.base === k ? 'active' : ''}" data-sp-base="${k}"><i class="sp-dot" style="background:${v.hex};"></i>${v.label}</button>`).join('')}</div>
-              <div class="sp-chiprow">
-                <button type="button" id="sp-variation" class="btn btn-sm btn-secondary">🔀 Variation</button>
-                <button type="button" id="sp-ideal" class="btn btn-sm ${s.showIdeal ? 'btn-soft' : 'btn-ghost'}">${s.showIdeal ? 'Showing ideal colors' : 'Showing my paints'}</button>
-                ${Object.keys(s.regionRoles).length ? '<button type="button" id="sp-reset-regions" class="btn btn-sm btn-ghost">Reset parts</button>' : ''}
-              </div>
-            </div>
-          </div>
-
-          <div class="sp-roles">
-            ${ROLES.map(r => {
-              const m = cur.matches[r.id];
-              const used = roles.some(u => u.id === r.id);
-              return `
-                <div class="sp-role ${s.brush === r.id ? 'active' : ''} ${used ? '' : 'unused'}" data-sp-brush="${r.id}">
-                  <span class="sp-role-sw" style="background:${esc(cur.targets[r.id])};" title="Ideal color"></span>
-                  <span class="sp-role-arrow">→</span>
-                  <span class="sp-role-sw" style="background:${esc(m.hex)};" title="With your paints"></span>
-                  <div style="min-width:0; flex:1;">
-                    <div style="display:flex; align-items:center; gap:6px;"><strong style="font-size:13px;">${esc(r.label)}</strong><span style="font-size:11px; color:var(--text-muted);">${esc(r.part)}${used ? '' : ' · not on the mini'}</span></div>
-                    <div class="sp-role-paints">${matchLine(m)}</div>
-                    ${m.buy && m.status !== 'chosen' ? `<div class="sp-buy"><span>Closer to buy:</span> ${RT.paintChipHtml(m.buy.paint, ` <span class="pill-meta">${m.buy.similarity}%</span>`)} <button type="button" class="btn btn-sm ${RT.isOnShoppingList(m.buy.paint) ? 'btn-ghost' : 'btn-secondary'} sp-change" data-sp-buy="${r.id}" ${RT.isOnShoppingList(m.buy.paint) ? 'disabled' : ''}>${RT.isOnShoppingList(m.buy.paint) ? '✓ Listed' : '+ List'}</button></div>` : ''}
-                  </div>
-                  <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px; flex-shrink:0;">
-                    ${badgeFor(m)}
-                    <button type="button" class="btn btn-sm btn-ghost sp-change" data-sp-change="${r.id}">Change</button>
-                  </div>
-                </div>`;
-            }).join('')}
-            <details class="sp-match">
-              <summary>Matching: ${esc(prefs.brand === 'any' ? 'any brand' : prefs.brand)} · ΔE ≤ ${prefs.threshold}</summary>
-              <div style="padding-top:8px;">${RT.matchControlsHtml(prefs, 'sp')}</div>
-            </details>
-          </div>
-        </div>
-
-        <div class="card card-pad stack-sm" style="background:var(--bg-inset);">
-          <div class="bl-form">
-            <div><label class="field-label" for="sp-name">Recipe name</label><input id="sp-name" class="input" value="${esc(s.name)}" /></div>
-            <div><label class="field-label" for="sp-folder">Folder</label><select id="sp-folder" class="select">${store.state.folders.map(f => `<option value="${esc(f.id)}" ${f.id === s.folderId ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}</select></div>
-          </div>
-          <p style="font-size:11.5px; color:var(--text-muted);">Saves ${roles.length} part${roles.length === 1 ? '' : 's'} (${roles.map(r => esc(r.part)).join(', ')}), each with basecoat, shade and highlight steps from your paints. Paints you don't own are added to your rack as Out / Need.</p>
-        </div>
-        <div style="display:flex; justify-content:flex-end; gap:8px;">
-          <button type="button" class="btn btn-secondary" id="sp-cancel">Close</button>
-          <button type="button" class="btn btn-primary" id="sp-save">Save as recipe</button>
-        </div>
-      </div>`;
-    scrollEl.scrollTop = keepScroll;
-
-    const setMain = (hex, paintId = '') => {
-      s.mainHex = normalizeHex(hex);
-      s.mainPaintId = paintId;
-      delete s.overrides.main;
-      render();
-    };
-    body.querySelector('#sp-color')?.addEventListener('change', e => setMain(e.target.value));
-    body.querySelector('#sp-from-rack')?.addEventListener('click', () => {
-      const open = picker();
-      if (open) open(s.mainPaintId, pid => { const p = paintById(pid); if (p) setMain(p.hex, p.id); });
-    });
-    body.querySelector('#sp-random')?.addEventListener('click', () => {
-      const owned = RT.ownedPaints(true).filter(p => RT.typeFamily(p.paintType) === 'opaque' && hexToLch(p.hex).C > 20);
-      if (owned.length && Math.random() < 0.7) {
-        const p = owned[Math.floor(Math.random() * owned.length)];
-        setMain(p.hex, p.id);
-      } else {
-        setMain(lchToHex(30 + Math.random() * 40, 35 + Math.random() * 30, Math.random() * 360));
-      }
-      s.harmony = HARMONIES[Math.floor(Math.random() * HARMONIES.length)].id;
-      render();
-    });
-    body.querySelectorAll('[data-sp-quick]').forEach(b => b.addEventListener('click', () => setMain(b.dataset.spQuick)));
-    body.querySelectorAll('[data-sp-harm]').forEach(b => b.addEventListener('click', () => { s.harmony = b.dataset.spHarm; render(); }));
-    body.querySelectorAll('[data-sp-mood]').forEach(b => b.addEventListener('click', () => { s.mood = b.dataset.spMood; render(); }));
-    body.querySelectorAll('[data-sp-metal]').forEach(b => b.addEventListener('click', () => { s.metal = b.dataset.spMetal; delete s.overrides.metal; render(); }));
-    body.querySelectorAll('[data-sp-base]').forEach(b => b.addEventListener('click', () => { s.base = b.dataset.spBase; delete s.overrides.base; render(); }));
-    body.querySelector('#sp-variation')?.addEventListener('click', () => {
-      const rnd = () => Math.round((Math.random() * 2 - 1) * 24);
-      s.jitter[s.harmony] = { sec: rnd(), acc: rnd() };
-      delete s.overrides.secondary;
-      delete s.overrides.accent;
-      render();
-    });
-    body.querySelector('#sp-ideal')?.addEventListener('click', () => { s.showIdeal = !s.showIdeal; render(); });
-    body.querySelector('#sp-reset-regions')?.addEventListener('click', () => { s.regionRoles = {}; render(); });
-    body.querySelectorAll('[data-sp-brush]').forEach(el => el.addEventListener('click', e => {
-      if (e.target.closest('[data-sp-change], [data-sp-buy]')) return;
-      s.brush = el.dataset.spBrush;
-      render();
-    }));
-    body.querySelectorAll('[data-sp-change]').forEach(b => b.addEventListener('click', () => {
-      const roleId = b.dataset.spChange;
-      const open = picker();
-      if (!open) return;
-      const m = cur.matches[roleId];
-      open(m.use?.id || '', pid => {
-        if (roleId === 'main') {
-          const p = paintById(pid);
-          if (p) setMain(p.hex, p.id); else { s.mainPaintId = ''; render(); }
-          return;
-        }
-        if (pid) s.overrides[roleId] = pid; else delete s.overrides[roleId];
-        render();
-      });
-    }));
-    body.querySelectorAll('[data-sp-buy]').forEach(b => b.addEventListener('click', async () => {
-      const m = cur.matches[b.dataset.spBuy];
-      if (m?.buy && await RT.addToShoppingList(m.buy.paint)) render();
-    }));
-    body.querySelectorAll('[data-sp-region]').forEach(el => el.addEventListener('click', () => {
-      const id = el.dataset.spRegion;
-      const def = FIGURE.find(f => f.id === id)?.role;
-      if (s.brush === def) delete s.regionRoles[id]; else s.regionRoles[id] = s.brush;
-      render();
-    }));
-    RT.bindMatchControls(prefs, 'sp', render);
-    body.querySelector('#sp-name')?.addEventListener('input', e => { s.name = e.target.value; s.nameTouched = true; });
-    body.querySelector('#sp-folder')?.addEventListener('change', e => { s.folderId = e.target.value; });
-    body.querySelector('#sp-cancel')?.addEventListener('click', closeModal);
-    body.querySelector('#sp-save')?.addEventListener('click', () => save(cur));
-  }
-
-  async function save(cur) {
-    const roles = usedRoles();
-    const H = HARMONIES.find(h => h.id === s.harmony);
-    const spec = {
-      name: s.name.trim() || defaultName(),
-      notes: `${H.name} scheme from the Scheme Planner (${MOODS.find(m => m.id === s.mood).label.toLowerCase()} mood). Main color ${s.mainHex}.`,
-      tags: ['scheme-planner', H.id],
-      source: {
-        type: 'scheme',
-        harmony: H.id,
-        mood: s.mood,
-        palette: roles.map(r => ({ role: r.id, name: r.part, target: cur.targets[r.id], hex: cur.matches[r.id].hex })),
-        regions: { ...s.regionRoles },
-        at: new Date().toISOString()
-      },
-      sections: roles.map(r => {
-        const m = cur.matches[r.id];
-        const midHex = m.status === 'chosen' ? m.hex : cur.targets[r.id];
-        return {
-          partName: r.part,
-          steps: stepsForRole(r.id, midHex, m, prefs).filter(st => st.paints.length)
-        };
-      }).filter(sec => sec.steps.length)
-    };
-    if (!spec.sections.length) return toast('Add some paints to your rack first', 'error');
-    const { recipe, addedPaintsCount } = RT.buildRecipeFromSpec(spec, { folderId: s.folderId, missingStock: 'out' });
-    store.state.recipes.push(recipe);
-    await store.persist();
-    if (opts.onSaved) opts.onSaved(recipe.id);
-    closeModal();
-    store.notify();
-    toast(`Saved "${recipe.name}"${addedPaintsCount ? ` (${addedPaintsCount} paint(s) marked Out / Need)` : ''}`, 'success');
-  }
-
-  showModal('🎨 Scheme Planner', '<div></div>', { xl: true });
-  render();
-}
-
-  return { openSchemePlanner, openBlendLadder, buildBlendLadder, computeSchemeTargets, HARMONIES, FIGURE };
+  return { openBlendLadder, buildBlendLadder };
 })();
 
 // --- Module: src/views/sessionPrep.js ---
@@ -14086,7 +13548,6 @@ function renderRecipesView() {
         </div>
         <div class="toolbar">
           <button id="btn-photo-recipe" type="button" class="btn btn-sm btn-soft" title="Build a recipe from a photo of a painted miniature">📷 From Photo</button>
-          <button id="btn-scheme-planner" type="button" class="btn btn-sm btn-soft" title="Plan a color scheme from one main color">🎨 Scheme Planner</button>
           <button id="btn-blend-ladder" type="button" class="btn btn-sm btn-soft" title="Mix two paints into an even shadow-to-highlight ladder">🎚 Blend Ladder</button>
           <button id="btn-preset-recipes" type="button" class="btn btn-sm btn-soft">📚 Preset Schemes (${PRESET_RECIPES.length})</button>
           <label class="btn btn-sm btn-secondary" style="cursor:pointer;" title="Import portable single-recipe JSON">
@@ -14159,9 +13620,6 @@ function renderRecipesView() {
 
   document.getElementById('btn-new-recipe').addEventListener('click', () => openRecipeModal());
   document.getElementById('btn-preset-recipes').addEventListener('click', openPresetRecipesModal);
-  document.getElementById('btn-scheme-planner').addEventListener('click', () => __modules['src/views/schemeTools.js'].openSchemePlanner({
-    onSaved: id => { studioSelectedId = id; }
-  }));
   document.getElementById('btn-blend-ladder').addEventListener('click', () => __modules['src/views/schemeTools.js'].openBlendLadder({
     onSaved: id => { studioSelectedId = id; }
   }));
@@ -16871,80 +16329,122 @@ const CATEGORIES = [
 // unit formats progress text (default: plain count).
 const ACHIEVEMENTS = [
   // Minis painted (models in Done jobs)
-  { id: 'paint_1',   cat: 'painting', tier: 'bronze',   icon: '🖌️', name: 'Fresh Paint',        desc: 'Finish your first mini.',                     target: 1,   value: c => c.modelsDone },
-  { id: 'paint_10',  cat: 'painting', tier: 'bronze',   icon: '🛡️', name: 'Squad Goals',        desc: 'Finish 10 minis.',                           target: 10,  value: c => c.modelsDone },
-  { id: 'paint_25',  cat: 'painting', tier: 'silver',   icon: '🎖️', name: 'Company Commander',  desc: 'Finish 25 minis.',                           target: 25,  value: c => c.modelsDone },
-  { id: 'paint_50',  cat: 'painting', tier: 'silver',   icon: '⚔️', name: 'Warband',            desc: 'Finish 50 minis.',                           target: 50,  value: c => c.modelsDone },
-  { id: 'paint_100', cat: 'painting', tier: 'gold',     icon: '💯', name: 'Centurion',          desc: 'Finish 100 minis.',                          target: 100, value: c => c.modelsDone },
-  { id: 'paint_250', cat: 'painting', tier: 'gold',     icon: '🏛️', name: 'Legion',             desc: 'Finish 250 minis.',                          target: 250, value: c => c.modelsDone },
-  { id: 'paint_500', cat: 'painting', tier: 'platinum', icon: '👑', name: 'Grand Army',         desc: 'Finish 500 minis.',                          target: 500, value: c => c.modelsDone },
+  { id: 'paint_1',   cat: 'painting', tier: 'bronze',   icon: '🖌️', name: 'Fresh Paint',        desc: 'Finish your first mini.',                     target: 1,    value: c => c.modelsDone },
+  { id: 'paint_5',   cat: 'painting', tier: 'bronze',   icon: '🧱', name: 'Fireteam',           desc: 'Finish 5 minis.',                             target: 5,    value: c => c.modelsDone },
+  { id: 'paint_10',  cat: 'painting', tier: 'bronze',   icon: '🛡️', name: 'Squad Goals',        desc: 'Finish 10 minis.',                            target: 10,   value: c => c.modelsDone },
+  { id: 'paint_25',  cat: 'painting', tier: 'silver',   icon: '🎖️', name: 'Company Commander',  desc: 'Finish 25 minis.',                            target: 25,   value: c => c.modelsDone },
+  { id: 'paint_50',  cat: 'painting', tier: 'silver',   icon: '⚔️', name: 'Warband',            desc: 'Finish 50 minis.',                            target: 50,   value: c => c.modelsDone },
+  { id: 'paint_100', cat: 'painting', tier: 'gold',     icon: '💯', name: 'Centurion',          desc: 'Finish 100 minis.',                           target: 100,  value: c => c.modelsDone },
+  { id: 'paint_250', cat: 'painting', tier: 'gold',     icon: '🏛️', name: 'Legion',             desc: 'Finish 250 minis.',                           target: 250,  value: c => c.modelsDone },
+  { id: 'paint_500', cat: 'painting', tier: 'platinum', icon: '👑', name: 'Grand Army',         desc: 'Finish 500 minis.',                           target: 500,  value: c => c.modelsDone },
+  { id: 'paint_1000', cat: 'painting', tier: 'platinum', icon: '🌌', name: 'Apocalypse',        desc: 'Finish 1,000 minis.',                         target: 1000, value: c => c.modelsDone },
+  { id: 'paint_horde', cat: 'painting', tier: 'gold',   icon: '🐝', name: 'Horde Mode',         desc: 'Finish a single job of 20 or more models.',   target: 20,   value: c => c.maxDoneJobModels },
 
   // Paint jobs
-  { id: 'job_single', cat: 'jobs', tier: 'bronze', icon: '🦸', name: 'Hero of the Hour',   desc: 'Finish a single-model job.',                          target: 1, value: c => c.doneSingle },
-  { id: 'job_unit',   cat: 'jobs', tier: 'bronze', icon: '👥', name: 'Full Squad',         desc: 'Finish a squad job.',                                 target: 1, value: c => c.doneUnit },
-  { id: 'job_batch',  cat: 'jobs', tier: 'silver', icon: '🏭', name: 'Assembly Line',      desc: 'Finish a batch job of 10 or more models.',            target: 1, value: c => c.doneBigBatch },
-  { id: 'job_book',   cat: 'jobs', tier: 'silver', icon: '📖', name: 'By the Book',        desc: 'Finish a job with every step of its recipe checked off.', target: 1, value: c => c.doneByTheBook },
-  { id: 'job_subs',   cat: 'jobs', tier: 'bronze', icon: '🧩', name: 'Sub-Assembly Specialist', desc: 'Check off 10 sub-assemblies.',                 target: 10, value: c => c.subsDone },
-  { id: 'job_speed',  cat: 'jobs', tier: 'silver', icon: '⚡', name: 'Speed Demon',        desc: 'Finish a job with an hour or less of logged time.',  target: 1, value: c => c.doneSpeedy, secret: true },
-  { id: 'job_love',   cat: 'jobs', tier: 'gold',   icon: '❤️', name: 'Labor of Love',      desc: 'Log 10 hours on a single job.',                       target: 600, value: c => c.maxJobMinutes, unit: 'time' },
+  { id: 'job_single',    cat: 'jobs', tier: 'bronze',   icon: '🦸', name: 'Hero of the Hour',        desc: 'Finish a single-model job.',                             target: 1,    value: c => c.doneSingle },
+  { id: 'job_single_10', cat: 'jobs', tier: 'silver',   icon: '🗡️', name: 'Hall of Heroes',          desc: 'Finish 10 single-model character jobs.',                 target: 10,   value: c => c.doneSingle },
+  { id: 'job_unit',      cat: 'jobs', tier: 'bronze',   icon: '👥', name: 'Full Squad',              desc: 'Finish a squad job.',                                    target: 1,    value: c => c.doneUnit },
+  { id: 'job_batch',     cat: 'jobs', tier: 'silver',   icon: '🏭', name: 'Assembly Line',           desc: 'Finish a batch job of 10 or more models.',               target: 1,    value: c => c.doneBigBatch },
+  { id: 'job_done_5',    cat: 'jobs', tier: 'bronze',   icon: '📋', name: 'Getting Things Done',     desc: 'Complete 5 paint jobs.',                                 target: 5,    value: c => c.doneJobs },
+  { id: 'job_done_15',   cat: 'jobs', tier: 'silver',   icon: '🗂️', name: 'Steady Output',           desc: 'Complete 15 paint jobs.',                                target: 15,   value: c => c.doneJobs },
+  { id: 'job_done_30',   cat: 'jobs', tier: 'gold',     icon: '🏛️', name: 'Master Artisan',          desc: 'Complete 30 paint jobs.',                                target: 30,   value: c => c.doneJobs },
+  { id: 'job_done_50',   cat: 'jobs', tier: 'platinum', icon: '🌠', name: 'Studio Pro',              desc: 'Complete 50 paint jobs.',                                target: 50,   value: c => c.doneJobs },
+  { id: 'job_book',      cat: 'jobs', tier: 'silver',   icon: '📖', name: 'By the Book',             desc: 'Finish a job with every step of its recipe checked off.', target: 1,   value: c => c.doneByTheBook },
+  { id: 'job_subs',      cat: 'jobs', tier: 'bronze',   icon: '🧩', name: 'Sub-Assembly Specialist', desc: 'Check off 10 sub-assemblies.',                           target: 10,   value: c => c.subsDone },
+  { id: 'job_subs_50',   cat: 'jobs', tier: 'gold',     icon: '🔧', name: 'Precision Engineer',      desc: 'Check off 50 sub-assemblies.',                           target: 50,   value: c => c.subsDone },
+  { id: 'job_speed',     cat: 'jobs', tier: 'silver',   icon: '⚡', name: 'Speed Demon',             desc: 'Finish a job with an hour or less of logged time.',      target: 1,    value: c => c.doneSpeedy, secret: true },
+  { id: 'job_love',      cat: 'jobs', tier: 'gold',     icon: '❤️', name: 'Labor of Love',           desc: 'Log 10 hours on a single job.',                          target: 600,  value: c => c.maxJobMinutes, unit: 'time' },
+  { id: 'job_epic',      cat: 'jobs', tier: 'platinum', icon: '💎', name: 'Display Piece',           desc: 'Log 25 hours on a single job.',                          target: 1500, value: c => c.maxJobMinutes, unit: 'time', secret: true },
 
   // Color & paints on finished jobs
-  { id: 'color_6',        cat: 'color', tier: 'silver', icon: '🌈', name: 'Rainbow Warrior', desc: 'Finish a mini painted with more than 5 colors.',  target: 6,  value: c => c.maxDoneColors },
-  { id: 'color_10',       cat: 'color', tier: 'gold',   icon: '🎨', name: 'Kaleidoscope',    desc: 'Finish a mini painted with 10 or more colors.',   target: 10, value: c => c.maxDoneColors },
-  { id: 'color_min',      cat: 'color', tier: 'bronze', icon: '◻️', name: 'Minimalist',      desc: 'Finish a job using 3 paints or fewer.',          target: 1,  value: c => c.doneMinimal },
-  { id: 'color_metal',    cat: 'color', tier: 'bronze', icon: '🔩', name: 'Heavy Metal',     desc: 'Finish a job that uses a metallic paint.',       target: 1,  value: c => c.doneWithType.Metallic },
-  { id: 'color_shade',    cat: 'color', tier: 'bronze', icon: '🌑', name: 'Shady Business',  desc: 'Finish a job that uses a shade or wash.',        target: 1,  value: c => c.doneWithType.Shade },
-  { id: 'color_contrast', cat: 'color', tier: 'bronze', icon: '💧', name: 'Contrast Convert', desc: 'Finish a job that uses a contrast or speedpaint.', target: 1, value: c => c.doneWithType.Contrast },
+  { id: 'color_6',        cat: 'color', tier: 'silver',   icon: '🌈', name: 'Rainbow Warrior',  desc: 'Finish a mini painted with more than 5 colors.',    target: 6,  value: c => c.maxDoneColors },
+  { id: 'color_10',       cat: 'color', tier: 'gold',     icon: '🎨', name: 'Kaleidoscope',     desc: 'Finish a mini painted with 10 or more colors.',     target: 10, value: c => c.maxDoneColors },
+  { id: 'color_15',       cat: 'color', tier: 'platinum', icon: '🦚', name: 'Prismatic Master', desc: 'Finish a mini painted with 15 or more colors.',     target: 15, value: c => c.maxDoneColors },
+  { id: 'color_min',      cat: 'color', tier: 'bronze',   icon: '◻️', name: 'Minimalist',       desc: 'Finish a job using 3 paints or fewer.',             target: 1,  value: c => c.doneMinimal },
+  { id: 'color_metal',    cat: 'color', tier: 'bronze',   icon: '🔩', name: 'Heavy Metal',      desc: 'Finish a job that uses a metallic paint.',          target: 1,  value: c => c.doneWithType.Metallic },
+  { id: 'color_metal_5',  cat: 'color', tier: 'silver',   icon: '⚒️', name: 'Forge Master',     desc: 'Finish 5 jobs using metallic paints.',              target: 5,  value: c => c.doneWithType.Metallic },
+  { id: 'color_shade',    cat: 'color', tier: 'bronze',   icon: '🌑', name: 'Shady Business',   desc: 'Finish a job that uses a shade or wash.',           target: 1,  value: c => c.doneWithType.Shade },
+  { id: 'color_contrast', cat: 'color', tier: 'bronze',   icon: '💧', name: 'Contrast Convert', desc: 'Finish a job that uses a contrast or speedpaint.',  target: 1,  value: c => c.doneWithType.Contrast },
+  { id: 'color_dry',      cat: 'color', tier: 'bronze',   icon: '🪶', name: 'Dust & Glory',     desc: 'Finish a job that uses a drybrush paint.',          target: 1,  value: c => c.doneWithType.Dry },
+  { id: 'color_tech',     cat: 'color', tier: 'bronze',   icon: '✨', name: 'Special Effects',  desc: 'Finish a job that uses a technical paint.',         target: 1,  value: c => c.doneWithType.Technical },
+  { id: 'color_air',      cat: 'color', tier: 'bronze',   icon: '💨', name: 'Airborne',         desc: 'Finish a job that uses an airbrush paint.',         target: 1,  value: c => c.doneWithType.Air },
+  { id: 'color_primer',   cat: 'color', tier: 'bronze',   icon: '🧱', name: 'Solid Foundation', desc: 'Finish a job that tracks a primer paint.',          target: 1,  value: c => c.doneWithType.Primer },
 
   // Recipes & mixes
-  { id: 'rec_1',       cat: 'recipes', tier: 'bronze', icon: '📝', name: 'Recipe Writer',      desc: 'Save your first recipe.',                          target: 1,  value: c => c.recipeCount },
-  { id: 'rec_10',      cat: 'recipes', tier: 'silver', icon: '📚', name: 'Cookbook',           desc: 'Save 10 recipes.',                                  target: 10, value: c => c.recipeCount },
-  { id: 'rec_25',      cat: 'recipes', tier: 'gold',   icon: '📜', name: 'Grimoire',           desc: 'Save 25 recipes.',                                  target: 25, value: c => c.recipeCount },
-  { id: 'rec_mix',     cat: 'recipes', tier: 'bronze', icon: '🧪', name: 'Mixologist',         desc: 'Add a recipe step that mixes 2 or more paints.',   target: 2,  value: c => c.maxMixSize },
-  { id: 'rec_alch',    cat: 'recipes', tier: 'silver', icon: '⚗️', name: 'Mad Alchemist',      desc: 'Add a recipe step that mixes 3 or more paints.',   target: 3,  value: c => c.maxMixSize },
-  { id: 'rec_deep',    cat: 'recipes', tier: 'silver', icon: '🎓', name: 'Masterclass',        desc: 'Write a recipe with 12 or more steps.',            target: 12, value: c => c.maxRecipeSteps },
-  { id: 'rec_tech6',   cat: 'recipes', tier: 'silver', icon: '🧰', name: 'Technique Collector', desc: 'Use 6 different techniques across your recipes.', target: 6,  value: c => c.techniqueCount },
-  { id: 'rec_tech_all', cat: 'recipes', tier: 'gold',  icon: '🛠️', name: 'Full Toolkit',       desc: 'Use every technique in your recipes.',             target: TECHNIQUES.length, value: c => c.techniqueCount },
-  { id: 'rec_photo',   cat: 'recipes', tier: 'bronze', icon: '📸', name: 'Snapshot Scheme',    desc: 'Build a recipe from a photo.',                     target: 1,  value: c => c.photoRecipes },
-  { id: 'rec_convert', cat: 'recipes', tier: 'bronze', icon: '🔄', name: 'Brand Switcher',     desc: 'Convert a recipe to your own paints.',             target: 1,  value: c => c.convertedRecipes },
-  { id: 'rec_reuse',   cat: 'recipes', tier: 'silver', icon: '🔁', name: 'Tried and True',     desc: 'Apply one recipe to 5 different jobs.',            target: 5,  value: c => c.maxRecipeUses },
+  { id: 'rec_1',        cat: 'recipes', tier: 'bronze',   icon: '📝', name: 'Recipe Writer',       desc: 'Save your first recipe.',                           target: 1,  value: c => c.recipeCount },
+  { id: 'rec_5',        cat: 'recipes', tier: 'bronze',   icon: '📓', name: 'Field Manual',        desc: 'Save 5 recipes.',                                   target: 5,  value: c => c.recipeCount },
+  { id: 'rec_10',       cat: 'recipes', tier: 'silver',   icon: '📚', name: 'Cookbook',            desc: 'Save 10 recipes.',                                  target: 10, value: c => c.recipeCount },
+  { id: 'rec_25',       cat: 'recipes', tier: 'gold',     icon: '📜', name: 'Grimoire',            desc: 'Save 25 recipes.',                                  target: 25, value: c => c.recipeCount },
+  { id: 'rec_50',       cat: 'recipes', tier: 'platinum', icon: '📖', name: 'Grand Archive',       desc: 'Save 50 recipes.',                                  target: 50, value: c => c.recipeCount },
+  { id: 'rec_mix',      cat: 'recipes', tier: 'bronze',   icon: '🧪', name: 'Mixologist',          desc: 'Add a recipe step that mixes 2 or more paints.',    target: 2,  value: c => c.maxMixSize },
+  { id: 'rec_alch',     cat: 'recipes', tier: 'silver',   icon: '⚗️', name: 'Mad Alchemist',       desc: 'Add a recipe step that mixes 3 or more paints.',    target: 3,  value: c => c.maxMixSize },
+  { id: 'rec_mix_10',   cat: 'recipes', tier: 'silver',   icon: '🧫', name: 'Wet Palette Wizard',  desc: 'Create 10 multi-paint mix steps across recipes.',   target: 10, value: c => c.mixStepCount },
+  { id: 'rec_parts_5',  cat: 'recipes', tier: 'silver',   icon: '🗺️', name: 'Full Breakdown',      desc: 'Write a recipe with 5 or more parts/areas.',        target: 5,  value: c => c.maxRecipeSections },
+  { id: 'rec_deep',     cat: 'recipes', tier: 'silver',   icon: '🎓', name: 'Masterclass',         desc: 'Write a recipe with 12 or more steps.',             target: 12, value: c => c.maxRecipeSteps },
+  { id: 'rec_steps_20', cat: 'recipes', tier: 'gold',     icon: '🧬', name: 'Box Art Standard',    desc: 'Write a recipe with 20 or more steps.',             target: 20, value: c => c.maxRecipeSteps },
+  { id: 'rec_tech6',    cat: 'recipes', tier: 'silver',   icon: '🧰', name: 'Technique Collector', desc: 'Use 6 different techniques across your recipes.',   target: 6,  value: c => c.techniqueCount },
+  { id: 'rec_tech_all', cat: 'recipes', tier: 'gold',     icon: '🛠️', name: 'Full Toolkit',        desc: 'Use every technique in your recipes.',              target: TECHNIQUES.length, value: c => c.techniqueCount },
+  { id: 'rec_photo',    cat: 'recipes', tier: 'bronze',   icon: '📸', name: 'Snapshot Scheme',     desc: 'Build a recipe from a photo.',                      target: 1,  value: c => c.photoRecipes },
+  { id: 'rec_convert',  cat: 'recipes', tier: 'bronze',   icon: '🔄', name: 'Brand Switcher',      desc: 'Convert a recipe to your own paints.',              target: 1,  value: c => c.convertedRecipes },
+  { id: 'rec_ladder',   cat: 'recipes', tier: 'bronze',   icon: '🎚️', name: 'Smooth Operator',     desc: 'Build a recipe with Blend Ladder.',                 target: 1,  value: c => c.ladderRecipes },
+  { id: 'rec_reuse',    cat: 'recipes', tier: 'silver',   icon: '🔁', name: 'Tried and True',      desc: 'Apply one recipe to 5 different jobs.',             target: 5,  value: c => c.maxRecipeUses },
 
   // Paint rack
-  { id: 'rack_25',      cat: 'rack', tier: 'bronze', icon: '🧴', name: 'Starter Rack',   desc: 'Own 25 paints.',                                      target: 25,  value: c => c.paintCount },
-  { id: 'rack_100',     cat: 'rack', tier: 'silver', icon: '🗄️', name: 'Paint Hoarder',  desc: 'Own 100 paints.',                                     target: 100, value: c => c.paintCount },
-  { id: 'rack_250',     cat: 'rack', tier: 'gold',   icon: '🐉', name: "Dragon's Hoard", desc: 'Own 250 paints.',                                     target: 250, value: c => c.paintCount },
-  { id: 'rack_brands',  cat: 'rack', tier: 'silver', icon: '🧭', name: 'Brand Explorer', desc: 'Own paints from 5 different brands.',                 target: 5,   value: c => c.brandCount },
-  { id: 'rack_types',   cat: 'rack', tier: 'silver', icon: '🔬', name: 'Chemist',        desc: 'Own 6 different paint types.',                        target: 6,   value: c => c.paintTypeCount },
-  { id: 'rack_wheel',   cat: 'rack', tier: 'gold',   icon: '🎡', name: 'Full Spectrum',  desc: 'Own a paint in all 12 slices of the color wheel.',    target: 12,  value: c => c.hueSlices },
-  { id: 'rack_stocked', cat: 'rack', tier: 'bronze', icon: '✅', name: 'Well Stocked',   desc: 'Have 20 or more paints with none marked Out.',        target: 1,   value: c => c.wellStocked },
+  { id: 'rack_10',        cat: 'rack', tier: 'bronze',   icon: '🎨', name: 'First Haul',            desc: 'Own 10 paints.',                                    target: 10,  value: c => c.paintCount },
+  { id: 'rack_25',        cat: 'rack', tier: 'bronze',   icon: '🧴', name: 'Starter Rack',          desc: 'Own 25 paints.',                                    target: 25,  value: c => c.paintCount },
+  { id: 'rack_50',        cat: 'rack', tier: 'bronze',   icon: '🧺', name: 'Growing Collection',    desc: 'Own 50 paints.',                                    target: 50,  value: c => c.paintCount },
+  { id: 'rack_100',       cat: 'rack', tier: 'silver',   icon: '🗄️', name: 'Paint Hoarder',         desc: 'Own 100 paints.',                                   target: 100, value: c => c.paintCount },
+  { id: 'rack_250',       cat: 'rack', tier: 'gold',     icon: '🐉', name: "Dragon's Hoard",        desc: 'Own 250 paints.',                                   target: 250, value: c => c.paintCount },
+  { id: 'rack_500',       cat: 'rack', tier: 'platinum', icon: '🏰', name: 'Hobby Store in a Box',  desc: 'Own 500 paints.',                                   target: 500, value: c => c.paintCount },
+  { id: 'rack_brands',    cat: 'rack', tier: 'silver',   icon: '🧭', name: 'Brand Explorer',        desc: 'Own paints from 5 different brands.',               target: 5,   value: c => c.brandCount },
+  { id: 'rack_types',     cat: 'rack', tier: 'silver',   icon: '🔬', name: 'Chemist',               desc: 'Own 6 different paint types.',                      target: 6,   value: c => c.paintTypeCount },
+  { id: 'rack_all_types', cat: 'rack', tier: 'gold',     icon: '⚗️', name: 'Master Chemist',        desc: 'Own all 9 paint types.',                            target: 9,   value: c => c.paintTypeCount },
+  { id: 'rack_wheel',     cat: 'rack', tier: 'gold',     icon: '🎡', name: 'Full Spectrum',         desc: 'Own a paint in all 12 slices of the color wheel.',  target: 12,  value: c => c.hueSlices },
+  { id: 'rack_stocked',   cat: 'rack', tier: 'bronze',   icon: '✅', name: 'Well Stocked',          desc: 'Have 20 or more paints with none marked Out.',      target: 1,   value: c => c.wellStocked },
 
   // Time
-  { id: 'time_first',    cat: 'time', tier: 'bronze',   icon: '⏱️', name: 'First Session',   desc: 'Log your first painting session.',             target: 1,    value: c => c.sessionCount },
-  { id: 'time_10h',      cat: 'time', tier: 'silver',   icon: '⌛', name: 'Dedicated',       desc: 'Log 10 hours of painting.',                     target: 600,  value: c => c.totalMinutes, unit: 'time' },
-  { id: 'time_50h',      cat: 'time', tier: 'gold',     icon: '🕰️', name: 'Devoted',         desc: 'Log 50 hours of painting.',                     target: 3000, value: c => c.totalMinutes, unit: 'time' },
-  { id: 'time_100h',     cat: 'time', tier: 'platinum', icon: '🏅', name: 'Hobby Lifer',     desc: 'Log 100 hours of painting.',                    target: 6000, value: c => c.totalMinutes, unit: 'time' },
-  { id: 'time_marathon', cat: 'time', tier: 'silver',   icon: '🏃', name: 'Marathon',        desc: 'Log a single session of 3 hours or more.',      target: 180,  value: c => c.maxSession, unit: 'time', secret: true },
-  { id: 'time_weekend',  cat: 'time', tier: 'bronze',   icon: '📅', name: 'Weekend Warrior', desc: 'Paint on both Saturday and Sunday of one weekend.', target: 1, value: c => c.weekendWarrior, secret: true },
+  { id: 'time_first',         cat: 'time', tier: 'bronze',   icon: '⏱️', name: 'First Session',      desc: 'Log your first painting session.',                  target: 1,     value: c => c.sessionCount },
+  { id: 'time_sessions_10',   cat: 'time', tier: 'bronze',   icon: '⏰', name: 'Habit Former',       desc: 'Log 10 painting sessions.',                         target: 10,    value: c => c.sessionCount },
+  { id: 'time_sessions_50',   cat: 'time', tier: 'silver',   icon: '🧭', name: 'Desk Regular',       desc: 'Log 50 painting sessions.',                         target: 50,    value: c => c.sessionCount },
+  { id: 'time_sessions_100',  cat: 'time', tier: 'gold',     icon: '🎖️', name: 'Century of Sessions', desc: 'Log 100 painting sessions.',                       target: 100,   value: c => c.sessionCount },
+  { id: 'time_10h',           cat: 'time', tier: 'silver',   icon: '⌛', name: 'Dedicated',          desc: 'Log 10 hours of painting.',                         target: 600,   value: c => c.totalMinutes, unit: 'time' },
+  { id: 'time_25h',           cat: 'time', tier: 'silver',   icon: '⏳', name: 'Quarter Century',    desc: 'Log 25 hours of painting.',                         target: 1500,  value: c => c.totalMinutes, unit: 'time' },
+  { id: 'time_50h',           cat: 'time', tier: 'gold',     icon: '🕰️', name: 'Devoted',            desc: 'Log 50 hours of painting.',                         target: 3000,  value: c => c.totalMinutes, unit: 'time' },
+  { id: 'time_100h',          cat: 'time', tier: 'platinum', icon: '🏅', name: 'Hobby Lifer',        desc: 'Log 100 hours of painting.',                        target: 6000,  value: c => c.totalMinutes, unit: 'time' },
+  { id: 'time_250h',          cat: 'time', tier: 'platinum', icon: '🏛️', name: 'Master of the Brush', desc: 'Log 250 hours of painting.',                       target: 15000, value: c => c.totalMinutes, unit: 'time' },
+  { id: 'time_marathon',      cat: 'time', tier: 'silver',   icon: '🏃', name: 'Marathon',           desc: 'Log a single session of 3 hours or more.',          target: 180,   value: c => c.maxSession, unit: 'time', secret: true },
+  { id: 'time_ultramarathon', cat: 'time', tier: 'gold',     icon: '🦉', name: 'Night Owl Session',  desc: 'Log a single session of 5 hours or more.',          target: 300,   value: c => c.maxSession, unit: 'time', secret: true },
+  { id: 'time_weekend',       cat: 'time', tier: 'bronze',   icon: '📅', name: 'Weekend Warrior',    desc: 'Paint on both Saturday and Sunday of one weekend.', target: 1,     value: c => c.weekendWarrior, secret: true },
 
   // Streaks (all time, complements the 16-week heatmap)
-  { id: 'streak_3',  cat: 'streak', tier: 'bronze',   icon: '🔥', name: 'On a Roll',          desc: 'Paint 3 days in a row.',          target: 3,  value: c => c.longestStreak, unit: 'days' },
-  { id: 'streak_7',  cat: 'streak', tier: 'silver',   icon: '📆', name: 'Week Warrior',       desc: 'Paint 7 days in a row.',          target: 7,  value: c => c.longestStreak, unit: 'days' },
-  { id: 'streak_14', cat: 'streak', tier: 'gold',     icon: '🌟', name: 'Fortnight of Focus', desc: 'Paint 14 days in a row.',         target: 14, value: c => c.longestStreak, unit: 'days' },
-  { id: 'streak_30', cat: 'streak', tier: 'platinum', icon: '☄️', name: 'Unstoppable',        desc: 'Paint 30 days in a row.',         target: 30, value: c => c.longestStreak, unit: 'days' },
-  { id: 'days_50',   cat: 'streak', tier: 'silver',   icon: '🗓️', name: 'Regular',            desc: 'Paint on 50 different days.',     target: 50, value: c => c.activeDays, unit: 'days' },
+  { id: 'streak_3',  cat: 'streak', tier: 'bronze',   icon: '🔥', name: 'On a Roll',          desc: 'Paint 3 days in a row.',      target: 3,   value: c => c.longestStreak, unit: 'days' },
+  { id: 'streak_7',  cat: 'streak', tier: 'silver',   icon: '📆', name: 'Week Warrior',       desc: 'Paint 7 days in a row.',      target: 7,   value: c => c.longestStreak, unit: 'days' },
+  { id: 'streak_14', cat: 'streak', tier: 'gold',     icon: '🌟', name: 'Fortnight of Focus', desc: 'Paint 14 days in a row.',     target: 14,  value: c => c.longestStreak, unit: 'days' },
+  { id: 'streak_30', cat: 'streak', tier: 'platinum', icon: '☄️', name: 'Unstoppable',        desc: 'Paint 30 days in a row.',     target: 30,  value: c => c.longestStreak, unit: 'days' },
+  { id: 'days_10',   cat: 'streak', tier: 'bronze',   icon: '📆', name: 'Ten Days In',        desc: 'Paint on 10 different days.', target: 10,  value: c => c.activeDays, unit: 'days' },
+  { id: 'days_50',   cat: 'streak', tier: 'silver',   icon: '🗓️', name: 'Regular',            desc: 'Paint on 50 different days.', target: 50,  value: c => c.activeDays, unit: 'days' },
+  { id: 'days_100',  cat: 'streak', tier: 'gold',     icon: '🏅', name: 'Centurion of Days',  desc: 'Paint on 100 different days.', target: 100, value: c => c.activeDays, unit: 'days' },
+  { id: 'days_365',  cat: 'streak', tier: 'platinum', icon: '🌍', name: 'Year of Paint',      desc: 'Paint on 365 different days.', target: 365, value: c => c.activeDays, unit: 'days' },
 
   // Photos
-  { id: 'photo_1',    cat: 'photos', tier: 'bronze', icon: '📷', name: 'Say Cheese',     desc: 'Add a photo to a job.',                         target: 1,  value: c => c.photoCount },
-  { id: 'photo_ba',   cat: 'photos', tier: 'silver', icon: '🖼️', name: 'Before & After', desc: 'Have WIP and finished photos on the same job.', target: 1,  value: c => c.beforeAfter },
-  { id: 'photo_10',   cat: 'photos', tier: 'gold',   icon: '🏞️', name: 'Gallery Wall',   desc: 'Add 10 finished photos.',                       target: 10, value: c => c.finishedPhotos },
-  { id: 'photo_pins', cat: 'photos', tier: 'bronze', icon: '📍', name: 'Pin Pointer',    desc: 'Drop 3 or more pins on one photo.',             target: 3,  value: c => c.maxPins },
+  { id: 'photo_1',       cat: 'photos', tier: 'bronze', icon: '📷', name: 'Say Cheese',     desc: 'Add a photo to a job.',                           target: 1,  value: c => c.photoCount },
+  { id: 'photo_5',       cat: 'photos', tier: 'bronze', icon: '📸', name: 'Shutterbug',     desc: 'Add 5 photos across your jobs.',                  target: 5,  value: c => c.photoCount },
+  { id: 'photo_25',      cat: 'photos', tier: 'silver', icon: '🎞️', name: 'Photo Archivist', desc: 'Add 25 photos across your jobs.',                target: 25, value: c => c.photoCount },
+  { id: 'photo_ba',      cat: 'photos', tier: 'silver', icon: '🖼️', name: 'Before & After', desc: 'Have WIP and finished photos on the same job.',   target: 1,  value: c => c.beforeAfter },
+  { id: 'photo_10',      cat: 'photos', tier: 'gold',   icon: '🏞️', name: 'Gallery Wall',   desc: 'Add 10 finished photos.',                         target: 10, value: c => c.finishedPhotos },
+  { id: 'photo_pins',    cat: 'photos', tier: 'bronze', icon: '📍', name: 'Pin Pointer',    desc: 'Drop 3 or more pins on one photo.',               target: 3,  value: c => c.maxPins },
+  { id: 'photo_pins_10', cat: 'photos', tier: 'silver', icon: '📌', name: 'Cartographer',   desc: 'Drop 10 or more total pins across your photos.',  target: 10, value: c => c.totalPins },
 
   // Armies & points (complements the folder point milestones)
-  { id: 'army_3',    cat: 'army', tier: 'bronze', icon: '🌍', name: 'Multi-Front War', desc: 'Finish minis in 3 different collections.',          target: 3,    value: c => c.foldersWithDone },
-  { id: 'pts_500',   cat: 'army', tier: 'silver', icon: '🪖', name: 'Battle Ready',    desc: 'Paint 500 points.',                                 target: 500,  value: c => c.pointsDone, unit: 'pts' },
-  { id: 'pts_2000',  cat: 'army', tier: 'gold',   icon: '🚀', name: 'Strike Force',    desc: 'Paint 2,000 points.',                               target: 2000, value: c => c.pointsDone, unit: 'pts' },
-  { id: 'army_goal', cat: 'army', tier: 'gold',   icon: '🎯', name: 'Goal Crusher',    desc: "Reach a collection's points goal.",                 target: 1,    value: c => c.goalsReached },
-  { id: 'army_full', cat: 'army', tier: 'gold',   icon: '🏆', name: 'Fully Painted',   desc: 'Finish every model in a collection of 5 or more.',  target: 1,    value: c => c.fullyPainted }
+  { id: 'army_3',            cat: 'army', tier: 'bronze',   icon: '🌍', name: 'Multi-Front War', desc: 'Finish minis in 3 different collections.',                       target: 3,    value: c => c.foldersWithDone },
+  { id: 'pts_500',           cat: 'army', tier: 'silver',   icon: '🪖', name: 'Battle Ready',    desc: 'Paint 500 points.',                                              target: 500,  value: c => c.pointsDone, unit: 'pts' },
+  { id: 'pts_1000',          cat: 'army', tier: 'silver',   icon: '🛡️', name: 'Incursion Force', desc: 'Paint 1,000 points.',                                            target: 1000, value: c => c.pointsDone, unit: 'pts' },
+  { id: 'pts_2000',          cat: 'army', tier: 'gold',     icon: '🚀', name: 'Strike Force',    desc: 'Paint 2,000 points.',                                            target: 2000, value: c => c.pointsDone, unit: 'pts' },
+  { id: 'pts_5000',          cat: 'army', tier: 'platinum', icon: '🛸', name: 'Crusade Fleet',   desc: 'Paint 5,000 points.',                                            target: 5000, value: c => c.pointsDone, unit: 'pts' },
+  { id: 'army_goal',         cat: 'army', tier: 'gold',     icon: '🎯', name: 'Goal Crusher',    desc: "Reach a collection's points goal.",                              target: 1,    value: c => c.goalsReached },
+  { id: 'army_goals_3',      cat: 'army', tier: 'platinum', icon: '🏆', name: 'Campaign Victor', desc: 'Reach points goals in 3 different collections.',                 target: 3,    value: c => c.goalsReached },
+  { id: 'army_full',         cat: 'army', tier: 'gold',     icon: '🥇', name: 'Fully Painted',   desc: 'Finish every model in a collection of 5 or more.',               target: 1,    value: c => c.fullyPainted },
+  { id: 'army_backlog_zero', cat: 'army', tier: 'gold',     icon: '🧹', name: 'Grey No More',    desc: 'Have 10+ painted models with zero models left in your backlog.', target: 1,    value: c => c.backlogZero, secret: true }
 ];
 
 const DEF_BY_ID = new Map(ACHIEVEMENTS.map(a => [a.id, a]));
@@ -17006,7 +16506,9 @@ function buildContext(state) {
 
   const done = jobs.filter(j => j.status === 'done');
   const c = {
+    doneJobs: done.length,
     modelsDone: done.reduce((s, j) => s + models(j), 0),
+    maxDoneJobModels: done.reduce((m, j) => Math.max(m, models(j)), 0),
     doneSingle: done.filter(j => j.jobType === 'single').length,
     doneUnit: done.filter(j => j.jobType === 'unit').length,
     doneBigBatch: done.filter(j => j.jobType === 'batch' && models(j) >= 10).length,
@@ -17016,7 +16518,7 @@ function buildContext(state) {
     maxJobMinutes: jobs.reduce((m, j) => Math.max(m, jobMinutes(j)), 0),
     maxDoneColors: 0,
     doneMinimal: 0,
-    doneWithType: { Metallic: 0, Shade: 0, Contrast: 0 },
+    doneWithType: { Metallic: 0, Shade: 0, Contrast: 0, Dry: 0, Technical: 0, Air: 0, Primer: 0 },
     pointsDone: done.reduce((s, j) => s + (Number(j.points) || 0), 0)
   };
 
@@ -17041,18 +16543,25 @@ function buildContext(state) {
   const techniques = new Set();
   c.recipeCount = recipes.length;
   c.maxMixSize = 0;
+  c.mixStepCount = 0;
+  c.maxRecipeSections = 0;
   c.maxRecipeSteps = 0;
   c.photoRecipes = 0;
   c.convertedRecipes = 0;
+  c.ladderRecipes = 0;
   for (const r of recipes) {
     const steps = recipeSteps(r);
+    c.maxRecipeSections = Math.max(c.maxRecipeSections, (r.sections || []).length);
     c.maxRecipeSteps = Math.max(c.maxRecipeSteps, steps.length);
     for (const st of steps) {
-      c.maxMixSize = Math.max(c.maxMixSize, new Set(stepPaintIds(st)).size);
+      const uniq = new Set(stepPaintIds(st)).size;
+      c.maxMixSize = Math.max(c.maxMixSize, uniq);
+      if (uniq >= 2) c.mixStepCount++;
       if (st.technique) techniques.add(st.technique);
     }
     if (r.source?.type === 'photo') c.photoRecipes++;
     if (r.source?.type === 'converted') c.convertedRecipes++;
+    if (r.source?.type === 'blend' || (Array.isArray(r.tags) && r.tags.includes('blend-ladder'))) c.ladderRecipes++;
   }
   c.techniqueCount = [...techniques].filter(t => TECHNIQUES.includes(t)).length;
   const recipeUses = new Map();
@@ -17103,6 +16612,7 @@ function buildContext(state) {
   c.photoCount = photos.length;
   c.finishedPhotos = photos.filter(ph => ph.label === 'finished').length;
   c.maxPins = photos.reduce((m, ph) => Math.max(m, (ph.pins || []).length), 0);
+  c.totalPins = photos.reduce((s, ph) => s + (ph.pins || []).length, 0);
   c.beforeAfter = jobs.some(j => {
     const labels = new Set((j.photos || []).map(ph => ph.label));
     return labels.has('wip') && labels.has('finished');
@@ -17120,6 +16630,7 @@ function buildContext(state) {
     const total = fJobs.reduce((s, j) => s + models(j), 0);
     if (total >= 5 && fDone.length === fJobs.length) c.fullyPainted++;
   }
+  c.backlogZero = c.modelsDone >= 10 && jobs.length > 0 && jobs.every(j => j.status === 'done') ? 1 : 0;
   return c;
 }
 
@@ -17784,7 +17295,7 @@ function renderStatsView() {
 // --- Module: src/app.js ---
 __modules['src/app.js'] = (function () {
 // ==========================================================================
-// MiniPaint Studio v2 — Application Bootstrapper, Global Event Delegation,
+// MiniPaint Studio v3 — Application Bootstrapper, Global Event Delegation,
 // Enhanced Local Backup / Smart Merge / Linked File Sync & PWA Registration
 // ==========================================================================
 const { uid, migrateStateToV2, mergeStates, adoptSyncedState, saveSnapshot, listSnapshots, supportsFileSystemSync, getLinkedFileHandle, linkNewSyncFile, linkExistingSyncFile, unlinkSyncFile, writeStateToHandle, readStateFromHandle, readSyncStatus, markSynced, hasUnsyncedChanges } = __modules['src/db/storage.js'];
@@ -18192,7 +17703,7 @@ async function openBackupSyncModal() {
       <!-- Storage Status -->
       <div class="panel-inset stack-sm">
         <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
-          <p style="font-size:13px;"><strong>Active Storage:</strong> ${esc(store.storageMode)} <span class="v2-pill">Standalone v2</span></p>
+          <p style="font-size:13px;"><strong>Active Storage:</strong> ${esc(store.storageMode)} <span class="v2-pill">Standalone v3</span></p>
           <span class="pill-meta">${store.state.jobs.length} Jobs · ${store.state.paints.length} Paints · ${store.state.recipes.length} Recipes</span>
         </div>
         <p style="font-size:12px; color:var(--text-muted);">
@@ -18292,7 +17803,7 @@ async function openBackupSyncModal() {
 
       <!-- Reset -->
       <div style="display:flex; align-items:center; justify-content:space-between; padding-top:6px; border-top:1px solid var(--border-subtle);">
-        <span style="font-size:12px; color:var(--text-muted);">Want a fresh v2 demo workspace?</span>
+        <span style="font-size:12px; color:var(--text-muted);">Want a fresh v3 demo workspace?</span>
         <button id="bk-reset-seed" type="button" class="btn btn-sm btn-danger">Reset to Sample Data</button>
       </div>
     </div>
@@ -18396,7 +17907,7 @@ async function openBackupSyncModal() {
 
   document.getElementById('bk-reset-seed').addEventListener('click', () => {
     confirmDialog({
-      title: 'Reset to Sample v2 Data?',
+      title: 'Reset to Sample v3 Data?',
       message: 'We will automatically save a Restore Point of your current workspace before resetting so you can roll back anytime.',
       confirmLabel: 'Save Snapshot & Reset',
       onConfirm: async () => {
@@ -18405,7 +17916,7 @@ async function openBackupSyncModal() {
         await store.persist();
         syncTimerLoop();
         store.notify();
-        toast('Sample v2 workspace loaded!', 'success');
+        toast('Sample v3 workspace loaded!', 'success');
       }
     });
   });
