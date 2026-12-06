@@ -47,24 +47,43 @@ On **Recipes & Mixes**, tap **🎨 Scheme Planner**. Pick a main color (a paint 
 
 Tap **🎚 Blend Ladder**, pick a dark paint and a light one (or let it suggest one), and optionally a middle paint. It builds a 3 to 7 step ladder using simple wet-palette ratios like 2:1, spaced evenly in color, and tells you when a paint you already own matches a mixed step. Save it as a new recipe or add it to an existing one.
 
-## Rack Audit
+## Rack Audit & Rack Map
 
 On the **Paint Rack**, tap **✅ Rack Audit** to go through your paints one at a time and tap (or swipe) **In stock**, **Low** or **Out**. You can stop and resume, and the summary lets you undo everything. Paints marked Out go on your Hobby Store Run.
+
+Tap **🎨 Rack Map** to see your owned paints plotted on a **Hue × Lightness Coverage Map** (tap any empty gap cell for Master Catalog suggestions you can add straight to your shopping list) and a **Near-Duplicates** tab that flags perceptually close paints within the same finish family using CIEDE2000.
+
+## Session Prep ("Pull These Paints")
+
+Inside any paint job (or from **At the Desk** Focus Mode), tap **🧰 Pull Paints** to get a consolidated checklist of every bottle needed for the remaining steps, grouped by brand or finish. Check bottles off as you pull them onto your desk, and swap any **Low** or **Out** paint to your closest owned in-stock equivalent in one tap.
+
+## Photo Studio Contrast & Value Analyzer
+
+In a job's **Photo Studio Inspector**, switch between **Color**, **Luminance**, **3-Band Notan**, **5-Band Value**, **Saturation** heat map, **Squint** (tabletop distance blur), and **Contrast**. A live **Value & Contrast Check** strip below the photo breaks down shadow/midtone/highlight balance and dynamic range.
+
+## Printable Desk Cards & Zero-Backend Recipe QR Codes
+
+On any recipe in **Recipes & Mixes**:
+
+- Tap **🖨 Print Card** for a clean, ink-friendly desk reference sheet with color swatches, ratios, techniques, and notes.
+- Tap **📱 Share / QR** to generate a scannable QR code and compressed `#recipe=...` link (plus portable JSON download) that anyone can open to import the scheme directly — no server or account required.
+
 ## Achievements
 
 Tap the 🏆 in the header (or **View all** on Stats & Momentum) to see 58 video-game style achievements in nine categories: minis painted, paint jobs, colors, recipes, paint rack, time, streaks, photos and armies. Each is Bronze, Silver, Gold or Platinum and adds to your Hobby Score. They are worked out from the data the app already keeps, so past work counts: the first time the app opens with this feature, everything you have already earned unlocks at once. New unlocks pop up as you paint. Once earned, an achievement stays earned, and unlocks sync between devices with Smart Merge (the earliest unlock date wins). A few are secret until you find them.
 
 ## Tests
 
-The app stays a single self-contained `index.html`. Tests live in `tests/` and load the sync engine straight from it:
+The app stays a single self-contained `index.html`. Tests live in `tests/` and load modules straight from it:
 
 ```
 cd tests
-node --test sync-engine.test.mjs photo-palette.test.mjs   # unit tests, no install needed
+node --test sync-engine.test.mjs photo-palette.test.mjs feature-pack.test.mjs   # unit tests, no install needed
 npm install && npx playwright install chromium
 node --test sync-e2e.test.mjs                    # two simulated devices in a real browser
 node --test photo-recipe-e2e.test.mjs            # photo recipes and conversions in a real browser
 node --test paint-tools-e2e.test.mjs rack-audit-e2e.test.mjs   # Scheme Planner, Blend Ladder, Rack Audit
+node --test feature-pack-e2e.test.mjs            # Pull Paints, Rack Map, Photo Analyzer, Backlog, QR/Print
 ```
 
 Have fun.

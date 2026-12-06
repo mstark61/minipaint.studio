@@ -949,7 +949,7 @@ button:disabled {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  z-index: 65;
   background: rgba(2, 6, 14, 0.8);
   backdrop-filter: blur(5px);
   -webkit-backdrop-filter: blur(5px);
@@ -1731,6 +1731,96 @@ body.ra-open { overflow: hidden; }
 .ach-toast-body { font-size: 12px; color: var(--text-secondary); }
 @keyframes ach-pop { from { transform: translateY(-10px) scale(0.92); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .ach-toast { animation: none; } }
+
+/* Rack Coverage Map & Duplicate Detector */
+.rack-map-scroll { overflow-x: auto; padding-bottom: 4px; }
+.rack-map-grid {
+  display: grid;
+  grid-template-columns: 58px repeat(13, minmax(46px, 1fr));
+  gap: 4px;
+  min-width: 680px;
+}
+.rack-map-col-head {
+  font-size: 10px; font-weight: 700; text-align: center; color: var(--text-muted);
+  display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 2px 0;
+}
+.rack-map-hue-bar { width: 22px; height: 5px; border-radius: 999px; }
+.rack-map-row-head {
+  font-size: 10.5px; font-weight: 700; color: var(--text-secondary);
+  display: flex; align-items: center; justify-content: flex-end; padding-right: 6px;
+}
+.rack-map-cell {
+  min-height: 48px; border-radius: 8px; padding: 4px;
+  background: var(--bg-inset); border: 1px solid var(--border-subtle);
+  display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 3px;
+  cursor: pointer; transition: border-color 0.15s ease, transform 0.12s ease;
+}
+.rack-map-cell:hover { border-color: var(--accent); transform: translateY(-1px); }
+.rack-map-cell.selected { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
+.rack-map-cell.is-gap { border-style: dashed; opacity: 0.68; }
+.rack-map-cell.is-gap:hover { opacity: 1; }
+.rack-map-dot {
+  width: 12px; height: 12px; border-radius: 50%;
+  border: 1px solid rgba(255,255,255,0.28); flex-shrink: 0;
+}
+.rack-map-more { font-size: 9.5px; font-weight: 700; color: var(--text-muted); }
+
+/* Photo Studio Value & Contrast Readout */
+.value-readout-bar {
+  display: flex; height: 10px; border-radius: 999px; overflow: hidden;
+  background: var(--bg-inset); border: 1px solid var(--border-subtle);
+}
+
+/* Backlog Added vs. Painted Chart */
+.backlog-chart {
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; align-items: end;
+  height: 112px; padding: 8px 4px 0;
+}
+.backlog-col { display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+.backlog-bars { display: flex; align-items: flex-end; gap: 3px; height: 76px; width: 100%; justify-content: center; }
+.backlog-bar { width: 14px; border-radius: 4px 4px 0 0; min-height: 2px; transition: height 0.2s ease; }
+.backlog-bar-added { background: #f59e0b; }
+.backlog-bar-painted { background: #10b981; }
+.backlog-month-lbl { font-size: 10.5px; color: var(--text-muted); font-weight: 600; }
+
+/* QR Share Box */
+.qr-frame {
+  display: inline-flex; padding: 14px; background: #ffffff; border-radius: 14px;
+  border: 1px solid var(--border-subtle); box-shadow: 0 8px 24px rgba(0,0,0,0.28);
+}
+.qr-frame svg { display: block; width: 216px; height: 216px; }
+
+/* Printable Desk Reference Card */
+.print-recipe-sheet { display: none; }
+@media print {
+  body { background: #ffffff !important; color: #111827 !important; }
+  header, main, nav, #modal-root, #desk-overlay-root, #toast-root { display: none !important; }
+  #print-recipe-sheet {
+    display: block !important;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    color: #111827;
+    background: #ffffff;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 8px 4px;
+  }
+  .prs-header { border-bottom: 2px solid #111827; padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
+  .prs-title { font-size: 20px; font-weight: 800; margin: 0; }
+  .prs-meta { font-size: 11px; color: #4b5563; margin-top: 3px; }
+  .prs-notes { font-size: 12px; background: #f3f4f6; border: 1px solid #d1d5db; border-radius: 6px; padding: 8px 10px; margin-bottom: 12px; }
+  .prs-paints { margin-bottom: 14px; }
+  .prs-paints-title { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: #4b5563; margin-bottom: 5px; }
+  .prs-paint-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .prs-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; border: 1px solid #d1d5db; border-radius: 999px; padding: 2px 8px 2px 4px; }
+  .prs-swatch { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.35); display: inline-block; flex-shrink: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .prs-section { break-inside: avoid; margin-bottom: 12px; border: 1px solid #d1d5db; border-radius: 8px; padding: 8px 10px; }
+  .prs-sec-title { font-size: 13px; font-weight: 800; margin: 0 0 6px; border-bottom: 1px solid #e5e7eb; padding-bottom: 4px; }
+  .prs-step { display: flex; align-items: flex-start; gap: 8px; padding: 4px 0; font-size: 12px; border-bottom: 1px dotted #e5e7eb; }
+  .prs-step:last-child { border-bottom: none; }
+  .prs-step-num { font-weight: 700; color: #6b7280; min-width: 18px; }
+  .prs-step-tech { font-size: 10px; font-weight: 700; text-transform: uppercase; border: 1px solid #9ca3af; border-radius: 4px; padding: 1px 5px; margin-left: 6px; }
+  .prs-footer { margin-top: 12px; font-size: 10px; color: #6b7280; text-align: right; }
+}
   </style>
 </head>
 <body>
@@ -1849,6 +1939,9 @@ body.ra-open { overflow: hidden; }
 
   <!-- Toast Container -->
   <div id="toast-root" class="toast-container"></div>
+
+  <!-- Printable Desk Reference Sheet (visible only in @media print) -->
+  <div id="print-recipe-sheet" class="print-recipe-sheet" aria-hidden="true"></div>
 
   <script>
 (function () {
@@ -5172,6 +5265,20 @@ function renderFilteredPhotoToCanvas(canvas, img, mode = 'original') {
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+  if (mode === 'squint') {
+    const blurPx = Math.max(3, Math.round(Math.min(w, h) * 0.012));
+    ctx.save();
+    try {
+      ctx.filter = `blur(${blurPx}px)`;
+      ctx.drawImage(img, 0, 0, w, h);
+    } catch {
+      ctx.drawImage(img, 0, 0, w, h);
+    }
+    ctx.restore();
+    return;
+  }
+
   ctx.drawImage(img, 0, 0, w, h);
 
   if (mode === 'original') return;
@@ -5180,8 +5287,9 @@ function renderFilteredPhotoToCanvas(canvas, img, mode = 'original') {
   const d = imgData.data;
 
   for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], g = d[i + 1], b = d[i + 2];
     // Rec. 709 relative luminance
-    const lum = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+    const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
     if (mode === 'grayscale') {
       const v = Math.round(lum);
@@ -5196,6 +5304,37 @@ function renderFilteredPhotoToCanvas(canvas, img, mode = 'original') {
       d[i] = v;
       d[i + 1] = v;
       d[i + 2] = v;
+    } else if (mode === 'notan3') {
+      // 3-band Notan silhouette check: Shadow / Midtone / Highlight
+      const v = lum < 85 ? 20 : lum < 170 ? 132 : 244;
+      d[i] = v;
+      d[i + 1] = v;
+      d[i + 2] = v;
+    } else if (mode === 'saturation') {
+      // HSV saturation heat map: muted slate -> cyan -> amber -> vivid crimson
+      const maxC = Math.max(r, g, b);
+      const minC = Math.min(r, g, b);
+      const sat = maxC === 0 ? 0 : (maxC - minC) / maxC;
+      let hr, hg, hb;
+      if (sat < 0.25) {
+        const t = sat / 0.25;
+        hr = 30 + t * 14;
+        hg = 41 + t * 88;
+        hb = 59 + t * 104;
+      } else if (sat < 0.55) {
+        const t = (sat - 0.25) / 0.30;
+        hr = 44 + t * 201;
+        hg = 129 + t * 49;
+        hb = 163 - t * 136;
+      } else {
+        const t = Math.min(1, (sat - 0.55) / 0.45);
+        hr = 245 - t * 13;
+        hg = 178 - t * 124;
+        hb = 27 + t * 65;
+      }
+      d[i] = Math.round(hr);
+      d[i + 1] = Math.round(hg);
+      d[i + 2] = Math.round(hb);
     } else if (mode === 'high_contrast') {
       const norm = lum / 255;
       const curved = norm < 0.5
@@ -5209,6 +5348,61 @@ function renderFilteredPhotoToCanvas(canvas, img, mode = 'original') {
   }
 
   ctx.putImageData(imgData, 0, 0);
+}
+
+// Pure luminance distribution & dynamic-range contrast analyzer for RGBA pixel arrays
+function analyzeRgbaValues(rgba) {
+  const hist = new Uint32Array(256);
+  let total = 0;
+  let shadows = 0, midtones = 0, highlights = 0;
+  for (let i = 0; i < rgba.length; i += 4) {
+    if (rgba[i + 3] < 16) continue;
+    const lum = Math.min(255, Math.max(0, Math.round(0.2126 * rgba[i] + 0.7152 * rgba[i + 1] + 0.0722 * rgba[i + 2])));
+    hist[lum]++;
+    total++;
+    if (lum < 85) shadows++;
+    else if (lum < 170) midtones++;
+    else highlights++;
+  }
+  if (!total) {
+    return { shadowPct: 0, midtonePct: 100, highlightPct: 0, dynamicRange: 0, contrastScore: 0, verdict: 'No pixels' };
+  }
+  const p05Target = total * 0.05;
+  const p95Target = total * 0.95;
+  let acc = 0, p05 = 0, p95 = 255;
+  let found05 = false;
+  for (let v = 0; v < 256; v++) {
+    acc += hist[v];
+    if (!found05 && acc >= p05Target) { p05 = v; found05 = true; }
+    if (acc >= p95Target) { p95 = v; break; }
+  }
+  const dynamicRange = Math.max(0, p95 - p05);
+  const contrastScore = Math.min(100, Math.round((dynamicRange / 220) * 100));
+  const shadowPct = Math.round((shadows / total) * 100);
+  const highlightPct = Math.round((highlights / total) * 100);
+  const midtonePct = Math.max(0, 100 - shadowPct - highlightPct);
+  const verdict = contrastScore >= 72
+    ? 'Strong contrast'
+    : contrastScore >= 48
+      ? 'Balanced range'
+      : 'Flat — push shadows & highlights';
+  return { shadowPct, midtonePct, highlightPct, dynamicRange, contrastScore, verdict };
+}
+
+function analyzePhotoValues(img) {
+  const maxDim = 240;
+  let w = img.naturalWidth || img.width || 1;
+  let h = img.naturalHeight || img.height || 1;
+  if (w > maxDim || h > maxDim) {
+    if (w >= h) { h = Math.max(1, Math.round((h * maxDim) / w)); w = maxDim; }
+    else { w = Math.max(1, Math.round((w * maxDim) / h)); h = maxDim; }
+  }
+  const off = document.createElement('canvas');
+  off.width = w;
+  off.height = h;
+  const ctx = off.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0, w, h);
+  return analyzeRgbaValues(ctx.getImageData(0, 0, w, h).data);
 }
 
 // Sample true un-filtered color around tap point using an offscreen source buffer
@@ -5466,7 +5660,7 @@ async function generateRecipeCardPng({
 }
 
 
-  return { loadImage, compressImageFile, renderFilteredPhotoToCanvas, sampleImageHexAtNormalizedPoint, generateRecipeCardPng };
+  return { loadImage, compressImageFile, renderFilteredPhotoToCanvas, analyzeRgbaValues, analyzePhotoValues, sampleImageHexAtNormalizedPoint, generateRecipeCardPng };
 })();
 
 // --- Module: src/utils/photoPalette.js ---
@@ -6426,7 +6620,7 @@ const FIELD_LABELS = {
   subAssemblies: 'sub-assemblies', paintIds: 'paints', appliedRecipeIds: 'recipes',
   queueOrder: 'queue position', modelCount: 'model count', targetPoints: 'points goal',
   productNumber: 'product number', setName: 'range', paintType: 'type', jobType: 'job type',
-  folderId: 'folder', sections: 'steps'
+  folderId: 'folder', sections: 'steps', completedAt: 'completion date'
 };
 
 // Fields that are bookkeeping, not user edits
@@ -10323,6 +10517,275 @@ function openSchemePlanner(opts = {}) {
   return { openSchemePlanner, openBlendLadder, buildBlendLadder, computeSchemeTargets, HARMONIES, FIGURE };
 })();
 
+// --- Module: src/views/sessionPrep.js ---
+__modules['src/views/sessionPrep.js'] = (function () {
+// ==========================================================================
+// Session Prep / "Pull These Paints" Tray
+// Aggregates paints needed for remaining (or all) steps of a job, groups by
+// brand or finish, tracks session "On Desk" pull checkboxes, and offers
+// one-tap swap to an owned in-stock equivalent for Low / Out paints.
+// ==========================================================================
+const { findClosestPaints } = __modules['src/utils/color.js'];
+const { store, STOCK_LABELS, esc, toast, showModal } = __modules['src/state/store.js'];
+
+// Ephemeral per-job set of paintIds pulled onto the desk this session
+const pulledByJob = new Map();
+
+function collectJobPrepPaints(job, opts = {}) {
+  const { remainingOnly = true } = opts;
+  const flatSteps = store.getFlattenedJobSteps(job);
+  const doneSet = new Set(job.completedSteps || []);
+  const byId = new Map();
+
+  function addEntry(paint, usageLabel) {
+    if (!paint) return;
+    let entry = byId.get(paint.id);
+    if (!entry) {
+      entry = { paint, usages: [], stepCount: 0, substitute: null };
+      byId.set(paint.id, entry);
+    }
+    if (usageLabel && !entry.usages.includes(usageLabel)) {
+      entry.usages.push(usageLabel);
+    }
+    entry.stepCount++;
+  }
+
+  for (const s of flatSteps) {
+    if (remainingOnly && doneSet.has(s.stepKey)) continue;
+    const label = s.partName + (s.step.technique ? ` (${s.step.technique})` : '');
+    const comps = (s.step.components && s.step.components.length)
+      ? s.step.components
+      : (s.step.paintId ? [{ paintId: s.step.paintId, parts: 1 }] : []);
+    for (const c of comps) {
+      const p = store.getPaint(c.paintId);
+      if (p) addEntry(p, label);
+    }
+  }
+
+  // Include directly linked job paints when showing all paints or when no recipe steps remain
+  if (!remainingOnly || byId.size === 0) {
+    for (const pid of (job.paintIds || [])) {
+      const p = store.getPaint(pid);
+      if (p && !byId.has(p.id)) addEntry(p, 'Linked to job');
+    }
+  }
+
+  const items = [...byId.values()];
+  for (const item of items) {
+    if (item.paint.stock === 'out' || item.paint.stock === 'low') {
+      const subs = findClosestPaints(item.paint.hex, store.state.paints, {
+        limit: 1,
+        excludeId: item.paint.id,
+        onlyInStock: true,
+        preferredType: item.paint.paintType
+      });
+      item.substitute = subs[0] || null;
+    }
+  }
+
+  return items;
+}
+
+async function swapPaintInJob(job, oldPaintId, newPaintId) {
+  if (!job || !oldPaintId || !newPaintId || oldPaintId === newPaintId) return 0;
+  store.pushUndo();
+  let replacements = 0;
+
+  // Replace in direct job.paintIds
+  if (Array.isArray(job.paintIds) && job.paintIds.includes(oldPaintId)) {
+    job.paintIds = [...new Set(job.paintIds.map(id => (id === oldPaintId ? newPaintId : id)))];
+    replacements++;
+  }
+
+  // Replace in applied recipes for this job
+  for (const rid of (job.appliedRecipeIds || [])) {
+    const rec = store.state.recipes.find(r => r.id === rid);
+    if (!rec) continue;
+    for (const sec of (rec.sections || [])) {
+      for (const st of (sec.steps || [])) {
+        let touched = false;
+        if (st.paintId === oldPaintId) { st.paintId = newPaintId; touched = true; }
+        if (Array.isArray(st.components)) {
+          for (const c of st.components) {
+            if (c.paintId === oldPaintId) { c.paintId = newPaintId; touched = true; }
+          }
+        }
+        if (touched) replacements++;
+      }
+    }
+  }
+
+  if (replacements > 0) {
+    job.updatedAt = Date.now();
+    await store.persist();
+    store.notify();
+  }
+  return replacements;
+}
+
+function openSessionPrepModal(jobId, opts = {}) {
+  const job = store.state.jobs.find(j => j.id === jobId);
+  if (!job) return;
+
+  let remainingOnly = true;
+  let groupBy = 'brand'; // 'brand' | 'type'
+  if (!pulledByJob.has(job.id)) pulledByJob.set(job.id, new Set());
+  const pulledSet = pulledByJob.get(job.id);
+
+  function render() {
+    const freshJob = store.state.jobs.find(j => j.id === jobId);
+    if (!freshJob) return;
+
+    const items = collectJobPrepPaints(freshJob, { remainingOnly });
+    const pulledCount = items.filter(it => pulledSet.has(it.paint.id)).length;
+    const outCount = items.filter(it => it.paint.stock === 'out').length;
+    const lowCount = items.filter(it => it.paint.stock === 'low').length;
+
+    const groups = new Map();
+    for (const it of items) {
+      const key = groupBy === 'brand'
+        ? (it.paint.brand || 'Other')
+        : (it.paint.paintType || 'Base');
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(it);
+    }
+    const sortedGroups = [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+
+    showModal(`🧰 Pull Paints — ${freshJob.title}`, `
+      <div class="stack-md">
+        <div class="toolbar" style="justify-content:space-between;">
+          <div class="chips-row" style="padding-bottom:0;">
+            <button type="button" data-sp-scope="remaining" class="chip ${remainingOnly ? 'active' : ''}">Remaining Steps</button>
+            <button type="button" data-sp-scope="all" class="chip ${!remainingOnly ? 'active' : ''}">All Job Paints</button>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <select id="sp-group-sel" class="select select-sm" style="width:auto;">
+              <option value="brand" ${groupBy === 'brand' ? 'selected' : ''}>Group by Brand</option>
+              <option value="type" ${groupBy === 'type' ? 'selected' : ''}>Group by Finish</option>
+            </select>
+            ${pulledCount > 0 ? `<button id="sp-reset-pulled" type="button" class="btn btn-sm btn-ghost">Reset Pulled</button>` : ''}
+          </div>
+        </div>
+
+        <div class="panel-inset" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+          <span style="font-size:12.5px; font-weight:700;">
+            On Desk: <span class="mono" style="color:var(--accent-text);">${pulledCount} / ${items.length}</span> bottle(s)
+          </span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            ${outCount ? `<span class="badge stock-out">${outCount} Out</span>` : ''}
+            ${lowCount ? `<span class="badge stock-low">${lowCount} Low</span>` : ''}
+            ${!outCount && !lowCount && items.length ? `<span class="badge stock-in_stock">✓ All In Stock</span>` : ''}
+          </div>
+        </div>
+
+        ${items.length ? `
+          <div class="stack-md" style="max-height:460px; overflow-y:auto; padding-right:2px;">
+            ${sortedGroups.map(([gName, gItems]) => `
+              <div class="stack-sm">
+                <p style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted);">${esc(gName)} (${gItems.length})</p>
+                ${gItems.sort((a, b) => a.paint.name.localeCompare(b.paint.name)).map(it => {
+                  const p = it.paint;
+                  const checked = pulledSet.has(p.id);
+                  const sub = it.substitute;
+                  return `
+                    <div class="card" style="padding:9px 12px; display:flex; flex-direction:column; gap:7px; ${checked ? 'opacity:0.65;' : ''}">
+                      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+                        <label style="display:flex; align-items:center; gap:9px; min-width:0; flex:1; cursor:pointer;">
+                          <input type="checkbox" data-sp-pull="${esc(p.id)}" ${checked ? 'checked' : ''} style="accent-color:var(--accent); width:16px; height:16px; flex-shrink:0;" />
+                          <span class="swatch-dot" style="background:${esc(p.hex)}; width:20px; height:20px;"></span>
+                          <div style="min-width:0;">
+                            <p class="truncate" style="font-size:13px; font-weight:700; ${checked ? 'text-decoration:line-through;' : ''}">${esc(p.name)}</p>
+                            <p class="truncate" style="font-size:11px; color:var(--text-muted);">
+                              ${esc(p.brand)} · ${esc(p.paintType || 'Base')}${it.usages.length ? ' · ' + esc(it.usages.slice(0, 2).join(', ')) : ''}
+                            </p>
+                          </div>
+                        </label>
+                        <span class="badge stock-${p.stock}" style="flex-shrink:0;">${STOCK_LABELS[p.stock] || p.stock}</span>
+                      </div>
+
+                      ${(p.stock === 'out' || p.stock === 'low') ? `
+                        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:6px 9px; border-radius:8px; background:var(--bg-inset); font-size:11.5px;">
+                          ${sub ? `
+                            <span style="display:flex; align-items:center; gap:6px; min-width:0;">
+                              <span class="swatch-dot" style="background:${esc(sub.paint.hex)}; width:14px; height:14px;"></span>
+                              <span class="truncate">In-stock sub: <strong>${esc(sub.paint.name)}</strong> (${esc(sub.paint.brand)} · ${sub.similarity}%)</span>
+                            </span>
+                            <button type="button" data-sp-swap="${esc(p.id)}::${esc(sub.paint.id)}" class="btn btn-sm btn-soft" style="flex-shrink:0;">⇄ Swap to Owned Sub</button>
+                          ` : `
+                            <span style="color:var(--text-muted);">No close in-stock substitute in your rack.</span>
+                            ${p.stock !== 'out' ? `<button type="button" data-sp-mark-out="${esc(p.id)}" class="btn btn-sm btn-secondary">+ Shopping List</button>` : `<span class="pill-meta">On Shopping List</span>`}
+                          `}
+                        </div>
+                      ` : ''}
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `).join('')}
+          </div>
+        ` : `
+          <div class="empty-state stack-sm">
+            <p style="font-weight:700;">No paints to pull yet</p>
+            <p style="font-size:12px; color:var(--text-muted);">Apply a recipe or link paints to this job to build your desk pull list.</p>
+          </div>
+        `}
+      </div>
+    `, { wide: true });
+
+    const body = document.getElementById('modal-body');
+    body.querySelectorAll('[data-sp-scope]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        remainingOnly = btn.dataset.spScope === 'remaining';
+        render();
+      });
+    });
+    document.getElementById('sp-group-sel')?.addEventListener('change', e => {
+      groupBy = e.target.value;
+      render();
+    });
+    document.getElementById('sp-reset-pulled')?.addEventListener('click', () => {
+      pulledSet.clear();
+      render();
+    });
+    body.querySelectorAll('[data-sp-pull]').forEach(cb => {
+      cb.addEventListener('change', () => {
+        if (cb.checked) pulledSet.add(cb.dataset.spPull);
+        else pulledSet.delete(cb.dataset.spPull);
+        render();
+      });
+    });
+    body.querySelectorAll('[data-sp-swap]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const [oldId, newId] = btn.dataset.spSwap.split('::');
+        const oldP = store.getPaint(oldId);
+        const newP = store.getPaint(newId);
+        const count = await swapPaintInJob(freshJob, oldId, newId);
+        if (count > 0) {
+          toast(`Swapped ${oldP?.name || 'paint'} → ${newP?.name || 'substitute'}`, 'success', { undoable: true });
+          if (opts.onAfterSwap) opts.onAfterSwap();
+          render();
+        }
+      });
+    });
+    body.querySelectorAll('[data-sp-mark-out]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const p = store.getPaint(btn.dataset.spMarkOut);
+        if (!p) return;
+        p.stock = 'out';
+        await store.persist();
+        store.notify();
+        toast(`Moved "${p.name}" to Hobby Store Run`, 'info');
+        render();
+      });
+    });
+  }
+
+  render();
+}
+
+return { collectJobPrepPaints, swapPaintInJob, openSessionPrepModal };
+})();
+
 // --- Module: src/views/deskMode.js ---
 __modules['src/views/deskMode.js'] = (function () {
 // ==========================================================================
@@ -10608,6 +11071,7 @@ async function renderDeskOverlay() {
         </div>
 
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <button id="desk-pull-paints-btn" type="button" class="btn btn-sm btn-soft" title="Open Session Prep paint pull tray">🧰 Pull Paints</button>
           <button id="desk-wakelock-btn" type="button" class="btn btn-sm ${ds.wakeLockActive ? 'btn-emerald' : 'btn-secondary'}">
             ${ds.wakeLockActive ? '☀ Screen Awake ON' : '☾ Keep Screen Awake'}
           </button>
@@ -10823,6 +11287,9 @@ async function renderDeskOverlay() {
   }
 
   // Bind Desk Mode events
+  document.getElementById('desk-pull-paints-btn')?.addEventListener('click', () => {
+    __modules['src/views/sessionPrep.js'].openSessionPrepModal(job.id, { onAfterSwap: () => renderDeskOverlay() });
+  });
   document.getElementById('desk-exit-btn')?.addEventListener('click', closeDeskMode);
   document.getElementById('desk-job-select')?.addEventListener('change', e => {
     openDeskMode(e.target.value);
@@ -11309,6 +11776,381 @@ function onKey(e) {
 return { openRackAudit };
 })();
 
+// --- Module: src/views/rackMap.js ---
+__modules['src/views/rackMap.js'] = (function () {
+// ==========================================================================
+// Paint Rack Coverage Map (Hue x Lightness) & Cross-Brand Duplicate Detector
+// ==========================================================================
+const { MASTER_PAINTS } = __modules['src/data/masterPaints.js'];
+const { hexToLab, labToHex, deltaE2000, normalizeHex } = __modules['src/utils/color.js'];
+const { uid } = __modules['src/db/storage.js'];
+const { store, STOCK_LABELS, esc, toast, showModal } = __modules['src/state/store.js'];
+
+const HUE_COLS = [
+  { key: 'red', label: 'Red', deg: 20, sample: '#c83232' },
+  { key: 'red_orange', label: 'R-Org', deg: 45, sample: '#d95b26' },
+  { key: 'orange', label: 'Org', deg: 68, sample: '#e58a24' },
+  { key: 'yellow', label: 'Yel', deg: 95, sample: '#e6c832' },
+  { key: 'yellow_green', label: 'Y-Grn', deg: 122, sample: '#8eb838' },
+  { key: 'green', label: 'Grn', deg: 150, sample: '#349c54' },
+  { key: 'teal', label: 'Teal', deg: 182, sample: '#238c84' },
+  { key: 'cyan', label: 'Cyan', deg: 215, sample: '#2a85b8' },
+  { key: 'blue', label: 'Blue', deg: 252, sample: '#2c5bb8' },
+  { key: 'indigo', label: 'Ind', deg: 286, sample: '#5b42b0' },
+  { key: 'purple', label: 'Purp', deg: 318, sample: '#8f3da8' },
+  { key: 'magenta', label: 'Mag', deg: 350, sample: '#ba3674' },
+  { key: 'neutral', label: 'Neut', deg: null, sample: '#88919e' }
+];
+
+const LIGHT_ROWS = [
+  { key: 'light', label: 'Light', targetL: 80 },
+  { key: 'mid', label: 'Mid', targetL: 52 },
+  { key: 'dark', label: 'Dark', targetL: 22 }
+];
+
+function paintFinishFamily(paintType) {
+  const t = String(paintType || 'Base').toLowerCase();
+  if (t.includes('shade') || t.includes('wash')) return 'shade';
+  if (t.includes('contrast') || t.includes('speedpaint')) return 'contrast';
+  if (t.includes('metal')) return 'metallic';
+  if (t.includes('tech')) return 'technical';
+  return 'opaque';
+}
+
+function classifyPaintCell(hex) {
+  const lab = hexToLab(normalizeHex(hex));
+  const row = lab.L >= 68 ? 0 : lab.L >= 34 ? 1 : 2;
+  const chroma = Math.hypot(lab.a, lab.b);
+  if (chroma < 9) return { row, col: 12, lab };
+  let deg = (Math.atan2(lab.b, lab.a) * 180) / Math.PI;
+  if (deg < 0) deg += 360;
+  // Find nearest hue column by circular angular distance
+  let bestCol = 0;
+  let bestDist = 999;
+  for (let i = 0; i < 12; i++) {
+    let diff = Math.abs(deg - HUE_COLS[i].deg);
+    if (diff > 180) diff = 360 - diff;
+    if (diff < bestDist) { bestDist = diff; bestCol = i; }
+  }
+  return { row, col: bestCol, lab };
+}
+
+function buildRackCoverageMap(paints, opts = {}) {
+  const { family = 'all', includeOut = false } = opts;
+  const filtered = (paints || []).filter(p => {
+    if (!includeOut && p.stock === 'out') return false;
+    if (family !== 'all' && paintFinishFamily(p.paintType) !== family) return false;
+    return true;
+  });
+
+  const grid = LIGHT_ROWS.map((r, rIdx) =>
+    HUE_COLS.map((c, cIdx) => ({ row: rIdx, col: cIdx, rowInfo: r, colInfo: c, paints: [] }))
+  );
+
+  for (const p of filtered) {
+    const { row, col } = classifyPaintCell(p.hex);
+    grid[row][col].paints.push(p);
+  }
+
+  let filledCells = 0;
+  let gapCells = 0;
+  for (let r = 0; r < LIGHT_ROWS.length; r++) {
+    for (let c = 0; c < HUE_COLS.length; c++) {
+      if (grid[r][c].paints.length > 0) filledCells++;
+      else gapCells++;
+    }
+  }
+
+  return {
+    grid,
+    totalPaints: filtered.length,
+    filledCells,
+    gapCells,
+    totalCells: LIGHT_ROWS.length * HUE_COLS.length
+  };
+}
+
+function suggestGapPaints(rowIdx, colIdx, opts = {}) {
+  const { family = 'all', ownedPaints = [], catalog = MASTER_PAINTS, limit = 5 } = opts;
+  const targetL = LIGHT_ROWS[rowIdx]?.targetL ?? 52;
+  const colInfo = HUE_COLS[colIdx];
+  const targetLab = colInfo?.deg == null
+    ? { L: targetL, a: 0, b: 0 }
+    : {
+        L: targetL,
+        a: Math.cos((colInfo.deg * Math.PI) / 180) * (rowIdx === 1 ? 45 : 32),
+        b: Math.sin((colInfo.deg * Math.PI) / 180) * (rowIdx === 1 ? 45 : 32)
+      };
+
+  const ownedKeys = new Set((ownedPaints || []).map(p => `${(p.brand || '').toLowerCase()}::${(p.name || '').toLowerCase()}`));
+  const candidates = [];
+  for (const mp of catalog || []) {
+    if (family !== 'all' && paintFinishFamily(mp.paintType) !== family) continue;
+    const key = `${(mp.brand || '').toLowerCase()}::${(mp.name || '').toLowerCase()}`;
+    if (ownedKeys.has(key)) continue;
+    const cell = classifyPaintCell(mp.hex);
+    if (cell.row !== rowIdx || cell.col !== colIdx) continue;
+    const dE = deltaE2000(targetLab, cell.lab);
+    candidates.push({ paint: mp, deltaE: Math.round(dE * 10) / 10 });
+  }
+  candidates.sort((a, b) => a.deltaE - b.deltaE);
+  return candidates.slice(0, limit);
+}
+
+function findRackDuplicates(paints, opts = {}) {
+  const { maxDeltaE = 4.0, family = 'all', includeOut = false } = opts;
+  const list = (paints || []).filter(p => {
+    if (!includeOut && p.stock === 'out') return false;
+    if (family !== 'all' && paintFinishFamily(p.paintType) !== family) return false;
+    return true;
+  });
+
+  const enriched = list.map(p => ({
+    paint: p,
+    fam: paintFinishFamily(p.paintType),
+    lab: hexToLab(normalizeHex(p.hex))
+  }));
+
+  const pairs = [];
+  for (let i = 0; i < enriched.length; i++) {
+    for (let j = i + 1; j < enriched.length; j++) {
+      if (enriched[i].fam !== enriched[j].fam) continue;
+      const dE = deltaE2000(enriched[i].lab, enriched[j].lab);
+      if (dE <= maxDeltaE) {
+        pairs.push({
+          a: enriched[i].paint,
+          b: enriched[j].paint,
+          deltaE: Math.round(dE * 10) / 10,
+          family: enriched[i].fam
+        });
+      }
+    }
+  }
+  pairs.sort((x, y) => x.deltaE - y.deltaE);
+  return pairs;
+}
+
+function openRackMapModal() {
+  let tab = 'coverage'; // 'coverage' | 'duplicates'
+  let family = 'all';
+  let maxDeltaE = 4.0;
+  let selectedCell = null; // { row, col }
+
+  function render() {
+    const cov = buildRackCoverageMap(store.state.paints, { family });
+    const dups = findRackDuplicates(store.state.paints, { family, maxDeltaE });
+
+    let cellDetailHtml = '';
+    if (tab === 'coverage' && selectedCell) {
+      const cell = cov.grid[selectedCell.row][selectedCell.col];
+      const cellTitle = `${cell.rowInfo.label} ${cell.colInfo.label}`;
+      if (cell.paints.length > 0) {
+        cellDetailHtml = `
+          <div class="panel-inset stack-sm">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <strong style="font-size:13px;">${esc(cellTitle)} (${cell.paints.length} owned)</strong>
+              <button type="button" id="rm-clear-cell" class="btn btn-sm btn-ghost">Close</button>
+            </div>
+            <div class="grid-cards" style="grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:8px;">
+              ${cell.paints.map(p => `
+                <div class="card" style="padding:8px 10px; display:flex; align-items:center; gap:9px;">
+                  <span class="swatch-dot" style="background:${esc(p.hex)}; width:22px; height:22px;"></span>
+                  <div style="min-width:0; flex:1;">
+                    <p class="truncate" style="font-size:12.5px; font-weight:700;">${esc(p.name)}</p>
+                    <p class="truncate" style="font-size:11px; color:var(--text-muted);">${esc(p.brand)} · ${esc(p.paintType || 'Base')}</p>
+                  </div>
+                  <span class="badge stock-${p.stock}">${STOCK_LABELS[p.stock] || p.stock}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else {
+        const recs = suggestGapPaints(selectedCell.row, selectedCell.col, {
+          family,
+          ownedPaints: store.state.paints
+        });
+        cellDetailHtml = `
+          <div class="panel-inset stack-sm">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <strong style="font-size:13px;">Gap: ${esc(cellTitle)} — Suggested Paints to Fill It</strong>
+              <button type="button" id="rm-clear-cell" class="btn btn-sm btn-ghost">Close</button>
+            </div>
+            ${recs.length ? `
+              <div class="stack-sm">
+                ${recs.map((r, idx) => `
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:7px 10px; border-radius:8px; background:var(--bg-surface); border:1px solid var(--border-subtle);">
+                    <div style="display:flex; align-items:center; gap:9px; min-width:0;">
+                      <span class="swatch-dot" style="background:${esc(r.paint.hex)}; width:20px; height:20px;"></span>
+                      <div style="min-width:0;">
+                        <p class="truncate" style="font-size:12.5px; font-weight:700;">${esc(r.paint.name)}</p>
+                        <p class="truncate" style="font-size:11px; color:var(--text-muted);">${esc(r.paint.brand)} · ${esc(r.paint.paintType || 'Base')}${r.paint.productNumber ? ' · ' + esc(r.paint.productNumber) : ''}</p>
+                      </div>
+                    </div>
+                    <button type="button" data-rm-shop="${idx}" class="btn btn-sm btn-soft" style="flex-shrink:0;">+ Shopping List</button>
+                  </div>
+                `).join('')}
+              </div>
+            ` : `<p style="font-size:12px; color:var(--text-muted);">No matching catalog paints in this exact finish &amp; color zone.</p>`}
+          </div>
+        `;
+      }
+    }
+
+    showModal('Paint Rack Coverage Map & Duplicate Detector', `
+      <div class="stack-md">
+        <div class="toolbar" style="justify-content:space-between;">
+          <div class="chips-row" style="padding-bottom:0;">
+            <button type="button" data-rm-tab="coverage" class="chip ${tab === 'coverage' ? 'active' : ''}">
+              🎨 Coverage Map (${cov.filledCells}/${cov.totalCells})
+            </button>
+            <button type="button" data-rm-tab="duplicates" class="chip ${tab === 'duplicates' ? 'active' : ''}">
+              👯 Near-Duplicates (${dups.length})
+            </button>
+          </div>
+          <select id="rm-family-sel" class="select select-sm" style="width:auto; min-width:165px;">
+            <option value="all" ${family === 'all' ? 'selected' : ''}>All Finishes</option>
+            <option value="opaque" ${family === 'opaque' ? 'selected' : ''}>Opaque (Base / Layer)</option>
+            <option value="shade" ${family === 'shade' ? 'selected' : ''}>Shade / Wash</option>
+            <option value="contrast" ${family === 'contrast' ? 'selected' : ''}>Contrast / Speedpaint</option>
+            <option value="metallic" ${family === 'metallic' ? 'selected' : ''}>Metallic</option>
+          </select>
+        </div>
+
+        ${tab === 'coverage' ? `
+          <p style="font-size:12px; color:var(--text-muted);">
+            Showing <strong>${cov.totalPaints}</strong> owned paint(s) across <strong>${cov.filledCells}</strong> filled zones and <strong>${cov.gapCells}</strong> open gaps. Tap any cell to inspect your paints or see catalog picks for a gap.
+          </p>
+          <div class="rack-map-scroll">
+            <div class="rack-map-grid">
+              <div></div>
+              ${HUE_COLS.map(c => `
+                <div class="rack-map-col-head">
+                  <span class="rack-map-hue-bar" style="background:${c.sample};"></span>
+                  <span>${c.label}</span>
+                </div>
+              `).join('')}
+
+              ${cov.grid.map((rowCells, rIdx) => `
+                <div class="rack-map-row-head">${LIGHT_ROWS[rIdx].label}</div>
+                ${rowCells.map((cell, cIdx) => {
+                  const isSel = selectedCell && selectedCell.row === rIdx && selectedCell.col === cIdx;
+                  const isGap = cell.paints.length === 0;
+                  const shown = cell.paints.slice(0, 6);
+                  const extra = cell.paints.length - shown.length;
+                  return `
+                    <button type="button" data-rm-cell="${rIdx}:${cIdx}" class="rack-map-cell ${isGap ? 'is-gap' : ''} ${isSel ? 'selected' : ''}" title="${esc(cell.rowInfo.label + ' ' + cell.colInfo.label)}: ${cell.paints.length} paint(s)">
+                      ${isGap
+                        ? '<span style="font-size:10px; color:var(--text-muted);">+</span>'
+                        : `${shown.map(p => `<span class="rack-map-dot" style="background:${esc(p.hex)};"></span>`).join('')}${extra > 0 ? `<span class="rack-map-more">+${extra}</span>` : ''}`
+                      }
+                    </button>
+                  `;
+                }).join('')}
+              `).join('')}
+            </div>
+          </div>
+          ${cellDetailHtml}
+        ` : `
+          <div class="panel-inset" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+            <div>
+              <p style="font-size:12.5px; font-weight:700;">Perceptual Closeness Threshold (CIEDE2000 ΔE ≤ <span id="rm-de-val" class="mono">${maxDeltaE.toFixed(1)}</span>)</p>
+              <p style="font-size:11.5px; color:var(--text-muted);">Compares owned paints within the same finish family. ΔE ≤ 4 looks nearly identical on a mini.</p>
+            </div>
+            <input id="rm-de-slider" type="range" min="2" max="8" step="0.5" value="${maxDeltaE}" style="width:170px; accent-color:var(--accent);" />
+          </div>
+
+          ${dups.length ? `
+            <div class="stack-sm" style="max-height:420px; overflow-y:auto;">
+              ${dups.map(pair => `
+                <div class="card" style="padding:10px 12px; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:10px;">
+                  <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+                    <span class="swatch-dot" style="background:${esc(pair.a.hex)}; width:22px; height:22px;"></span>
+                    <div style="min-width:0;">
+                      <p class="truncate" style="font-size:12.5px; font-weight:700;">${esc(pair.a.name)}</p>
+                      <p class="truncate" style="font-size:11px; color:var(--text-muted);">${esc(pair.a.brand)} · ${esc(pair.a.paintType || 'Base')}</p>
+                    </div>
+                  </div>
+                  <span class="pill-meta mono" style="font-weight:700;">ΔE ${pair.deltaE.toFixed(1)}</span>
+                  <div style="display:flex; align-items:center; gap:8px; min-width:0; justify-content:flex-end; text-align:right;">
+                    <div style="min-width:0;">
+                      <p class="truncate" style="font-size:12.5px; font-weight:700;">${esc(pair.b.name)}</p>
+                      <p class="truncate" style="font-size:11px; color:var(--text-muted);">${esc(pair.b.brand)} · ${esc(pair.b.paintType || 'Base')}</p>
+                    </div>
+                    <span class="swatch-dot" style="background:${esc(pair.b.hex)}; width:22px; height:22px;"></span>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          ` : `
+            <div class="empty-state stack-sm">
+              <p style="font-weight:700;">No near-duplicates at ΔE ≤ ${maxDeltaE.toFixed(1)}!</p>
+              <p style="font-size:12px; color:var(--text-muted);">Your owned rack has clean separation across colors. Raise the slider if you want to inspect looser overlaps.</p>
+            </div>
+          `}
+        `}
+      </div>
+    `, { xl: true });
+
+    const body = document.getElementById('modal-body');
+    body.querySelectorAll('[data-rm-tab]').forEach(btn => {
+      btn.addEventListener('click', () => { tab = btn.dataset.rmTab; render(); });
+    });
+    document.getElementById('rm-family-sel')?.addEventListener('change', e => {
+      family = e.target.value;
+      render();
+    });
+    document.getElementById('rm-de-slider')?.addEventListener('input', e => {
+      maxDeltaE = Number(e.target.value) || 4.0;
+      render();
+    });
+    document.getElementById('rm-clear-cell')?.addEventListener('click', () => {
+      selectedCell = null;
+      render();
+    });
+    body.querySelectorAll('[data-rm-cell]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [r, c] = btn.dataset.rmCell.split(':').map(Number);
+        selectedCell = { row: r, col: c };
+        render();
+      });
+    });
+
+    if (tab === 'coverage' && selectedCell) {
+      const recs = suggestGapPaints(selectedCell.row, selectedCell.col, {
+        family,
+        ownedPaints: store.state.paints
+      });
+      body.querySelectorAll('[data-rm-shop]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const rec = recs[Number(btn.dataset.rmShop)];
+          if (!rec) return;
+          const mp = rec.paint;
+          store.state.paints.push({
+            id: uid('pnt'),
+            brand: mp.brand,
+            name: mp.name,
+            productNumber: mp.productNumber || '',
+            setName: mp.setName || '',
+            paintType: mp.paintType || 'Base',
+            hex: normalizeHex(mp.hex),
+            stock: 'out'
+          });
+          await store.persist();
+          store.notify();
+          toast(`Added "${mp.name}" to your Hobby Store Run!`, 'success');
+          render();
+        });
+      });
+    }
+  }
+
+  render();
+}
+
+return { HUE_COLS, LIGHT_ROWS, paintFinishFamily, classifyPaintCell, buildRackCoverageMap, suggestGapPaints, findRackDuplicates, openRackMapModal };
+})();
+
 // --- Module: src/views/paintsView.js ---
 __modules['src/views/paintsView.js'] = (function () {
 // ==========================================================================
@@ -11343,6 +12185,7 @@ function renderPaintsView() {
         </div>
 
         <div class="toolbar">
+          <button id="btn-rack-map" type="button" class="btn btn-sm btn-soft" title="Color coverage map & duplicate paint detector">🎨 Rack Map</button>
           <button id="btn-rack-audit" type="button" class="btn btn-sm btn-soft">✅ Rack Audit</button>
           <button id="btn-export-paints-csv" type="button" class="btn btn-sm btn-secondary">Export CSV</button>
           <button id="btn-import-paints-csv" type="button" class="btn btn-sm btn-soft">Import CSV</button>
@@ -11369,6 +12212,7 @@ function renderPaintsView() {
   });
 
   document.getElementById('btn-new-paint').addEventListener('click', () => openPaintModal());
+  document.getElementById('btn-rack-map').addEventListener('click', () => __modules['src/views/rackMap.js'].openRackMapModal());
   document.getElementById('btn-rack-audit').addEventListener('click', () => __modules['src/views/rackAudit.js'].openRackAudit());
   document.getElementById('btn-import-paints-csv').addEventListener('click', openCsvImportModal);
   document.getElementById('btn-export-paints-csv').addEventListener('click', exportPaintsCsv);
@@ -12326,6 +13170,725 @@ function openCsvImportModal() {
   return { renderPaintsView, refreshPaintsView, notePaintsViewHidden, openEquivalenceModal, openPaintModal, exportPaintsCsv, openCsvImportModal };
 })();
 
+// --- Module: src/utils/recipeShare.js ---
+__modules['src/utils/recipeShare.js'] = (function () {
+// ==========================================================================
+// Zero-Backend Recipe Sharing (URL Hash + Standard ISO/IEC 18004 QR SVG)
+// & Printable Desk Reference Cards
+// ==========================================================================
+const { normalizeHex } = __modules['src/utils/color.js'];
+const { uid } = __modules['src/db/storage.js'];
+const { store, esc, toast, showModal, closeModal } = __modules['src/state/store.js'];
+
+// --- Minimal Standard QR Code Encoder (Byte Mode, Error Correction Level L, Versions 1..20) ---
+const QR_VER_L = [
+  null,
+  [26, 7, 1, 19, 0, 0],
+  [44, 10, 1, 34, 0, 0],
+  [70, 15, 1, 55, 0, 0],
+  [100, 20, 1, 80, 0, 0],
+  [134, 26, 1, 108, 0, 0],
+  [172, 18, 2, 68, 0, 0],
+  [196, 20, 2, 78, 0, 0],
+  [242, 24, 2, 97, 0, 0],
+  [292, 30, 2, 116, 0, 0],
+  [346, 18, 2, 68, 2, 69],
+  [404, 20, 4, 81, 0, 0],
+  [466, 24, 2, 92, 2, 93],
+  [532, 26, 4, 107, 0, 0],
+  [581, 30, 3, 115, 1, 116],
+  [655, 22, 5, 87, 1, 88],
+  [733, 24, 5, 98, 1, 99],
+  [815, 28, 1, 107, 5, 108],
+  [901, 30, 5, 120, 1, 121],
+  [991, 28, 3, 113, 4, 114],
+  [1085, 28, 3, 107, 5, 108],
+  [1156, 28, 4, 116, 4, 117],
+  [1258, 28, 2, 111, 7, 112],
+  [1364, 30, 4, 121, 5, 122],
+  [1474, 30, 6, 117, 4, 118],
+  [1588, 26, 8, 106, 4, 107],
+  [1706, 28, 10, 114, 2, 115],
+  [1828, 30, 8, 122, 4, 123],
+  [1921, 30, 3, 117, 10, 118]
+];
+
+const QR_ALIGN = [
+  null, [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34],
+  [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50], [6, 30, 54], [6, 32, 58], [6, 34, 62],
+  [6, 26, 46, 66], [6, 26, 48, 70], [6, 26, 50, 74], [6, 30, 54, 78], [6, 30, 56, 82], [6, 30, 58, 86], [6, 34, 62, 90],
+  [6, 28, 50, 72, 94], [6, 26, 50, 74, 98], [6, 30, 54, 78, 102], [6, 28, 54, 80, 106],
+  [6, 32, 58, 84, 110], [6, 30, 58, 86, 114], [6, 34, 62, 90, 118], [6, 26, 50, 74, 98, 122]
+];
+
+const GF_EXP = new Uint8Array(512);
+const GF_LOG = new Uint8Array(256);
+(function initGf() {
+  let x = 1;
+  for (let i = 0; i < 255; i++) {
+    GF_EXP[i] = x;
+    GF_LOG[x] = i;
+    x <<= 1;
+    if (x & 0x100) x ^= 0x11d;
+  }
+  for (let i = 255; i < 512; i++) GF_EXP[i] = GF_EXP[i - 255];
+})();
+
+function gfMul(a, b) {
+  return (a === 0 || b === 0) ? 0 : GF_EXP[GF_LOG[a] + GF_LOG[b]];
+}
+
+function rsGeneratorPoly(degree) {
+  let poly = [1];
+  for (let i = 0; i < degree; i++) {
+    const next = new Array(poly.length + 1).fill(0);
+    const factor = GF_EXP[i];
+    for (let j = 0; j < poly.length; j++) {
+      next[j] ^= poly[j];
+      next[j + 1] ^= gfMul(poly[j], factor);
+    }
+    poly = next;
+  }
+  return poly;
+}
+
+function rsRemainder(data, ecCount) {
+  const gen = rsGeneratorPoly(ecCount);
+  const rem = new Uint8Array(ecCount);
+  for (let i = 0; i < data.length; i++) {
+    const factor = data[i] ^ rem[0];
+    for (let j = 0; j < ecCount - 1; j++) rem[j] = rem[j + 1];
+    rem[ecCount - 1] = 0;
+    if (factor !== 0) {
+      for (let j = 0; j < ecCount; j++) rem[j] ^= gfMul(gen[j + 1], factor);
+    }
+  }
+  return rem;
+}
+
+function encodeQrMatrix(text) {
+  const bytes = new TextEncoder().encode(String(text || ''));
+  let ver = 0;
+  for (let v = 1; v < QR_VER_L.length; v++) {
+    const [, , g1b, g1d, g2b, g2d] = QR_VER_L[v];
+    const dataCap = g1b * g1d + g2b * g2d;
+    const headerBits = 4 + (v <= 9 ? 8 : 16);
+    if (headerBits + bytes.length * 8 <= dataCap * 8) { ver = v; break; }
+  }
+  if (!ver) return null;
+
+  const [, ecPerBlock, g1b, g1d, g2b, g2d] = QR_VER_L[ver];
+  const dataCap = g1b * g1d + g2b * g2d;
+  const bits = [];
+  const pushBits = (val, len) => {
+    for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1);
+  };
+  pushBits(0b0100, 4); // Byte mode
+  pushBits(bytes.length, ver <= 9 ? 8 : 16);
+  for (const b of bytes) pushBits(b, 8);
+  const maxBits = dataCap * 8;
+  for (let i = 0; i < 4 && bits.length < maxBits; i++) bits.push(0);
+  while (bits.length % 8 !== 0) bits.push(0);
+  const padBytes = [0xec, 0x11];
+  let padIdx = 0;
+  while (bits.length < maxBits) {
+    pushBits(padBytes[padIdx % 2], 8);
+    padIdx++;
+  }
+
+  const dataBytes = new Uint8Array(dataCap);
+  for (let i = 0; i < dataCap; i++) {
+    let val = 0;
+    for (let b = 0; b < 8; b++) val = (val << 1) | bits[i * 8 + b];
+    dataBytes[i] = val;
+  }
+
+  // Split into RS blocks & interleave
+  const dataBlocks = [];
+  const ecBlocks = [];
+  let offset = 0;
+  for (let i = 0; i < g1b; i++) {
+    const blk = dataBytes.subarray(offset, offset + g1d);
+    offset += g1d;
+    dataBlocks.push(blk);
+    ecBlocks.push(rsRemainder(blk, ecPerBlock));
+  }
+  for (let i = 0; i < g2b; i++) {
+    const blk = dataBytes.subarray(offset, offset + g2d);
+    offset += g2d;
+    dataBlocks.push(blk);
+    ecBlocks.push(rsRemainder(blk, ecPerBlock));
+  }
+
+  const interleaved = [];
+  const maxDataLen = Math.max(g1d, g2d);
+  for (let i = 0; i < maxDataLen; i++) {
+    for (const blk of dataBlocks) if (i < blk.length) interleaved.push(blk[i]);
+  }
+  for (let i = 0; i < ecPerBlock; i++) {
+    for (const blk of ecBlocks) interleaved.push(blk[i]);
+  }
+
+  const size = ver * 4 + 17;
+  const mat = Array.from({ length: size }, () => new Int8Array(size)); // 0=light, 1=dark
+  const fn = Array.from({ length: size }, () => new Uint8Array(size)); // 1=function module
+
+  const setFn = (r, c, dark) => {
+    if (r < 0 || c < 0 || r >= size || c >= size) return;
+    mat[r][c] = dark ? 1 : 0;
+    fn[r][c] = 1;
+  };
+
+  // Finder patterns + separators
+  const drawFinder = (r0, c0) => {
+    for (let dr = -1; dr <= 7; dr++) {
+      for (let dc = -1; dc <= 7; dc++) {
+        const r = r0 + dr, c = c0 + dc;
+        if (r < 0 || c < 0 || r >= size || c >= size) continue;
+        const inOuter = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+        const dark = inOuter && (
+          dr === 0 || dr === 6 || dc === 0 || dc === 6 ||
+          (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4)
+        );
+        setFn(r, c, dark);
+      }
+    }
+  };
+  drawFinder(0, 0);
+  drawFinder(0, size - 7);
+  drawFinder(size - 7, 0);
+
+  // Timing patterns
+  for (let i = 8; i < size - 8; i++) {
+    setFn(6, i, i % 2 === 0);
+    setFn(i, 6, i % 2 === 0);
+  }
+
+  // Alignment patterns
+  const centers = QR_ALIGN[ver];
+  for (const r0 of centers) {
+    for (const c0 of centers) {
+      if (fn[r0][c0]) continue;
+      for (let dr = -2; dr <= 2; dr++) {
+        for (let dc = -2; dc <= 2; dc++) {
+          const dark = Math.max(Math.abs(dr), Math.abs(dc)) !== 1;
+          setFn(r0 + dr, c0 + dc, dark);
+        }
+      }
+    }
+  }
+
+  // Reserve format info + dark module
+  for (let i = 0; i <= 8; i++) {
+    if (!fn[8][i]) setFn(8, i, false);
+    if (!fn[i][8]) setFn(i, 8, false);
+  }
+  for (let i = size - 8; i < size; i++) {
+    if (!fn[8][i]) setFn(8, i, false);
+    if (!fn[i][8]) setFn(i, 8, false);
+  }
+  setFn(size - 8, 8, true);
+
+  // Version info (V >= 7)
+  if (ver >= 7) {
+    let rem = ver;
+    for (let i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >>> 11) * 0x1f25);
+    const vBits = (ver << 12) | rem;
+    for (let i = 0; i < 18; i++) {
+      const dark = ((vBits >>> i) & 1) === 1;
+      const a = size - 11 + (i % 3);
+      const b = Math.floor(i / 3);
+      setFn(a, b, dark);
+      setFn(b, a, dark);
+    }
+  }
+
+  // Place data bits in upward/downward zigzag
+  let bitIdx = 0;
+  const totalBits = interleaved.length * 8;
+  for (let right = size - 1; right >= 1; right -= 2) {
+    if (right === 6) right = 5;
+    const upward = ((right + 1) & 2) === 0;
+    for (let step = 0; step < size; step++) {
+      const r = upward ? size - 1 - step : step;
+      for (let j = 0; j < 2; j++) {
+        const c = right - j;
+        if (fn[r][c]) continue;
+        let dark = false;
+        if (bitIdx < totalBits) {
+          dark = ((interleaved[bitIdx >>> 3] >>> (7 - (bitIdx & 7))) & 1) === 1;
+          bitIdx++;
+        }
+        mat[r][c] = dark ? 1 : 0;
+      }
+    }
+  }
+
+  const maskCond = (m, r, c) => {
+    switch (m) {
+      case 0: return (r + c) % 2 === 0;
+      case 1: return r % 2 === 0;
+      case 2: return c % 3 === 0;
+      case 3: return (r + c) % 3 === 0;
+      case 4: return (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0;
+      case 5: return ((r * c) % 2 + (r * c) % 3) === 0;
+      case 6: return (((r * c) % 2 + (r * c) % 3) % 2) === 0;
+      default: return (((r + c) % 2 + (r * c) % 3) % 2) === 0;
+    }
+  };
+
+  const applyFormat = (grid, mask) => {
+    const data5 = (0b01 << 3) | mask; // EC Level L = 01
+    let rem = data5;
+    for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+    const fmt = ((data5 << 10) | rem) ^ 0x5412;
+    const bit = i => ((fmt >>> i) & 1);
+    for (let i = 0; i <= 5; i++) grid[i][8] = bit(i);
+    grid[7][8] = bit(6);
+    grid[8][8] = bit(7);
+    grid[8][7] = bit(8);
+    for (let i = 9; i < 15; i++) grid[8][14 - i] = bit(i);
+    for (let i = 0; i < 8; i++) grid[8][size - 1 - i] = bit(i);
+    for (let i = 8; i < 15; i++) grid[size - 15 + i][8] = bit(i);
+  };
+
+  const penalty = grid => {
+    let score = 0;
+    // Run lengths
+    for (let r = 0; r < size; r++) {
+      let runR = 1, runC = 1;
+      for (let c = 1; c < size; c++) {
+        if (grid[r][c] === grid[r][c - 1]) { runR++; if (runR === 5) score += 3; else if (runR > 5) score++; }
+        else runR = 1;
+        if (grid[c][r] === grid[c - 1][r]) { runC++; if (runC === 5) score += 3; else if (runC > 5) score++; }
+        else runC = 1;
+      }
+    }
+    // 2x2 blocks
+    for (let r = 0; r < size - 1; r++) {
+      for (let c = 0; c < size - 1; c++) {
+        const v = grid[r][c];
+        if (v === grid[r][c + 1] && v === grid[r + 1][c] && v === grid[r + 1][c + 1]) score += 3;
+      }
+    }
+    return score;
+  };
+
+  let bestGrid = null;
+  let bestScore = Infinity;
+  for (let m = 0; m < 8; m++) {
+    const candidate = mat.map((row, r) => {
+      const out = new Int8Array(row);
+      for (let c = 0; c < size; c++) {
+        if (!fn[r][c] && maskCond(m, r, c)) out[c] ^= 1;
+      }
+      return out;
+    });
+    applyFormat(candidate, m);
+    const sc = penalty(candidate);
+    if (sc < bestScore) { bestScore = sc; bestGrid = candidate; }
+  }
+
+  return { version: ver, size, modules: bestGrid };
+}
+
+function generateQrSvg(text) {
+  const qr = encodeQrMatrix(text);
+  if (!qr) return null;
+  const quiet = 4;
+  const total = qr.size + quiet * 2;
+  const paths = [];
+  for (let r = 0; r < qr.size; r++) {
+    for (let c = 0; c < qr.size; c++) {
+      if (qr.modules[r][c]) paths.push(`M${c + quiet},${r + quiet}h1v1h-1z`);
+    }
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${total} ${total}" shape-rendering="crispEdges" role="img" aria-label="Recipe QR Code"><rect width="${total}" height="${total}" fill="#ffffff"/><path d="${paths.join('')}" fill="#0f172a"/></svg>`;
+}
+
+// --- Compact Recipe URL Hash Codec (Deflate-raw + Base64URL with Uncompressed Fallback) ---
+function bytesToBase64Url(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function base64UrlToBytes(str) {
+  const b64 = str.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((str.length + 3) % 4);
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+async function compressRaw(bytes) {
+  if (typeof CompressionStream === 'undefined' || typeof Blob === 'undefined') return null;
+  try {
+    const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+    const buf = await new Response(stream).arrayBuffer();
+    return new Uint8Array(buf);
+  } catch {
+    return null;
+  }
+}
+
+async function decompressRaw(bytes) {
+  if (typeof DecompressionStream === 'undefined' || typeof Blob === 'undefined') throw new Error('DecompressionStream unavailable');
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  const buf = await new Response(stream).arrayBuffer();
+  return new Uint8Array(buf);
+}
+
+function packRecipeCompact(recipe, paintsList) {
+  const paintById = new Map((paintsList || []).map(p => [p.id, p]));
+  const packedPaints = [];
+  const idxById = new Map();
+  const ensurePaint = id => {
+    if (!id) return -1;
+    if (idxById.has(id)) return idxById.get(id);
+    const p = paintById.get(id);
+    if (!p) return -1;
+    const idx = packedPaints.length;
+    packedPaints.push([p.brand || '', p.name || '', p.paintType || 'Base', normalizeHex(p.hex)]);
+    idxById.set(id, idx);
+    return idx;
+  };
+
+  const sections = (recipe.sections || []).map(sec => [
+    sec.partName || 'Part',
+    (sec.steps || []).map(st => {
+      const comps = (st.components && st.components.length)
+        ? st.components
+        : (st.paintId ? [{ paintId: st.paintId, parts: 1 }] : []);
+      const packedComps = comps
+        .map(c => [ensurePaint(c.paintId), Number(c.parts) || 1])
+        .filter(([idx]) => idx >= 0);
+      return [st.technique || 'Layer', st.medium || '', st.note || '', packedComps];
+    })
+  ]);
+
+  return {
+    v: 1,
+    n: recipe.name || 'Shared Recipe',
+    o: recipe.notes || '',
+    t: Array.isArray(recipe.tags) ? recipe.tags : [],
+    p: packedPaints,
+    s: sections
+  };
+}
+
+function unpackRecipeCompact(obj) {
+  if (!obj || obj.v !== 1 || !Array.isArray(obj.s)) throw new Error('Invalid shared recipe');
+  const paints = (obj.p || []).map((row, idx) => ({
+    id: `sh_p_${idx}`,
+    brand: row[0] || 'Custom',
+    name: row[1] || 'Paint',
+    paintType: row[2] || 'Base',
+    hex: normalizeHex(row[3])
+  }));
+  const sections = obj.s.map(sec => ({
+    partName: sec[0] || 'Part',
+    steps: (sec[1] || []).map(st => {
+      const comps = (st[3] || [])
+        .filter(([idx]) => paints[idx])
+        .map(([idx, parts]) => ({ paintId: paints[idx].id, parts: Number(parts) || 1 }));
+      return {
+        paintId: comps[0]?.paintId || '',
+        components: comps,
+        technique: st[0] || 'Layer',
+        medium: st[1] || '',
+        note: st[2] || ''
+      };
+    })
+  }));
+  return {
+    recipe: {
+      name: obj.n || 'Shared Recipe',
+      notes: obj.o || '',
+      tags: Array.isArray(obj.t) ? obj.t : [],
+      sections
+    },
+    paints
+  };
+}
+
+async function encodeRecipeToHash(recipe, paintsList) {
+  const compact = packRecipeCompact(recipe, paintsList);
+  const rawBytes = new TextEncoder().encode(JSON.stringify(compact));
+  const deflated = await compressRaw(rawBytes);
+  if (deflated && deflated.length < rawBytes.length) {
+    return 'z.' + bytesToBase64Url(deflated);
+  }
+  return 'u.' + bytesToBase64Url(rawBytes);
+}
+
+async function decodeRecipeFromHash(token) {
+  const clean = String(token || '').replace(/^#?recipe=/, '').trim();
+  if (!clean) throw new Error('Empty recipe hash');
+  let bytes;
+  if (clean.startsWith('z.')) {
+    bytes = await decompressRaw(base64UrlToBytes(clean.slice(2)));
+  } else if (clean.startsWith('u.')) {
+    bytes = base64UrlToBytes(clean.slice(2));
+  } else {
+    throw new Error('Unknown recipe hash format');
+  }
+  const json = new TextDecoder().decode(bytes);
+  return unpackRecipeCompact(JSON.parse(json));
+}
+
+// --- Printable Desk Reference Card ---
+function buildPrintableRecipeHtml(rec) {
+  const folder = store.getFolderName(rec.folderId);
+  const paintMap = new Map();
+  (rec.sections || []).forEach(sec => {
+    (sec.steps || []).forEach(st => {
+      const comps = (st.components && st.components.length) ? st.components : (st.paintId ? [{ paintId: st.paintId, parts: 1 }] : []);
+      comps.forEach(c => {
+        const p = store.getPaint(c.paintId);
+        if (p && !paintMap.has(p.id)) paintMap.set(p.id, p);
+      });
+    });
+  });
+  const uniquePaints = [...paintMap.values()].sort((a, b) => a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name));
+
+  return `
+    <div class="prs-header">
+      <div>
+        <h1 class="prs-title">${esc(rec.name)}</h1>
+        <div class="prs-meta">
+          ${esc(folder)}${(rec.tags || []).length ? ' · ' + (rec.tags || []).map(t => '#' + esc(t)).join(' ') : ''}
+        </div>
+      </div>
+      <div class="prs-meta" style="text-align:right;">MiniPaint Studio · Desk Card</div>
+    </div>
+    ${rec.notes ? `<div class="prs-notes"><strong>Notes:</strong> ${esc(rec.notes)}</div>` : ''}
+    ${uniquePaints.length ? `
+      <div class="prs-paints">
+        <div class="prs-paints-title">Paints Used (${uniquePaints.length})</div>
+        <div class="prs-paint-chips">
+          ${uniquePaints.map(p => `
+            <span class="prs-chip">
+              <span class="prs-swatch" style="background-color:${esc(p.hex)};"></span>
+              <span><strong>${esc(p.name)}</strong> (${esc(p.brand)})</span>
+            </span>
+          `).join('')}
+        </div>
+      </div>
+    ` : ''}
+    ${(rec.sections || []).map(sec => `
+      <div class="prs-section">
+        <h2 class="prs-sec-title">${esc(sec.partName)}</h2>
+        ${(sec.steps || []).map((st, idx) => {
+          const info = store.resolveStepInfo(st);
+          return `
+            <div class="prs-step">
+              <span class="prs-step-num">${idx + 1}.</span>
+              <span class="prs-swatch" style="background-color:${esc(info.swatchHex)}; margin-top:2px;"></span>
+              <div style="flex:1;">
+                <strong>${esc(info.label)}</strong>
+                ${st.technique ? `<span class="prs-step-tech">${esc(st.technique)}</span>` : ''}
+                ${st.medium ? `<span style="color:#4b5563; margin-left:6px; font-size:11px;">(${esc(st.medium)})</span>` : ''}
+                ${st.note ? `<div style="color:#374151; font-size:11px; margin-top:2px;">${esc(st.note)}</div>` : ''}
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `).join('')}
+    <div class="prs-footer">Printed ${new Date().toLocaleDateString()} · minipaint.studio</div>
+  `;
+}
+
+function printRecipeCard(recipeId) {
+  const rec = store.state.recipes.find(r => r.id === recipeId);
+  if (!rec) return;
+  const sheet = document.getElementById('print-recipe-sheet');
+  if (!sheet) return;
+  sheet.innerHTML = buildPrintableRecipeHtml(rec);
+  window.print();
+}
+
+async function openShareRecipeModal(recipeId, { onDownloadJson } = {}) {
+  const rec = store.state.recipes.find(r => r.id === recipeId);
+  if (!rec) return;
+  const token = await encodeRecipeToHash(rec, store.state.paints);
+  const isWeb = location.protocol === 'http:' || location.protocol === 'https:';
+  const baseUrl = isWeb
+    ? `${location.origin}${location.pathname}`
+    : 'https://minipaint.studio/';
+  const shareUrl = `${baseUrl}#recipe=${token}`;
+  const qrSvg = generateQrSvg(shareUrl);
+
+  showModal(`📱 Share Recipe — ${rec.name}`, `
+    <div class="stack-md">
+      <div style="display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center;">
+        ${qrSvg ? `
+          <div class="qr-frame" id="share-qr-frame">${qrSvg}</div>
+          <p style="font-size:12px; color:var(--text-muted); max-width:420px;">
+            Scan this QR code on another phone to open and import <strong>${esc(rec.name)}</strong> directly — no account or server needed.
+          </p>
+        ` : `
+          <div class="panel-inset" style="max-width:440px;">
+            <p style="font-size:12.5px; font-weight:700;">Recipe is too detailed for a single QR code</p>
+            <p style="font-size:11.5px; color:var(--text-muted); margin-top:3px;">You can still share it instantly with the link below or download the portable JSON file.</p>
+          </div>
+        `}
+      </div>
+
+      <div>
+        <label class="field-label">Shareable Link</label>
+        <div style="display:flex; gap:6px;">
+          <input id="share-recipe-url" type="text" readonly value="${esc(shareUrl)}" class="input input-sm mono" style="font-size:11.5px;" />
+          <button id="share-copy-url" type="button" class="btn btn-sm btn-primary" style="flex-shrink:0;">📋 Copy Link</button>
+        </div>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; padding-top:8px; border-top:1px solid var(--border-subtle);">
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button id="share-print-card" type="button" class="btn btn-sm btn-soft">🖨 Print Desk Card</button>
+          <button id="share-download-json" type="button" class="btn btn-sm btn-secondary">⬇ Download JSON</button>
+        </div>
+        <button id="share-close-btn" type="button" class="btn btn-sm btn-ghost">Done</button>
+      </div>
+    </div>
+  `);
+
+  document.getElementById('share-copy-url')?.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      toast('Share link copied to clipboard!', 'success');
+    } catch {
+      const inp = document.getElementById('share-recipe-url');
+      inp?.select();
+      toast('Link selected — press Ctrl/Cmd+C to copy', 'info');
+    }
+  });
+  document.getElementById('share-print-card')?.addEventListener('click', () => printRecipeCard(rec.id));
+  document.getElementById('share-download-json')?.addEventListener('click', () => {
+    if (onDownloadJson) onDownloadJson(rec.id);
+  });
+  document.getElementById('share-close-btn')?.addEventListener('click', closeModal);
+}
+
+async function checkIncomingSharedRecipe({ onImported } = {}) {
+  const hash = window.location.hash || '';
+  if (!hash.startsWith('#recipe=')) return false;
+  try {
+    const decoded = await decodeRecipeFromHash(hash);
+    const { recipe: rawRec, paints: sharedPaints } = decoded;
+    const matchInfo = sharedPaints.map(bp => {
+      const key = `${(bp.brand || '').toLowerCase()}::${(bp.name || '').toLowerCase()}`;
+      const existing = store.state.paints.find(p => `${p.brand.toLowerCase()}::${p.name.toLowerCase()}` === key);
+      return { bp, existing };
+    });
+    const ownedCount = matchInfo.filter(m => m.existing).length;
+
+    showModal(`📥 Import Shared Recipe`, `
+      <div class="stack-md">
+        <div class="panel-inset stack-sm">
+          <h4 style="font-size:15px; font-weight:800;">${esc(rawRec.name)}</h4>
+          ${rawRec.notes ? `<p style="font-size:12px; color:var(--text-secondary);">${esc(rawRec.notes)}</p>` : ''}
+          <p style="font-size:12px; color:var(--text-muted);">
+            ${rawRec.sections.length} part(s) · ${sharedPaints.length} paint(s) (${ownedCount} already in your rack)
+          </p>
+        </div>
+
+        <div class="stack-sm" style="max-height:240px; overflow-y:auto;">
+          ${matchInfo.map(({ bp, existing }) => `
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 9px; border-radius:8px; background:var(--bg-surface); border:1px solid var(--border-subtle); font-size:12px;">
+              <span style="display:flex; align-items:center; gap:7px; min-width:0;">
+                <span class="swatch-dot" style="background:${esc(bp.hex)}; width:16px; height:16px;"></span>
+                <span class="truncate"><strong>${esc(bp.name)}</strong> · ${esc(bp.brand)}</span>
+              </span>
+              <span class="badge ${existing ? 'stock-in_stock' : 'stock-out'}">${existing ? 'In Rack' : 'New (Out)'}</span>
+            </div>
+          `).join('')}
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:8px; padding-top:8px; border-top:1px solid var(--border-subtle);">
+          <button id="imp-shared-cancel" type="button" class="btn btn-sm btn-secondary">Cancel</button>
+          <button id="imp-shared-confirm" type="button" class="btn btn-sm btn-primary">Import Recipe</button>
+        </div>
+      </div>
+    `);
+
+    const clearHash = () => {
+      try { history.replaceState(null, '', location.pathname + location.search); } catch { /* ignore */ }
+    };
+
+    document.getElementById('imp-shared-cancel')?.addEventListener('click', () => {
+      clearHash();
+      closeModal();
+    });
+
+    document.getElementById('imp-shared-confirm')?.addEventListener('click', async () => {
+      const paintMap = new Map();
+      for (const { bp, existing } of matchInfo) {
+        if (existing) {
+          paintMap.set(bp.id, existing.id);
+        } else {
+          const newId = uid('pnt');
+          store.state.paints.push({
+            id: newId,
+            brand: bp.brand,
+            name: bp.name,
+            productNumber: '',
+            setName: '',
+            paintType: bp.paintType || 'Base',
+            hex: normalizeHex(bp.hex),
+            stock: 'out'
+          });
+          paintMap.set(bp.id, newId);
+        }
+      }
+
+      const imported = {
+        id: uid('rec'),
+        name: rawRec.name,
+        folderId: store.state.folders[0]?.id || '',
+        tags: rawRec.tags || [],
+        notes: rawRec.notes || '',
+        sections: rawRec.sections.map(sec => ({
+          id: uid('sec'),
+          partName: sec.partName,
+          steps: (sec.steps || []).map(st => {
+            const comps = (st.components || []).map(c => ({
+              paintId: paintMap.get(c.paintId) || c.paintId,
+              parts: c.parts || 1
+            }));
+            const primary = paintMap.get(st.paintId) || comps[0]?.paintId || '';
+            return {
+              id: uid('st'),
+              paintId: primary,
+              components: comps.length ? comps : (primary ? [{ paintId: primary, parts: 1 }] : []),
+              technique: st.technique || 'Layer',
+              medium: st.medium || '',
+              note: st.note || ''
+            };
+          })
+        }))
+      };
+
+      store.state.recipes.push(imported);
+      await store.persist();
+      store.notify();
+      clearHash();
+      closeModal();
+      toast(`Imported shared recipe "${imported.name}"!`, 'success');
+      if (onImported) onImported(imported.id);
+    });
+    return true;
+  } catch {
+    toast('Could not read shared recipe link', 'error');
+    try { history.replaceState(null, '', location.pathname + location.search); } catch { /* ignore */ }
+    return false;
+  }
+}
+
+return { encodeQrMatrix, generateQrSvg, encodeRecipeToHash, decodeRecipeFromHash, buildPrintableRecipeHtml, printRecipeCard, openShareRecipeModal, checkIncomingSharedRecipe };
+})();
+
 // --- Module: src/views/recipesView.js ---
 __modules['src/views/recipesView.js'] = (function () {
 // ==========================================================================
@@ -12669,7 +14232,8 @@ function renderStudioEditorHtml(rec) {
       <div style="display:flex; flex-wrap:wrap; gap:6px;">
         <button type="button" data-apply-recipe-modal="${esc(rec.id)}" class="btn btn-sm btn-soft">Apply to Job</button>
         <button type="button" data-convert-recipe="${esc(rec.id)}" class="btn btn-sm btn-soft" title="Rewrite this recipe using paints you own">🔄 Convert to My Paints</button>
-        <button type="button" data-export-recipe="${esc(rec.id)}" class="btn btn-sm btn-secondary" title="Export portable scheme JSON">⬇ Share</button>
+        <button type="button" data-print-recipe="${esc(rec.id)}" class="btn btn-sm btn-secondary" title="Print ink-friendly desk reference card">🖨 Print Card</button>
+        <button type="button" data-share-recipe="${esc(rec.id)}" class="btn btn-sm btn-secondary" title="Share via QR code, link, or portable JSON">📱 Share / QR</button>
         <button type="button" data-dup-recipe="${esc(rec.id)}" class="btn btn-sm btn-secondary">Clone</button>
         <button type="button" data-delete-recipe="${esc(rec.id)}" class="btn btn-sm btn-ghost" style="color:var(--rose);">Delete</button>
       </div>
@@ -12826,6 +14390,14 @@ function bindStudioEditorEvents(rec) {
 
   pane.querySelectorAll('[data-export-recipe]').forEach(btn => {
     btn.addEventListener('click', () => exportSingleRecipeJson(btn.dataset.exportRecipe));
+  });
+  pane.querySelectorAll('[data-print-recipe]').forEach(btn => {
+    btn.addEventListener('click', () => __modules['src/utils/recipeShare.js'].printRecipeCard(btn.dataset.printRecipe));
+  });
+  pane.querySelectorAll('[data-share-recipe]').forEach(btn => {
+    btn.addEventListener('click', () => __modules['src/utils/recipeShare.js'].openShareRecipeModal(btn.dataset.shareRecipe, {
+      onDownloadJson: id => exportSingleRecipeJson(id)
+    }));
   });
 
   document.getElementById('studio-add-sec').addEventListener('click', async () => {
@@ -13799,7 +15371,7 @@ __modules['src/views/catalogView.js'] = (function () {
 // ==========================================================================
 const { MASTER_PAINTS } = __modules['src/data/masterPaints.js'];
 const { findClosestPaints, suggestTriadFromPaints } = __modules['src/utils/color.js'];
-const { compressImageFile, loadImage, renderFilteredPhotoToCanvas, sampleImageHexAtNormalizedPoint, generateRecipeCardPng } = __modules['src/utils/image.js'];
+const { compressImageFile, loadImage, renderFilteredPhotoToCanvas, analyzePhotoValues, sampleImageHexAtNormalizedPoint, generateRecipeCardPng } = __modules['src/utils/image.js'];
 const { uid } = __modules['src/db/storage.js'];
 const { store, STATUS_FLOW, STATUS_LABELS, STOCK_LABELS, esc, formatMinutes, formatHMS, toast, showModal, closeModal, confirmDialog, downloadDataUrl } = __modules['src/state/store.js'];
 const { startTimerForJob, stopAndLogTimer, discardTimer } = __modules['src/state/timer.js'];
@@ -14117,6 +15689,7 @@ function openJobModal(jobId) {
       <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding-bottom:10px; border-bottom:1px solid var(--border-subtle);">
         <div style="display:flex; flex-wrap:wrap; gap:6px;">
           <button id="jm-open-desk" type="button" class="btn btn-sm btn-primary">🎯 Launch Desk Focus Mode</button>
+          <button id="jm-pull-paints" type="button" class="btn btn-sm btn-soft" title="Checklist of paints to pull for this session">🧰 Pull Paints</button>
           <button id="jm-social-card" type="button" class="btn btn-sm btn-soft">🖼 Shareable Recipe Card (PNG)</button>
           ${(job.photos || []).length >= 2
             ? `<button id="jm-compare-photos" type="button" class="btn btn-sm btn-sky">⇄ Before / After Slider</button>`
@@ -14445,6 +16018,10 @@ function bindJobModalEvents(job) {
     openDeskMode(job.id);
   });
 
+  document.getElementById('jm-pull-paints')?.addEventListener('click', () => {
+    __modules['src/views/sessionPrep.js'].openSessionPrepModal(job.id);
+  });
+
   document.getElementById('jm-social-card')?.addEventListener('click', () => openSocialCardModal(job));
   document.getElementById('jm-compare-photos')?.addEventListener('click', () => openPhotoCompareModal(job));
 
@@ -14455,7 +16032,11 @@ function bindJobModalEvents(job) {
     store.notify();
   };
 
-  document.getElementById('jm-status').addEventListener('change', e => saveField(() => { job.status = e.target.value; }));
+  document.getElementById('jm-status').addEventListener('change', e => saveField(() => {
+    job.status = e.target.value;
+    if (job.status === 'done') job.completedAt = job.completedAt || new Date().toISOString().slice(0, 10);
+    else delete job.completedAt;
+  }));
   document.getElementById('jm-folder').addEventListener('change', e => saveField(() => { job.folderId = e.target.value; }));
   document.getElementById('jm-type').addEventListener('change', e => saveField(() => { job.jobType = e.target.value; }));
   document.getElementById('jm-count').addEventListener('change', async e => {
@@ -14779,6 +16360,7 @@ async function openPhotoStudioModal(jobId, photoId) {
   let activePinId = null;
 
   const img = await loadImage(photo.dataUrl);
+  const valueStats = analyzePhotoValues(img);
   const recipes = (job.appliedRecipeIds || [])
     .map(rid => store.state.recipes.find(r => r.id === rid))
     .filter(Boolean);
@@ -14801,7 +16383,10 @@ async function openPhotoStudioModal(jobId, photoId) {
           <div style="display:flex; flex-wrap:wrap; gap:6px;">
             <button type="button" data-st-filter="original" class="btn btn-sm ${filterMode === 'original' ? 'btn-soft' : 'btn-secondary'}">Color</button>
             <button type="button" data-st-filter="grayscale" class="btn btn-sm ${filterMode === 'grayscale' ? 'btn-soft' : 'btn-secondary'}">Luminance</button>
+            <button type="button" data-st-filter="notan3" class="btn btn-sm ${filterMode === 'notan3' ? 'btn-soft' : 'btn-secondary'}" title="3-band Shadow / Midtone / Highlight silhouette read">3-Band Notan</button>
             <button type="button" data-st-filter="posterize" class="btn btn-sm ${filterMode === 'posterize' ? 'btn-soft' : 'btn-secondary'}">5-Band Value</button>
+            <button type="button" data-st-filter="saturation" class="btn btn-sm ${filterMode === 'saturation' ? 'btn-soft' : 'btn-secondary'}" title="Heat map of vivid focal colors vs. muted areas">Saturation</button>
+            <button type="button" data-st-filter="squint" class="btn btn-sm ${filterMode === 'squint' ? 'btn-soft' : 'btn-secondary'}" title="Soft blur simulating arm's-length tabletop readability">Squint</button>
             <button type="button" data-st-filter="high_contrast" class="btn btn-sm ${filterMode === 'high_contrast' ? 'btn-soft' : 'btn-secondary'}">Contrast</button>
           </div>
         </div>
@@ -14821,6 +16406,28 @@ async function openPhotoStudioModal(jobId, photoId) {
                 ${idx + 1}
               </button>
             `).join('')}
+          </div>
+        </div>
+
+        <!-- Value Distribution & Contrast Readout -->
+        <div id="studio-value-readout" class="panel-inset stack-sm" style="padding:10px 12px;">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; font-size:12px;">
+            <span style="font-weight:700; color:var(--text-secondary);">Value &amp; Contrast Check</span>
+            <span style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span class="pill-meta">Contrast Score: <strong>${valueStats.contrastScore}/100</strong></span>
+              <span class="badge ${valueStats.contrastScore >= 72 ? 'stock-in_stock' : valueStats.contrastScore >= 48 ? 'stock-low' : 'stock-out'}">${esc(valueStats.verdict)}</span>
+            </span>
+          </div>
+          <div class="value-readout-bar" title="Shadow ${valueStats.shadowPct}% · Midtone ${valueStats.midtonePct}% · Highlight ${valueStats.highlightPct}%">
+            <div style="width:${valueStats.shadowPct}%; background:#1e293b;"></div>
+            <div style="width:${valueStats.midtonePct}%; background:#64748b;"></div>
+            <div style="width:${valueStats.highlightPct}%; background:#e2e8f0;"></div>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; font-size:11px; color:var(--text-muted);">
+            <span>Shadows: <strong style="color:var(--text-secondary);">${valueStats.shadowPct}%</strong></span>
+            <span>Midtones: <strong style="color:var(--text-secondary);">${valueStats.midtonePct}%</strong></span>
+            <span>Highlights: <strong style="color:var(--text-secondary);">${valueStats.highlightPct}%</strong></span>
+            <span>Dynamic Range (P5–P95): <strong style="color:var(--text-secondary);">${valueStats.dynamicRange}</strong></span>
           </div>
         </div>
 
@@ -15836,6 +17443,89 @@ const { PAINT_TYPES } = __modules['src/data/masterPaints.js'];
 const { store, STATUS_FLOW, STATUS_LABELS, formatMinutes, esc } = __modules['src/state/store.js'];
 const { openFoldersModal } = __modules['src/views/catalogView.js'];
 const { renderAchievementsSummaryCard, openAchievementsModal } = __modules['src/views/achievementsView.js'];
+
+function monthKeyFromValue(val) {
+  if (!val) return null;
+  if (typeof val === 'string' && /^\d{4}-\d{2}/.test(val)) return val.slice(0, 7);
+  const d = new Date(val);
+  if (Number.isNaN(d.getTime())) return null;
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+}
+
+function resolveJobCompletionMonth(job) {
+  if (job.status !== 'done') return null;
+  if (job.completedAt) return monthKeyFromValue(job.completedAt);
+  const logs = Array.isArray(job.timeLogs) ? job.timeLogs : [];
+  if (logs.length) {
+    const latest = logs.map(l => l.date).filter(Boolean).sort().pop();
+    if (latest) return monthKeyFromValue(latest);
+  }
+  return monthKeyFromValue(job.updatedAt || job.createdAt);
+}
+
+function computeBacklogAnalytics(jobs, overallAvgMin = 45, nowDate = new Date()) {
+  const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const months = [];
+  const monthIndex = new Map();
+  const baseYear = nowDate.getFullYear();
+  const baseMonth = nowDate.getMonth();
+
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(baseYear, baseMonth - i, 1);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const entry = { key, label: MONTH_NAMES[d.getMonth()], added: 0, painted: 0, net: 0 };
+    monthIndex.set(key, entry);
+    months.push(entry);
+  }
+
+  let remainingModels = 0;
+  for (const j of (jobs || [])) {
+    const count = Math.max(1, Number(j.modelCount) || 1);
+    const addedKey = monthKeyFromValue(j.createdAt || j.updatedAt);
+    if (addedKey && monthIndex.has(addedKey)) {
+      monthIndex.get(addedKey).added += count;
+    }
+    if (j.status === 'done') {
+      const doneKey = resolveJobCompletionMonth(j);
+      if (doneKey && monthIndex.has(doneKey)) {
+        monthIndex.get(doneKey).painted += count;
+      }
+    } else {
+      remainingModels += count;
+    }
+  }
+
+  let totalAdded6m = 0;
+  let totalPainted6m = 0;
+  let maxBar = 1;
+  for (const m of months) {
+    m.net = m.added - m.painted;
+    totalAdded6m += m.added;
+    totalPainted6m += m.painted;
+    if (m.added > maxBar) maxBar = m.added;
+    if (m.painted > maxBar) maxBar = m.painted;
+  }
+
+  const netDelta6m = totalAdded6m - totalPainted6m;
+  const estMinutesRemaining = Math.round(remainingModels * (overallAvgMin || 45));
+  const modelsPerMonth = totalPainted6m > 0 ? Math.round((totalPainted6m / 6) * 10) / 10 : 0;
+  const estMonthsToClear = modelsPerMonth > 0 && remainingModels > 0
+    ? Math.round((remainingModels / modelsPerMonth) * 10) / 10
+    : null;
+
+  return {
+    months,
+    maxBar,
+    totalAdded6m,
+    totalPainted6m,
+    netDelta6m,
+    remainingModels,
+    estMinutesRemaining,
+    modelsPerMonth,
+    estMonthsToClear
+  };
+}
+
 function renderStatsView() {
   const root = document.getElementById('view-stats');
   if (!root) return;
@@ -15854,6 +17544,7 @@ function renderStatsView() {
   const pointsTotal = jobs.reduce((s, j) => s + (Number(j.points) || 0), 0);
 
   const streak = store.computeStreakHeatmap(16);
+  const backlog = computeBacklogAnalytics(jobs, overallAvg);
 
   // Pile of Potential stage distribution
   const stageCounts = STATUS_FLOW.map(st => ({
@@ -15954,6 +17645,58 @@ function renderStatsView() {
             </span>
           `).join('')}
         </div>
+
+        <!-- Added vs. Painted (6 Months) & Backlog Clearance Forecast -->
+        <div style="margin-top:10px; padding-top:12px; border-top:1px solid var(--border-subtle);" class="grid-2">
+          <div class="stack-sm">
+            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px;">
+              <span style="font-size:12.5px; font-weight:700;">Added vs. Painted (Last 6 Months)</span>
+              <span class="badge ${backlog.netDelta6m <= 0 ? 'stock-in_stock' : 'stock-low'}">
+                Net ${backlog.netDelta6m > 0 ? '+' : ''}${backlog.netDelta6m} model(s)
+              </span>
+            </div>
+            <div class="backlog-chart" id="stats-backlog-chart">
+              ${backlog.months.map(m => {
+                const addH = m.added > 0 ? Math.max(6, Math.round((m.added / backlog.maxBar) * 72)) : 2;
+                const doneH = m.painted > 0 ? Math.max(6, Math.round((m.painted / backlog.maxBar) * 72)) : 2;
+                return `
+                  <div class="backlog-col" title="${m.label}: +${m.added} added, ${m.painted} painted">
+                    <div class="backlog-bars">
+                      <div class="backlog-bar backlog-bar-added" style="height:${addH}px;"></div>
+                      <div class="backlog-bar backlog-bar-painted" style="height:${doneH}px;"></div>
+                    </div>
+                    <span class="backlog-month-lbl">${m.label}</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+            <div style="display:flex; gap:12px; font-size:11px; color:var(--text-muted);">
+              <span style="display:inline-flex; align-items:center; gap:5px;"><span style="width:9px; height:9px; border-radius:2px; background:#f59e0b;"></span>Added: <strong style="color:var(--text-secondary);">${backlog.totalAdded6m}</strong></span>
+              <span style="display:inline-flex; align-items:center; gap:5px;"><span style="width:9px; height:9px; border-radius:2px; background:#10b981;"></span>Painted: <strong style="color:var(--text-secondary);">${backlog.totalPainted6m}</strong></span>
+            </div>
+          </div>
+
+          <div class="panel-inset stack-sm" style="justify-content:center;">
+            <p style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted);">Backlog Clearance Forecast</p>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <div>
+                <p style="font-size:11px; color:var(--text-muted);">Est. Paint Time Left</p>
+                <p style="font-size:18px; font-weight:800; color:var(--sky);">${formatMinutes(backlog.estMinutesRemaining)}</p>
+              </div>
+              <div>
+                <p style="font-size:11px; color:var(--text-muted);">6-Mo Pace</p>
+                <p style="font-size:18px; font-weight:800; color:#34d399;">${backlog.modelsPerMonth} <span style="font-size:11px; font-weight:500; color:var(--text-muted);">mdl/mo</span></p>
+              </div>
+            </div>
+            <p style="font-size:12px; color:var(--text-secondary);">
+              ${backlog.remainingModels === 0
+                ? '🎉 Backlog cleared! Every miniature in your catalog is painted.'
+                : backlog.estMonthsToClear != null
+                  ? `At your current pace, you'll clear the remaining <strong>${backlog.remainingModels}</strong> model(s) in roughly <strong>${backlog.estMonthsToClear} month(s)</strong>.`
+                  : `Finish a paint job to unlock your projected backlog clearance timeline for the remaining <strong>${backlog.remainingModels}</strong> model(s).`}
+            </p>
+          </div>
+        </div>
       </div>
 
       <!-- Folders & Army Points Milestones + Rack Breakdown -->
@@ -16035,7 +17778,7 @@ function renderStatsView() {
 }
 
 
-  return { renderStatsView };
+  return { renderStatsView, computeBacklogAnalytics };
 })();
 
 // --- Module: src/app.js ---
@@ -16765,6 +18508,7 @@ function bindGlobalEvents() {
       if (job) {
         const next = STATUS_FLOW[Math.min(STATUS_FLOW.length - 1, STATUS_FLOW.indexOf(job.status) + 1)];
         job.status = next;
+        if (next === 'done') job.completedAt = job.completedAt || new Date().toISOString().slice(0, 10);
         job.updatedAt = Date.now();
         await store.persist();
         store.notify();
@@ -17035,6 +18779,12 @@ async function bootstrap() {
   await initAchievements();
   registerPwaServiceWorker();
   startSyncWatchers();
+
+  const handleSharedHash = () => __modules['src/utils/recipeShare.js'].checkIncomingSharedRecipe({
+    onImported: () => switchTab('recipes')
+  });
+  await handleSharedHash();
+  window.addEventListener('hashchange', handleSharedHash);
 }
 
 bootstrap();
