@@ -780,6 +780,7 @@ button:disabled {
 .status-base           { background: rgba(180, 83, 9, 0.26); color: #fcd34d; border-color: rgba(245, 158, 11, 0.4); }
 .status-shade          { background: rgba(109, 40, 217, 0.25); color: #c4b5fd; border-color: rgba(167, 139, 250, 0.4); }
 .status-highlight      { background: rgba(14, 165, 233, 0.22); color: #bae6fd; border-color: rgba(125, 211, 252, 0.4); }
+.status-details        { background: rgba(13, 148, 136, 0.24); color: #99f6e4; border-color: rgba(45, 212, 191, 0.4); }
 .status-edge_highlight { background: rgba(190, 24, 93, 0.24); color: #f9a8d4; border-color: rgba(244, 114, 182, 0.4); }
 .status-basing         { background: rgba(126, 34, 206, 0.25); color: #d8b4fe; border-color: rgba(192, 132, 252, 0.4); }
 .status-wip            { background: rgba(180, 83, 9, 0.26); color: #fcd34d; border-color: rgba(245, 158, 11, 0.4); }
@@ -1841,7 +1842,6 @@ body.ra-open { overflow: hidden; }
         <div class="truncate">
           <h1 class="brand-title truncate">
             <span>MiniPaint Studio</span>
-            <span class="v2-pill">v3</span>
           </h1>
           <p id="storage-badge" class="brand-sub truncate">Local Storage Ready</p>
         </div>
@@ -7224,7 +7224,7 @@ function normalizeAchievements(list) {
 // Job status keys (labels live in STATUS_LABELS in store.js). Keys are stored in
 // saved data and sync files, so they never change: only labels do. Older saves
 // and hand-edited imports are mapped to the nearest current stage.
-const JOB_STATUS_KEYS = ['unbuilt', 'built', 'primed', 'base', 'shade', 'highlight', 'edge_highlight', 'basing', 'done'];
+const JOB_STATUS_KEYS = ['unbuilt', 'built', 'primed', 'base', 'shade', 'highlight', 'details', 'edge_highlight', 'basing', 'done'];
 const JOB_STATUS_ALIASES = {
   box: 'unbuilt', in_box: 'unbuilt', unbuilt: 'unbuilt', new: 'unbuilt',
   built: 'built', assembled: 'built',
@@ -7232,6 +7232,7 @@ const JOB_STATUS_ALIASES = {
   wip: 'base', base: 'base', base_color: 'base', base_colour: 'base', basecoat: 'base', base_coat: 'base',
   shade: 'shade', shading: 'shade', wash: 'shade',
   highlight: 'highlight', highlights: 'highlight', highlighting: 'highlight', layer: 'highlight', layering: 'highlight',
+  details: 'details', detail: 'details', detailing: 'details',
   edge_highlight: 'edge_highlight', edge_highlights: 'edge_highlight', edge_highlighting: 'edge_highlight', edge: 'edge_highlight',
   basing: 'basing', based: 'basing',
   done: 'done', complete: 'done', completed: 'done', finished: 'done'
@@ -7633,7 +7634,7 @@ function jobSizeClass(job) {
   return n === 1 ? 'single' : n >= 10 ? 'batch' : 'unit';
 }
 
-const STATUS_FLOW = ['unbuilt', 'built', 'primed', 'base', 'shade', 'highlight', 'edge_highlight', 'basing', 'done'];
+const STATUS_FLOW = ['unbuilt', 'built', 'primed', 'base', 'shade', 'highlight', 'details', 'edge_highlight', 'basing', 'done'];
 const STATUS_LABELS = {
   unbuilt: 'Box',
   built: 'Built',
@@ -7641,6 +7642,7 @@ const STATUS_LABELS = {
   base: 'Base Color',
   shade: 'Shading',
   highlight: 'Highlights',
+  details: 'Details',
   edge_highlight: 'Edge Highlighting',
   basing: 'Basing',
   done: 'Complete'
@@ -8144,7 +8146,7 @@ const store = {
       const m = this.jobTotalMinutes(j);
       if (m <= 0) continue;
       // Weight completed jobs fully; WIP jobs count proportional to progress
-      const factor = j.status === 'done' ? 1 : j.status === 'basing' ? 0.9 : j.status === 'edge_highlight' ? 0.75 : j.status === 'highlight' ? 0.65 : j.status === 'shade' ? 0.55 : 0.4;
+      const factor = j.status === 'done' ? 1 : j.status === 'basing' ? 0.9 : j.status === 'edge_highlight' ? 0.75 : j.status === 'details' ? 0.7 : j.status === 'highlight' ? 0.65 : j.status === 'shade' ? 0.55 : 0.4;
       const effectiveModels = Math.max(0.5, (j.modelCount || 1) * factor);
       const t = jobSizeClass(j);
       if (bucket[t]) {
@@ -18296,6 +18298,7 @@ function renderStatsView() {
     base: '#f59e0b',
     shade: '#7c3aed',
     highlight: '#38bdf8',
+    details: '#14b8a6',
     edge_highlight: '#ec4899',
     basing: '#9333ea',
     done: '#10b981'

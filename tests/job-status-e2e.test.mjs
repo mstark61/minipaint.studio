@@ -20,13 +20,13 @@ writeFileSync(testHtml, readFileSync(INDEX_HTML, 'utf8').replace(
   'const __modules = Object.create(null); window.__modules = __modules;'
 ));
 const APP_URL = pathToFileURL(testHtml).href;
-const LABELS = ['Box', 'Built', 'Primed', 'Base Color', 'Shading', 'Highlights', 'Edge Highlighting', 'Basing', 'Complete'];
+const LABELS = ['Box', 'Built', 'Primed', 'Base Color', 'Shading', 'Highlights', 'Details', 'Edge Highlighting', 'Basing', 'Complete'];
 
 let browser;
 before(async () => { browser = await chromium.launch(); });
 after(async () => { await browser?.close(); });
 
-test('job card status dropdown lists the nine stages and saves a new one', async () => {
+test('job card status dropdown lists the ten stages and saves a new one', async () => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
   const errors = [];
@@ -58,7 +58,7 @@ test('old and hand-written statuses map to the nearest stage on load, import and
   const out = await page.evaluate(() => {
     const { migrateStateToV2, mergeStates } = window.__modules['src/db/storage.js'];
     const raw = ['wip', 'based', 'primed', 'unbuilt', 'done', 'Box', 'Base Color', 'Shading', 'Highlights',
-      'Edge Highlighting', 'edge-highlight', 'Complete', 'nonsense', undefined]
+      'Details', 'Edge Highlighting', 'edge-highlight', 'Complete', 'nonsense', undefined]
       .map((status, i) => ({ id: 'j' + i, title: 'Job ' + i, status }));
     const migrated = migrateStateToV2({ jobs: raw }).jobs.map(j => j.status);
     const base = migrateStateToV2({ jobs: [{ id: 'a', title: 'A', status: 'shade' }] });
@@ -66,8 +66,18 @@ test('old and hand-written statuses map to the nearest stage on load, import and
     return { migrated, merged: merged.merged.jobs.map(j => j.status).sort() };
   });
   assert.deepEqual(out.migrated, ['base', 'basing', 'primed', 'unbuilt', 'done', 'unbuilt', 'base', 'shade', 'highlight',
-    'edge_highlight', 'edge_highlight', 'done', 'unbuilt', 'unbuilt']);
-  for (const s of out.merged) assert.ok(['unbuilt', 'built', 'primed', 'base', 'shade', 'highlight', 'edge_highlight', 'basing', 'done'].includes(s), s);
+    'details', 'edge_highlight', 'edge_highlight', 'done', 'unbuilt', 'unbuilt']);
+  for (const s of out.merged) assert.ok(['unbuilt', 'built', 'primed', 'base', 'shade', 'highlight', 'details', 'edge_highlight', 'basing', 'done'].includes(s), s);
   assert.ok(out.merged.includes('highlight'));
+  await context.close();
+});
+
+test('header no longer shows a version number', async () => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto(APP_URL);
+  await page.waitForFunction(() => window.__MINIPAINT_BOOTED);
+  const title = (await page.locator('.brand-title').innerText()).trim();
+  assert.equal(title, 'MiniPaint Studio');
   await context.close();
 });
