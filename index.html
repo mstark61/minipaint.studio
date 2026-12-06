@@ -1384,6 +1384,14 @@ button:disabled {
   overflow-y: auto;
   padding: 4px;
 }
+.quick-add-results.drop-up {
+  top: auto;
+  bottom: calc(100% + 4px);
+  box-shadow: 0 -14px 36px rgba(0, 0, 0, 0.65);
+}
+#studio-sections {
+  padding-bottom: 260px;
+}
 
 .pw-b { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
 .pw-stage { position: relative; border-radius: 16px; overflow: hidden; background: #000; display: flex; justify-content: center; }
@@ -1892,7 +1900,7 @@ const __modules = Object.create(null);
 __modules['src/data/masterPaints.js'] = (function () {
 // ==========================================================================
 // Curated Offline Master Miniature Paint Catalog
-// Covers Citadel, Warhammer Tone Pro, Vallejo, AK Interactive 3rd Gen, Pro Acryl, Army Painter, Two Thin Coats
+// Covers Citadel, Warhammer Tone Pro, Vallejo, AK Interactive 3rd Gen, Pro Acryl, Army Painter, Two Thin Coats, Golden
 // ==========================================================================
 
 const PAINT_TYPES = [
@@ -1903,6 +1911,7 @@ const PAINT_TYPES = [
   { value: 'Metallic', label: 'Metallic' },
   { value: 'Dry', label: 'Dry' },
   { value: 'Technical', label: 'Technical / Effects' },
+  { value: 'Pigment', label: 'Pigment' },
   { value: 'Primer', label: 'Primer' },
   { value: 'Air', label: 'Air' }
 ];
@@ -1914,7 +1923,8 @@ const DEFAULT_BRANDS = [
   'AK Interactive',
   'Pro Acryl',
   'Army Painter',
-  'Two Thin Coats'
+  'Two Thin Coats',
+  'Golden'
 ];
 
 // Compact tuple format unpacked below: [brand, name, productNumber, setName, paintType, hex]
@@ -3868,7 +3878,69 @@ const RAW_CATALOG = [
       i < 3 ? 'Base' : 'Layer',
       hex
     ])
-  )
+  ),
+
+  // --- GOLDEN SOFLAT MATTE ACRYLICS (Complete 60-Color Series, 6500–6795) ---
+  ['Golden', 'Pale Yellow', '6500', 'SoFlat', 'Base', '#F4E59B'],
+  ['Golden', 'Cadmium Primrose', '6505', 'SoFlat', 'Base', '#F4DF3E'],
+  ['Golden', 'Bismuth Vanadate Yellow', '6510', 'SoFlat', 'Base', '#F2DE2A'],
+  ['Golden', 'Permanent Yellow', '6515', 'SoFlat', 'Base', '#F5C41D'],
+  ['Golden', 'Cadmium Yellow Medium', '6520', 'SoFlat', 'Base', '#F2A918'],
+  ['Golden', 'Permanent Yellow Deep', '6525', 'SoFlat', 'Base', '#EE961B'],
+  ['Golden', 'Cadmium Orange', '6530', 'SoFlat', 'Base', '#E55A1E'],
+  ['Golden', 'Medium Orange', '6535', 'SoFlat', 'Base', '#EA7626'],
+  ['Golden', 'Light Orange', '6540', 'SoFlat', 'Base', '#F29A52'],
+  ['Golden', 'Cadmium Red Light', '6545', 'SoFlat', 'Base', '#D93426'],
+  ['Golden', 'Naphthol Red Light', '6550', 'SoFlat', 'Base', '#CE2927'],
+  ['Golden', 'Pyrrole Red', '6555', 'SoFlat', 'Base', '#C21F28'],
+  ['Golden', 'Quinacridone Red', '6560', 'SoFlat', 'Base', '#B62442'],
+  ['Golden', 'Cadmium Red Dark', '6565', 'SoFlat', 'Base', '#9A2024'],
+  ['Golden', 'Naphthol Pink', '6570', 'SoFlat', 'Base', '#DE6B8A'],
+  ['Golden', 'Light Magenta', '6575', 'SoFlat', 'Base', '#D87AA9'],
+  ['Golden', 'Crimson', '6580', 'SoFlat', 'Base', '#8E1A32'],
+  ['Golden', 'Quinacridone Magenta', '6585', 'SoFlat', 'Base', '#941E5C'],
+  ['Golden', 'Light Violet', '6590', 'SoFlat', 'Base', '#A589C4'],
+  ['Golden', 'Red Violet', '6595', 'SoFlat', 'Base', '#6E2656'],
+  ['Golden', 'Dioxazine Violet Deep', '6600', 'SoFlat', 'Base', '#361B4A'],
+  ['Golden', 'Blue Violet', '6605', 'SoFlat', 'Base', '#433878'],
+  ['Golden', 'Ultramarine Blue', '6610', 'SoFlat', 'Base', '#223A8C'],
+  ['Golden', 'Light Ultramarine Blue', '6615', 'SoFlat', 'Base', '#6C84C8'],
+  ['Golden', 'Phthalo Blue (Green Shade)', '6620', 'SoFlat', 'Base', '#0F3872'],
+  ['Golden', 'Light Phthalo Blue', '6625', 'SoFlat', 'Base', '#6AA8D4'],
+  ['Golden', 'Cerulean Blue Hue', '6630', 'SoFlat', 'Base', '#2474A8'],
+  ['Golden', 'Medium Phthalo Blue', '6635', 'SoFlat', 'Base', '#1D5E96'],
+  ['Golden', 'Turquoise', '6640', 'SoFlat', 'Base', '#167D84'],
+  ['Golden', 'Cobalt Teal', '6645', 'SoFlat', 'Base', '#2CA8A8'],
+  ['Golden', 'Phthalo Green (Blue Shade)', '6650', 'SoFlat', 'Base', '#0F5948'],
+  ['Golden', 'Light Phthalo Green', '6655', 'SoFlat', 'Base', '#66B89E'],
+  ['Golden', 'Permanent Green', '6660', 'SoFlat', 'Base', '#2D7D3E'],
+  ['Golden', 'Dark Green', '6665', 'SoFlat', 'Base', '#1E462B'],
+  ['Golden', 'Light Green Yellow', '6670', 'SoFlat', 'Base', '#B8D458'],
+  ['Golden', 'Yellow Green', '6675', 'SoFlat', 'Base', '#7CA834'],
+  ['Golden', 'Olive', '6680', 'SoFlat', 'Base', '#5B6230'],
+  ['Golden', 'Titan Green Pale', '6685', 'SoFlat', 'Base', '#C8D8B8'],
+  ['Golden', 'Titan Buff', '6690', 'SoFlat', 'Base', '#DDD0B6'],
+  ['Golden', 'Naples Yellow Deep', '6695', 'SoFlat', 'Base', '#DFB66A'],
+  ['Golden', 'Yellow Oxide', '6700', 'SoFlat', 'Base', '#C28E36'],
+  ['Golden', 'Mars Yellow Deep', '6705', 'SoFlat', 'Base', '#B46F2A'],
+  ['Golden', 'Titan Mars Pale', '6710', 'SoFlat', 'Base', '#D8B2A2'],
+  ['Golden', 'Titan Violet Pale', '6715', 'SoFlat', 'Base', '#C9BDD4'],
+  ['Golden', 'Red Oxide', '6720', 'SoFlat', 'Base', '#8B3528'],
+  ['Golden', 'Cobalt Blue', '6725', 'SoFlat', 'Base', '#1F4EA3'],
+  ['Golden', 'Burnt Sienna', '6730', 'SoFlat', 'Base', '#7C3A24'],
+  ['Golden', 'Burnt Umber', '6735', 'SoFlat', 'Base', '#422E24'],
+  ['Golden', 'Raw Umber', '6740', 'SoFlat', 'Base', '#564734'],
+  ['Golden', 'Black', '6745', 'SoFlat', 'Base', '#1A1A1C'],
+  ['Golden', "Payne's Gray", '6750', 'SoFlat', 'Base', '#323B46'],
+  ['Golden', 'Titanium White', '6755', 'SoFlat', 'Base', '#F5F5F2'],
+  ['Golden', 'N5 Neutral Gray', '6760', 'SoFlat', 'Base', '#7A7B7D'],
+  ['Golden', 'N8 Neutral Gray', '6765', 'SoFlat', 'Base', '#C6C7C9'],
+  ['Golden', 'Fluorescent Yellow', '6770', 'SoFlat', 'Technical', '#EAFA28'],
+  ['Golden', 'Fluorescent Orange', '6775', 'SoFlat', 'Technical', '#FF6C1E'],
+  ['Golden', 'Fluorescent Red', '6780', 'SoFlat', 'Technical', '#FF3438'],
+  ['Golden', 'Fluorescent Pink', '6785', 'SoFlat', 'Technical', '#FF3D9A'],
+  ['Golden', 'Fluorescent Violet', '6790', 'SoFlat', 'Technical', '#A83CF2'],
+  ['Golden', 'Fluorescent Green', '6795', 'SoFlat', 'Technical', '#42F548']
 ];
 
 const MASTER_PAINTS = RAW_CATALOG.map(([brand, name, productNumber, setName, paintType, hex], idx) => ({
@@ -6560,7 +6632,7 @@ const FIELD_LABELS = {
   subAssemblies: 'sub-assemblies', paintIds: 'paints', appliedRecipeIds: 'recipes',
   queueOrder: 'queue position', modelCount: 'model count', targetPoints: 'points goal',
   productNumber: 'product number', setName: 'range', paintType: 'type', jobType: 'job type',
-  folderId: 'folder', sections: 'steps', completedAt: 'completion date'
+  folderId: 'folder', sections: 'steps', completedAt: 'completion date', inQueue: 'queue status'
 };
 
 // Fields that are bookkeeping, not user edits
@@ -7067,7 +7139,8 @@ function inferPaintType(paint) {
   if (hay.includes('shade') || hay.includes('wash') || hay.includes('oil') || hay.includes('tone')) return 'Shade';
   if (hay.includes('contrast') || hay.includes('speedpaint') || hay.includes('xpress')) return 'Contrast';
   if (hay.includes('primer')) return 'Primer';
-  if (hay.includes('technical') || hay.includes('grime') || hay.includes('texture')) return 'Technical';
+  if (hay.includes('pigment')) return 'Pigment';
+  if (hay.includes('technical') || hay.includes('effect') || hay.includes('grime') || hay.includes('texture')) return 'Technical';
   if (hay.includes('dry')) return 'Dry';
   if (hay.includes('air')) return 'Air';
   if (hay.includes('layer')) return 'Layer';
@@ -8372,6 +8445,7 @@ function typeFamily(paintType) {
   if (t.includes('shade') || t.includes('wash')) return 'shade';
   if (t.includes('contrast') || t.includes('speed')) return 'contrast';
   if (t.includes('primer')) return 'primer';
+  if (t.includes('pigment')) return 'pigment';
   if (t.includes('technical') || t.includes('effect')) return 'technical';
   return 'opaque'; // Base, Layer, Air, Dry
 }
@@ -10603,11 +10677,16 @@ async function renderDeskOverlay() {
 
               ${modelCount > 1 ? `
                 <div class="panel-inset stack-sm">
-                  <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
                     <span style="font-size:12px; font-weight:700; color:var(--text-secondary);">BATCH PROGRESS ON THIS STEP</span>
-                    <span style="font-size:12px; color:var(--accent-text); font-weight:700;">
-                      ${(job.batchMatrix?.[current.stepKey] || []).length} / ${modelCount} Models
-                    </span>
+                    <div style="display:flex; align-items:center; gap:8px;">
+                      <span style="font-size:12px; color:var(--accent-text); font-weight:700;">
+                        ${(job.batchMatrix?.[current.stepKey] || []).length} / ${modelCount} Models
+                      </span>
+                      <button id="desk-select-all-models" type="button" class="btn btn-sm ${(job.batchMatrix?.[current.stepKey] || []).length >= modelCount ? 'btn-secondary' : 'btn-soft'}">
+                        ${(job.batchMatrix?.[current.stepKey] || []).length >= modelCount ? 'Clear All' : 'Select All'}
+                      </button>
+                    </div>
                   </div>
                   <div style="display:flex; flex-wrap:wrap; gap:8px;">
                     ${Array.from({ length: modelCount }, (_, mIdx) => {
@@ -10791,6 +10870,25 @@ async function renderDeskOverlay() {
     btn.addEventListener('click', () => {
       if (current) toggleDeskBatchModel(job, current.stepKey, Number(btn.dataset.deskModel));
     });
+  });
+
+  document.getElementById('desk-select-all-models')?.addEventListener('click', async () => {
+    if (!current) return;
+    job.batchMatrix = job.batchMatrix || {};
+    job.completedSteps = job.completedSteps || [];
+    const curArr = job.batchMatrix[current.stepKey] || [];
+    const selectAll = curArr.length < modelCount;
+    if (selectAll) {
+      job.batchMatrix[current.stepKey] = Array.from({ length: modelCount }, (_, i) => i);
+      if (!job.completedSteps.includes(current.stepKey)) job.completedSteps.push(current.stepKey);
+    } else {
+      job.batchMatrix[current.stepKey] = [];
+      job.completedSteps = job.completedSteps.filter(k => k !== current.stepKey);
+    }
+    job.updatedAt = Date.now();
+    await store.persist();
+    store.notify();
+    renderDeskOverlay();
   });
 
   root.querySelectorAll('[data-desk-filter]').forEach(btn => {
@@ -11275,6 +11373,7 @@ function paintFinishFamily(paintType) {
   if (t.includes('shade') || t.includes('wash')) return 'shade';
   if (t.includes('contrast') || t.includes('speedpaint')) return 'contrast';
   if (t.includes('metal')) return 'metallic';
+  if (t.includes('pigment')) return 'pigment';
   if (t.includes('tech')) return 'technical';
   return 'opaque';
 }
@@ -11476,6 +11575,7 @@ function openRackMapModal() {
             <option value="shade" ${family === 'shade' ? 'selected' : ''}>Shade / Wash</option>
             <option value="contrast" ${family === 'contrast' ? 'selected' : ''}>Contrast / Speedpaint</option>
             <option value="metallic" ${family === 'metallic' ? 'selected' : ''}>Metallic</option>
+            <option value="pigment" ${family === 'pigment' ? 'selected' : ''}>Pigment</option>
           </select>
         </div>
 
@@ -13721,23 +13821,23 @@ function renderStudioEditorHtml(rec) {
               </div>
             </div>
 
-            ${!isCollapsed ? `
-              <!-- Visual Swatch Progression Strip -->
-              ${steps.length ? `
-                <div class="swatch-strip" title="Click any swatch chip to change its paint">
-                  ${steps.map((st, stIdx) => {
-                    const info = store.resolveStepInfo(st);
-                    return `
-                      ${stIdx > 0 ? '<span class="swatch-arrow">→</span>' : ''}
-                      <button type="button" data-studio-chip="${sIdx}:${stIdx}" class="swatch-chip" style="background:rgba(20,28,47,0.9); color:var(--text-primary);">
-                        <span class="swatch-chip-dot" style="background-color:${esc(info.swatchHex)};"></span>
-                        <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${st.technique ? `${esc(st.technique)}: ` : ''}${esc(info.label)}</span>
-                      </button>
-                    `;
-                  }).join('')}
-                </div>
-              ` : ''}
+            <!-- Visual Swatch Progression Strip (always visible, even when collapsed) -->
+            ${steps.length ? `
+              <div class="swatch-strip" title="Click any swatch chip to change its paint">
+                ${steps.map((st, stIdx) => {
+                  const info = store.resolveStepInfo(st);
+                  return `
+                    ${stIdx > 0 ? '<span class="swatch-arrow">→</span>' : ''}
+                    <button type="button" data-studio-chip="${sIdx}:${stIdx}" class="swatch-chip" style="background:rgba(20,28,47,0.9); color:var(--text-primary);">
+                      <span class="swatch-chip-dot" style="background-color:${esc(info.swatchHex)};"></span>
+                      <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${st.technique ? `${esc(st.technique)}: ` : ''}${esc(info.label)}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            ` : ''}
 
+            ${!isCollapsed ? `
               <!-- Quick-Add Owned Paint Bar -->
               <div class="quick-add-wrap" data-qa-wrap="${sIdx}">
                 <input type="text" data-qa-input="${sIdx}" placeholder="Quick-add owned paint (type name or brand)..." class="input input-sm" style="flex:1; min-width:180px;" autocomplete="off" />
@@ -13862,6 +13962,9 @@ function bindStudioEditorEvents(rec) {
     rec.sections = rec.sections || [];
     rec.sections.push({ id: uid('sec'), partName: 'New Part / Area', steps: [] });
     await saveStudio(true);
+    const secs = document.querySelectorAll('#studio-sections > .panel-inset');
+    const newest = secs[secs.length - 1];
+    newest?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
 
   // Quick-Add Typeahead per Section
@@ -13884,6 +13987,15 @@ function bindStudioEditorEvents(rec) {
       saveStudio(true);
     }
 
+    function positionQuickResults() {
+      const wrap = inp.closest('.quick-add-wrap');
+      if (!wrap) return;
+      const rect = wrap.getBoundingClientRect();
+      const spaceBelow = window.innerHeight - rect.bottom;
+      const spaceAbove = rect.top;
+      resBox.classList.toggle('drop-up', spaceBelow < 250 && spaceAbove > 200);
+    }
+
     function updateQuickResults() {
       const q = inp.value.trim().toLowerCase();
       if (!q) {
@@ -13896,6 +14008,7 @@ function bindStudioEditorEvents(rec) {
         .slice(0, 8);
       if (!matches.length) {
         resBox.innerHTML = `<div style="padding:8px 10px; font-size:12px; color:var(--text-muted);">No matching paint in your Paint Rack</div>`;
+        positionQuickResults();
         resBox.classList.remove('hidden');
         return;
       }
@@ -13909,6 +14022,7 @@ function bindStudioEditorEvents(rec) {
           <span style="font-size:11px; color:var(--accent-text);">+ Add</span>
         </button>
       `).join('');
+      positionQuickResults();
       resBox.classList.remove('hidden');
     }
 
@@ -14614,8 +14728,102 @@ __modules['src/views/queueView.js'] = (function () {
 // Drag-and-Drop Priority Reordering, Velocity ETA Forecasting,
 // Paint Readiness Warnings, and "Up Next" Desk Spotlight
 // ==========================================================================
-const { store, STATUS_FLOW, STATUS_LABELS, formatMinutes, esc } = __modules['src/state/store.js'];
+const { store, STATUS_FLOW, STATUS_LABELS, formatMinutes, esc, toast, showModal, closeModal } = __modules['src/state/store.js'];
 let draggedJobId = null;
+
+function isJobInQueue(job) {
+  return Boolean(job) && job.inQueue !== false;
+}
+
+async function setJobInQueue(jobId, inQueue) {
+  const job = store.state.jobs.find(j => j.id === jobId);
+  if (!job) return;
+  store.pushUndo();
+  job.inQueue = Boolean(inQueue);
+  if (job.inQueue) {
+    const maxOrder = store.state.jobs.reduce((m, j) => Math.max(m, Number(j.queueOrder) || 0), 0);
+    job.queueOrder = maxOrder + 1;
+  }
+  job.updatedAt = Date.now();
+  await store.persist();
+  store.notify();
+  toast(
+    job.inQueue ? `Added "${job.title}" to Painting Queue` : `Removed "${job.title}" from Painting Queue`,
+    job.inQueue ? 'success' : 'info',
+    { undoable: true }
+  );
+}
+
+async function toggleJobInQueue(jobId) {
+  const job = store.state.jobs.find(j => j.id === jobId);
+  if (!job) return;
+  await setJobInQueue(jobId, !isJobInQueue(job));
+}
+
+function openAddToQueueModal() {
+  function render() {
+    const available = store.state.jobs
+      .filter(j => j.status !== 'done' && !isJobInQueue(j))
+      .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+
+    showModal('Add Jobs to Painting Queue', `
+      <div class="stack-md">
+        ${available.length ? `
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <p style="font-size:12px; color:var(--text-muted);">${available.length} active job(s) not currently in your queue.</p>
+            <button id="q-add-all-btn" type="button" class="btn btn-sm btn-soft">+ Add All (${available.length})</button>
+          </div>
+          <div class="stack-sm" style="max-height:380px; overflow-y:auto;">
+            ${available.map(j => `
+              <div class="card" style="padding:10px 12px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+                <div style="min-width:0;">
+                  <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+                    <strong class="truncate" style="font-size:13.5px;">${esc(j.title)}</strong>
+                    <span class="badge status-${j.status}">${STATUS_LABELS[j.status]}</span>
+                  </div>
+                  <p class="truncate" style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">
+                    ${esc(store.getFolderName(j.folderId))} · ${j.modelCount || 1} model(s)${j.points > 0 ? ` · ${j.points} pts` : ''}
+                  </p>
+                </div>
+                <button type="button" data-q-add-one="${esc(j.id)}" class="btn btn-sm btn-primary" style="flex-shrink:0;">+ Queue</button>
+              </div>
+            `).join('')}
+          </div>
+        ` : `
+          <div class="empty-state stack-sm">
+            <p style="font-weight:700;">All active jobs are already in your queue!</p>
+            <p style="font-size:12px; color:var(--text-muted);">Create a new paint job or remove items from the queue to manage what's on deck.</p>
+          </div>
+        `}
+        <div style="display:flex; justify-content:flex-end;">
+          <button id="q-add-close" type="button" class="btn btn-sm btn-secondary">Done</button>
+        </div>
+      </div>
+    `);
+
+    document.getElementById('q-add-close')?.addEventListener('click', closeModal);
+    document.getElementById('q-add-all-btn')?.addEventListener('click', async () => {
+      store.pushUndo();
+      let maxOrder = store.state.jobs.reduce((m, j) => Math.max(m, Number(j.queueOrder) || 0), 0);
+      for (const j of available) {
+        j.inQueue = true;
+        j.queueOrder = ++maxOrder;
+        j.updatedAt = Date.now();
+      }
+      await store.persist();
+      store.notify();
+      toast(`Added ${available.length} job(s) to Painting Queue`, 'success', { undoable: true });
+      closeModal();
+    });
+    document.getElementById('modal-body')?.querySelectorAll('[data-q-add-one]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        await setJobInQueue(btn.dataset.qAddOne, true);
+        render();
+      });
+    });
+  }
+  render();
+}
 
 function renderQueueView() {
   const root = document.getElementById('view-queue');
@@ -14623,9 +14831,10 @@ function renderQueueView() {
 
   const qf = store.queueFilters;
   const queued = store.state.jobs
-    .filter(j => (qf.showDone || j.status !== 'done') && (qf.folder === 'all' || j.folderId === qf.folder))
+    .filter(j => isJobInQueue(j) && (qf.showDone || j.status !== 'done') && (qf.folder === 'all' || j.folderId === qf.folder))
     .sort((a, b) => a.queueOrder - b.queueOrder);
 
+  const unqueuedCount = store.state.jobs.filter(j => j.status !== 'done' && !isJobInQueue(j)).length;
   const activeJobs = queued.filter(j => j.status !== 'done');
   const activeModels = activeJobs.reduce((s, j) => s + (Number(j.modelCount) || 1), 0);
   const estTotalRemaining = activeJobs.reduce((s, j) => s + store.estimateJobRemainingMinutes(j), 0);
@@ -14678,6 +14887,9 @@ function renderQueueView() {
         </div>
 
         <div class="toolbar">
+          <button id="btn-queue-add" type="button" class="btn btn-sm ${unqueuedCount > 0 ? 'btn-primary' : 'btn-soft'}">
+            + Add to Queue${unqueuedCount > 0 ? ` (${unqueuedCount})` : ''}
+          </button>
           <select id="queue-folder-sel" class="select select-sm" style="width:auto; min-width:160px;">
             <option value="all">All Folders</option>
             ${store.state.folders.map(f => `<option value="${esc(f.id)}" ${qf.folder === f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}
@@ -14692,7 +14904,7 @@ function renderQueueView() {
       ${spotlightHtml}
 
       ${queued.length ? `
-        <p style="font-size:11.5px; color:var(--text-muted);">Drag rows by <strong>⋮⋮</strong> or use <strong>↑ / ↓</strong> to reprioritize your desk backlog.</p>
+        <p style="font-size:11.5px; color:var(--text-muted);">Drag rows by <strong>⋮⋮</strong> or use <strong>↑ / ↓</strong> to reprioritize · Tap <strong>✕</strong> to remove from queue without deleting.</p>
         <div id="queue-rows-container" class="stack-sm">
           ${queued.map((job, idx) => {
             const nextStatus = STATUS_FLOW[Math.min(STATUS_FLOW.length - 1, STATUS_FLOW.indexOf(job.status) + 1)];
@@ -14733,6 +14945,7 @@ function renderQueueView() {
                   }
                   <button type="button" data-move-job="${esc(job.id)}" data-dir="-1" title="Move Up" class="btn btn-sm btn-secondary" style="padding:0 9px;">↑</button>
                   <button type="button" data-move-job="${esc(job.id)}" data-dir="1" title="Move Down" class="btn btn-sm btn-secondary" style="padding:0 9px;">↓</button>
+                  <button type="button" data-toggle-queue="${esc(job.id)}" title="Remove from Queue" class="btn btn-sm btn-ghost" style="color:var(--text-muted); padding:0 8px;">✕</button>
                 </div>
               </div>
             `;
@@ -14741,11 +14954,13 @@ function renderQueueView() {
       ` : `
         <div class="empty-state stack-sm">
           <p style="font-weight:600;">Your painting queue is clear!</p>
-          <p style="font-size:12.5px; color:var(--text-muted);">Toggle "Show Done" or add a new project to start your next miniature.</p>
+          <p style="font-size:12.5px; color:var(--text-muted);">Tap <strong>+ Add to Queue</strong> to pull jobs from your catalog, or add a new project.</p>
         </div>
       `}
     </div>
   `;
+
+  document.getElementById('btn-queue-add')?.addEventListener('click', openAddToQueueModal);
 
   document.getElementById('queue-folder-sel').addEventListener('change', e => {
     store.queueFilters.folder = e.target.value;
@@ -14792,7 +15007,7 @@ function renderQueueView() {
 }
 
 async function moveJobInQueue(jobId, dir) {
-  const sorted = [...store.state.jobs].sort((a, b) => a.queueOrder - b.queueOrder);
+  const sorted = store.state.jobs.filter(j => isJobInQueue(j)).sort((a, b) => a.queueOrder - b.queueOrder);
   const idx = sorted.findIndex(j => j.id === jobId);
   const targetIdx = idx + dir;
   if (idx < 0 || targetIdx < 0 || targetIdx >= sorted.length) return;
@@ -14805,7 +15020,7 @@ async function moveJobInQueue(jobId, dir) {
 }
 
 async function reorderJobBeforeTarget(sourceId, targetId) {
-  const sorted = [...store.state.jobs].sort((a, b) => a.queueOrder - b.queueOrder);
+  const sorted = store.state.jobs.filter(j => isJobInQueue(j)).sort((a, b) => a.queueOrder - b.queueOrder);
   const fromIdx = sorted.findIndex(j => j.id === sourceId);
   const toIdx = sorted.findIndex(j => j.id === targetId);
   if (fromIdx < 0 || toIdx < 0) return;
@@ -14817,7 +15032,7 @@ async function reorderJobBeforeTarget(sourceId, targetId) {
 }
 
 
-  return { renderQueueView, moveJobInQueue };
+  return { renderQueueView, moveJobInQueue, setJobInQueue, toggleJobInQueue, isJobInQueue, openAddToQueueModal };
 })();
 
 // --- Module: src/views/catalogView.js ---
@@ -14995,8 +15210,12 @@ function renderJobCardHtml(job) {
           ${paints.length ? swatchDots + extraPaints : `<span style="font-size:11.5px; color:var(--text-muted);">No paints linked yet</span>`}
         </div>
 
-        <div style="margin-top:auto; padding-top:10px; border-top:1px solid var(--border-subtle); display:flex; align-items:center; gap:6px;">
+        <div style="margin-top:auto; padding-top:10px; border-top:1px solid var(--border-subtle); display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
           <button type="button" data-open-job="${esc(job.id)}" class="btn btn-sm btn-secondary" style="flex:1;">Details</button>
+          ${job.status !== 'done'
+            ? `<button type="button" data-toggle-queue="${esc(job.id)}" class="btn btn-sm ${job.inQueue !== false ? 'btn-soft' : 'btn-secondary'}" title="${job.inQueue !== false ? 'Remove from Painting Queue' : 'Add to Painting Queue'}">${job.inQueue !== false ? '✓ Queue' : '+ Queue'}</button>`
+            : ''
+          }
           <button type="button" data-launch-desk="${esc(job.id)}" class="btn btn-sm btn-soft" title="Open Hands-Free Desk Focus Mode">🎯 Desk</button>
           ${isTiming
             ? `<button type="button" data-stop-timer="1" class="btn btn-sm btn-primary">Pause</button>`
@@ -15069,6 +15288,11 @@ function openNewJobModal() {
         <textarea name="notes" rows="2" placeholder="Primer color, sub-assemblies, basing plan..." class="textarea"></textarea>
       </div>
 
+      <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--text-secondary); cursor:pointer;">
+        <input type="checkbox" name="inQueue" checked style="accent-color:var(--accent); width:16px; height:16px;" />
+        <span>Add to Painting Queue right away</span>
+      </label>
+
       <div style="display:flex; justify-content:flex-end; gap:8px; padding-top:6px;">
         <button type="button" id="cancel-new-job" class="btn btn-secondary">Cancel</button>
         <button type="submit" class="btn btn-primary">Create Paint Job</button>
@@ -15092,6 +15316,7 @@ function openNewJobModal() {
       folderId: fd.get('folderId'),
       tags: String(fd.get('tags') || '').split(',').map(s => s.trim()).filter(Boolean),
       status: fd.get('status'),
+      inQueue: fd.get('inQueue') === 'on',
       queueOrder: maxOrder + 1,
       paintIds: [],
       appliedRecipeIds: [],
@@ -15148,6 +15373,10 @@ function openJobModal(jobId) {
         <div style="display:flex; flex-wrap:wrap; gap:6px;">
           <button id="jm-open-desk" type="button" class="btn btn-sm btn-primary">🎯 Launch Desk Focus Mode</button>
           <button id="jm-pull-paints" type="button" class="btn btn-sm btn-soft" title="Checklist of paints to pull for this session">🧰 Pull Paints</button>
+          ${job.status !== 'done'
+            ? `<button id="jm-toggle-queue" type="button" class="btn btn-sm ${job.inQueue !== false ? 'btn-soft' : 'btn-secondary'}">${job.inQueue !== false ? '✓ In Queue' : '+ Add to Queue'}</button>`
+            : ''
+          }
           <button id="jm-social-card" type="button" class="btn btn-sm btn-soft">🖼 Shareable Recipe Card (PNG)</button>
           ${(job.photos || []).length >= 2
             ? `<button id="jm-compare-photos" type="button" class="btn btn-sm btn-sky">⇄ Before / After Slider</button>`
@@ -15478,6 +15707,11 @@ function bindJobModalEvents(job) {
 
   document.getElementById('jm-pull-paints')?.addEventListener('click', () => {
     __modules['src/views/sessionPrep.js'].openSessionPrepModal(job.id);
+  });
+
+  document.getElementById('jm-toggle-queue')?.addEventListener('click', async () => {
+    await __modules['src/views/queueView.js'].toggleJobInQueue(job.id);
+    openJobModal(job.id);
   });
 
   document.getElementById('jm-social-card')?.addEventListener('click', () => openSocialCardModal(job));
@@ -16398,7 +16632,7 @@ const ACHIEVEMENTS = [
   { id: 'rack_500',       cat: 'rack', tier: 'platinum', icon: '🏰', name: 'Hobby Store in a Box',  desc: 'Own 500 paints.',                                   target: 500, value: c => c.paintCount },
   { id: 'rack_brands',    cat: 'rack', tier: 'silver',   icon: '🧭', name: 'Brand Explorer',        desc: 'Own paints from 5 different brands.',               target: 5,   value: c => c.brandCount },
   { id: 'rack_types',     cat: 'rack', tier: 'silver',   icon: '🔬', name: 'Chemist',               desc: 'Own 6 different paint types.',                      target: 6,   value: c => c.paintTypeCount },
-  { id: 'rack_all_types', cat: 'rack', tier: 'gold',     icon: '⚗️', name: 'Master Chemist',        desc: 'Own all 9 paint types.',                            target: 9,   value: c => c.paintTypeCount },
+  { id: 'rack_all_types', cat: 'rack', tier: 'gold',     icon: '⚗️', name: 'Master Chemist',        desc: 'Own all 10 paint types.',                           target: 10,  value: c => c.paintTypeCount },
   { id: 'rack_wheel',     cat: 'rack', tier: 'gold',     icon: '🎡', name: 'Full Spectrum',         desc: 'Own a paint in all 12 slices of the color wheel.',  target: 12,  value: c => c.hueSlices },
   { id: 'rack_stocked',   cat: 'rack', tier: 'bronze',   icon: '✅', name: 'Well Stocked',          desc: 'Have 20 or more paints with none marked Out.',      target: 1,   value: c => c.wellStocked },
 
@@ -17302,7 +17536,7 @@ const { uid, migrateStateToV2, mergeStates, adoptSyncedState, saveSnapshot, list
 const { store, createSeedState, STATUS_FLOW, STATUS_LABELS, esc, toast, showModal, closeModal, confirmDialog, downloadFile } = __modules['src/state/store.js'];
 const { startTimerForJob, stopAndLogTimer, syncTimerLoop } = __modules['src/state/timer.js'];
 const { renderCatalogView, openNewJobModal, openJobModal } = __modules['src/views/catalogView.js'];
-const { renderQueueView, moveJobInQueue } = __modules['src/views/queueView.js'];
+const { renderQueueView, moveJobInQueue, toggleJobInQueue } = __modules['src/views/queueView.js'];
 const { renderRecipesView, openRecipeModal, openApplyRecipeModal } = __modules['src/views/recipesView.js'];
 const { renderPaintsView, refreshPaintsView, notePaintsViewHidden, openPaintModal, openEquivalenceModal } = __modules['src/views/paintsView.js'];
 const { renderStatsView } = __modules['src/views/statsView.js'];
@@ -17347,7 +17581,7 @@ function updateHeaderAndNavBadges() {
           : 'Linked Local File & JSON Backup';
   }
 
-  const activeQueueCount = store.state.jobs.filter(j => j.status !== 'done').length;
+  const activeQueueCount = store.state.jobs.filter(j => j.status !== 'done' && j.inQueue !== false).length;
   const shop = store.computeShoppingList();
 
   document.querySelectorAll('[data-badge-queue]').forEach(el => {
@@ -17775,7 +18009,7 @@ async function openBackupSyncModal() {
             <li><strong>When you sit down to paint:</strong> tap <em>Smart Merge File(s)</em>, open that folder and pick <code>minipaint_studio_sync.json</code>. If iCloud made copies like <code>… 2.json</code>, select them all and they're merged together.</li>
             <li><strong>When you're done:</strong> tap <em>Save to Files / iCloud</em>, choose <em>Save to Files</em>, pick the same folder and replace the old file.</li>
             <li><strong>On a Mac or PC with Chrome or Edge</strong>, use <em>Link Existing .json File</em> above on the same iCloud Drive file instead. It saves on every edit and checks for changes from your phone whenever you come back to the app.</li>
-            <li><strong>Safari on a Mac:</strong> set Safari › Settings › General › File download location to the same iCloud Drive folder, so <em>Save Sync File</em> lands there directly.</li>
+            <li><strong>Safari on a Mac:</strong> set Safari › Settings › General › File download location to <strong>Ask for each download</strong> (to get a save-location popup every time) or directly to your iCloud Drive folder.</li>
           </ol>
         </details>
       </div>
@@ -18012,6 +18246,9 @@ function bindGlobalEvents() {
 
     const moveJ = e.target.closest('[data-move-job]');
     if (moveJ) return moveJobInQueue(moveJ.dataset.moveJob, Number(moveJ.dataset.dir));
+
+    const toggleQ = e.target.closest('[data-toggle-queue]');
+    if (toggleQ) return toggleJobInQueue(toggleQ.dataset.toggleQueue);
 
     const advJ = e.target.closest('[data-advance-job]');
     if (advJ) {
