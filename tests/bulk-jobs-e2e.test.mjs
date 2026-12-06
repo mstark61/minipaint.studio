@@ -261,3 +261,42 @@ test('size achievements read the model count', async () => {
   assert.equal(ach.job_batch, 'Finish a job of 10 or more models.');
   await context.close();
 });
+
+test('Mass Add recipe picker puts the chosen recipe and its paints on every job', async () => {
+  const { context, page, errors } = await openApp({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const rec = await page.evaluate(() => {
+    const { store } = window.__modules['src/state/store.js'];
+    const r = store.state.recipes[0];
+    const ids = new Set();
+    (r.sections || []).forEach(s => (s.steps || []).forEach(st => { if (st.paintId) ids.add(st.paintId); (st.components || []).forEach(c => c.paintId && ids.add(c.paintId)); }));
+    return { id: r.id, name: r.name, paints: [...ids].sort() };
+  });
+  await page.locator('#btn-mass-add').click();
+  await page.locator('#ma-lines').fill('Assault Squad x5\nVanguard Veterans x5');
+  await page.locator('#ma-recipe-btn').click();
+  await page.locator('#ma-recipe-search').fill(rec.name.slice(0, 6));
+  await page.locator(`[data-ma-recipe="${rec.id}"]`).click();
+  await page.locator('#ma-recipe-btn').click(); // Done
+  assert.equal(await page.locator('.bulk-recipe-chip').count(), 1);
+  assert.match(await page.locator('#ma-preview').textContent(), new RegExp(`Every job gets\\s+${rec.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+
+  // Remove and re-add from the chip list
+  await page.locator('[data-ma-recipe-remove]').click();
+  assert.equal(await page.locator('.bulk-recipe-chip').count(), 0);
+  await page.locator('#ma-recipe-btn').click();
+  await page.locator(`[data-ma-recipe="${rec.id}"]`).click();
+
+  await page.locator('#ma-submit').click();
+  await page.waitForSelector('.toast-item:has-text("Added 2 jobs")');
+  const jobs = await page.evaluate(() => window.__modules['src/state/store.js'].store.state.jobs.slice(-2)
+    .map(j => ({ title: j.title, recipes: j.appliedRecipeIds, paints: [...j.paintIds].sort() })));
+  for (const j of jobs) {
+    assert.deepEqual(j.recipes, [rec.id]);
+    assert.deepEqual(j.paints, rec.paints);
+  }
+  // Each job gets its own copy of the lists
+  const shared = await page.evaluate(() => { const js = window.__modules['src/state/store.js'].store.state.jobs.slice(-2); return js[0].paintIds === js[1].paintIds; });
+  assert.equal(shared, false);
+  assert.deepEqual(errors, []);
+  await context.close();
+});

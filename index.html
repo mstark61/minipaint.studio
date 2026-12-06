@@ -1817,6 +1817,18 @@ body.ra-open { overflow: hidden; }
   .bulk-toolbar-btns .btn { flex: 1; }
   .bulk-actions .btn { flex: 1; }
 }
+.bulk-recipe-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.bulk-recipe-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.bulk-recipe-chips:empty { display: none; }
+.bulk-recipe-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 600; background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.4); color: var(--accent-text); }
+.bulk-recipe-chip button { width: 26px; height: 26px; border-radius: 999px; font-size: 16px; line-height: 1; color: inherit; background: transparent; }
+.bulk-recipe-picker { display: flex; flex-direction: column; gap: 6px; }
+.bulk-recipe-list { max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; background: var(--bg-inset); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 4px; }
+.bulk-recipe-opt { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; padding: 6px 10px; border-radius: var(--radius-md); text-align: left; background: transparent; color: var(--text-primary); font-size: 13.5px; border: 1px solid transparent; }
+.bulk-recipe-opt:hover { background: var(--bg-elevated); }
+.bulk-recipe-opt.is-on { border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.1); color: var(--accent-text); }
+.bulk-recipe-name { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+.bulk-recipe-dots { display: inline-flex; gap: 3px; flex-shrink: 0; }
   </style>
 </head>
 <body>
@@ -15234,7 +15246,21 @@ function findFolderByName(name) {
 }
 
 // Build complete job objects (same shape as the New Job modal) from parsed lines.
+// Every paint a recipe uses (same rule as applyRecipeToJob in recipesView.js)
+function recipePaintIds(rec) {
+  const ids = [];
+  (rec && rec.sections || []).forEach(sec => (sec.steps || []).forEach(st => {
+    if (st.paintId && !ids.includes(st.paintId)) ids.push(st.paintId);
+    (st.components || []).forEach(c => { if (c.paintId && !ids.includes(c.paintId)) ids.push(c.paintId); });
+  }));
+  return ids;
+}
+
 function buildMassAddJobs(rows, opts = {}) {
+  const recipes = (Array.isArray(opts.recipeIds) ? opts.recipeIds : [])
+    .map(id => store.state.recipes.find(r => r.id === id)).filter(Boolean);
+  const recipeIds = recipes.map(r => r.id);
+  const recipePaints = [...new Set(recipes.flatMap(recipePaintIds))];
   const status = opts.status && STATUS_FLOW.includes(opts.status) ? opts.status : 'unbuilt';
   const sharedTags = Array.isArray(opts.tags) ? opts.tags : [];
   let order = store.state.jobs.reduce((mx, j) => Math.max(mx, j.queueOrder || 0), 0);
@@ -15254,8 +15280,8 @@ function buildMassAddJobs(rows, opts = {}) {
       status: st,
       inQueue: opts.inQueue !== false,
       queueOrder: ++order,
-      paintIds: [],
-      appliedRecipeIds: [],
+      paintIds: [...recipePaints],
+      appliedRecipeIds: [...recipeIds],
       completedSteps: [],
       batchMatrix: {},
       subAssemblies: [],
@@ -15338,6 +15364,18 @@ function openMassAddModal() {
         </div>
       </div>
 
+      <div class="stack-sm">
+        <div class="bulk-recipe-head">
+          <span class="field-label" style="margin:0;">Recipe for every job</span>
+          <button type="button" id="ma-recipe-btn" class="btn btn-sm btn-soft" ${store.state.recipes.length ? '' : 'disabled title="Save a recipe first"'}>+ Choose recipe</button>
+        </div>
+        <div id="ma-recipe-chips" class="bulk-recipe-chips"></div>
+        <div id="ma-recipe-picker" class="bulk-recipe-picker hidden">
+          <input id="ma-recipe-search" type="search" class="input" placeholder="Search recipes…" autocomplete="off" />
+          <div id="ma-recipe-list" class="bulk-recipe-list" role="listbox" aria-label="Recipes"></div>
+        </div>
+      </div>
+
       <div class="bulk-row-wrap">
         <label class="bulk-check">
           <input type="checkbox" name="inQueue" ${prefs.inQueue === false ? '' : 'checked'} />
@@ -15374,9 +15412,72 @@ function openMassAddModal() {
       newFolderName: fd.get('folderId') === '__new__' ? String(fd.get('newFolder') || '').trim() : '',
       tags: String(fd.get('tags') || '').split(',').map(s => s.trim()).filter(Boolean),
       inQueue: fd.get('inQueue') === 'on',
-      skipDupes: fd.get('skipDupes') === 'on'
+      skipDupes: fd.get('skipDupes') === 'on',
+      recipeIds: [...chosenRecipes]
     };
   };
+
+  // Recipe picker: tap to add or remove; the chosen recipes go on every job
+  const chosenRecipes = [];
+  const recipeBtn = document.getElementById('ma-recipe-btn');
+  const recipePicker = document.getElementById('ma-recipe-picker');
+  const recipeSearch = document.getElementById('ma-recipe-search');
+  const recipeList = document.getElementById('ma-recipe-list');
+  const recipeChips = document.getElementById('ma-recipe-chips');
+  const recipeDots = rec => recipePaintIds(rec).map(id => store.getPaint(id)).filter(Boolean).slice(0, 6)
+    .map(p => `<span class="swatch-dot" style="background-color:${esc(p.hex)};"></span>`).join('');
+  const renderRecipeList = () => {
+    const q = recipeSearch.value.trim().toLowerCase();
+    const list = store.state.recipes
+      .filter(r => !q || [r.name, ...(r.tags || []), store.getFolderName(r.folderId)].join(' ').toLowerCase().includes(q))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    recipeList.innerHTML = list.length ? list.map(r => {
+      const on = chosenRecipes.includes(r.id);
+      return `<button type="button" role="option" aria-selected="${on}" data-ma-recipe="${esc(r.id)}" class="bulk-recipe-opt ${on ? 'is-on' : ''}">
+        <span class="bulk-recipe-name">${on ? '✓ ' : ''}${esc(r.name)}</span>
+        <span class="bulk-recipe-dots">${recipeDots(r)}</span>
+      </button>`;
+    }).join('') : '<p class="bulk-muted">No recipes match.</p>';
+  };
+  const renderRecipeChips = () => {
+    recipeChips.innerHTML = chosenRecipes.map(id => {
+      const r = store.state.recipes.find(x => x.id === id);
+      return r ? `<span class="bulk-recipe-chip">${esc(r.name)}<button type="button" data-ma-recipe-remove="${esc(id)}" aria-label="Remove ${esc(r.name)}">×</button></span>` : '';
+    }).join('');
+    recipeBtn.textContent = recipePicker.classList.contains('hidden') ? (chosenRecipes.length ? '+ Add another' : '+ Choose recipe') : 'Done';
+  };
+  const toggleRecipe = id => {
+    const k = chosenRecipes.indexOf(id);
+    if (k >= 0) chosenRecipes.splice(k, 1); else chosenRecipes.push(id);
+    renderRecipeList();
+    renderRecipeChips();
+    renderPreview();
+  };
+  recipeBtn.addEventListener('click', () => {
+    recipePicker.classList.toggle('hidden');
+    if (!recipePicker.classList.contains('hidden')) {
+      recipeSearch.value = '';
+      renderRecipeList();
+      recipeSearch.focus();
+    }
+    renderRecipeChips();
+  });
+  recipeSearch.addEventListener('input', renderRecipeList);
+  recipeSearch.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const first = recipeList.querySelector('[data-ma-recipe]');
+      if (first) toggleRecipe(first.dataset.maRecipe);
+    }
+  });
+  recipeList.addEventListener('click', e => {
+    const b = e.target.closest('[data-ma-recipe]');
+    if (b) toggleRecipe(b.dataset.maRecipe);
+  });
+  recipeChips.addEventListener('click', e => {
+    const b = e.target.closest('[data-ma-recipe-remove]');
+    if (b) toggleRecipe(b.dataset.maRecipeRemove);
+  });
 
   const plan = () => {
     const opts = readOpts();
@@ -15410,6 +15511,7 @@ function openMassAddModal() {
       <p class="bulk-summary"><strong>${jobs.length}</strong> job${jobs.length === 1 ? '' : 's'} · ${models} model${models === 1 ? '' : 's'}${pts ? ` · ${pts} pts` : ''}
         ${skipped.length ? `<span class="bulk-warn"> · ${skipped.length} skipped (already on Home or repeated)</span>` : ''}
         ${needsFolderName ? '<span class="bulk-warn"> · name the new folder</span>' : ''}</p>
+      ${opts.recipeIds.length ? `<p class="bulk-muted" style="margin:0 0 6px;">Every job gets ${opts.recipeIds.map(id => `<strong>${esc(store.state.recipes.find(r => r.id === id)?.name || '')}</strong>`).join(' + ')} and ${jobs[0] ? jobs[0].paintIds.length : 0} paint${jobs[0] && jobs[0].paintIds.length === 1 ? '' : 's'}.</p>` : ''}
       <ul class="bulk-list">
         ${shown.map(j => `<li>
           <span class="bulk-title">${esc(j.title)}</span>
@@ -15436,7 +15538,8 @@ function openMassAddModal() {
     writeMassAddPrefs({ status: opts.status, modelCount: opts.modelCount, folderId: opts.folderId, inQueue: opts.inQueue, skipDupes: opts.skipDupes });
     const n = await commitNewJobs(jobs, { newFolderName: opts.newFolderName, label: `Mass Add (${jobs.length})` });
     closeModal();
-    toast(`Added ${n} job${n === 1 ? '' : 's'} as ${STATUS_LABELS[opts.status]}`, 'success', { onUndo: () => store.popUndo() });
+    const withRecipe = opts.recipeIds.length ? ` with ${opts.recipeIds.length === 1 ? (store.state.recipes.find(r => r.id === opts.recipeIds[0])?.name || 'recipe') : opts.recipeIds.length + ' recipes'}` : '';
+    toast(`Added ${n} job${n === 1 ? '' : 's'} as ${STATUS_LABELS[opts.status]}${withRecipe}`, 'success', { onUndo: () => store.popUndo() });
   });
 
   renderPreview();
