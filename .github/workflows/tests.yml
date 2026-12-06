@@ -20,6 +20,8 @@ jobs:
         run: node --test sync-engine.test.mjs
       - name: Photo palette unit tests
         run: node --test photo-palette.test.mjs
+      - name: Feature pack unit tests
+        run: node --test feature-pack.test.mjs
       - name: Install Playwright
         run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
       - name: In-browser sync tests
@@ -34,3 +36,5 @@ jobs:
         run: node --test paint-tools-e2e.test.mjs
       - name: In-browser achievements tests
         run: node --test achievements-e2e.test.mjs
+      - name: In-browser feature pack tests
+        run: node --test feature-pack-e2e.test.mjs
