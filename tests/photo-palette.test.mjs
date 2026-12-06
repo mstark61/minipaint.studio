@@ -151,19 +151,51 @@ test('Add area joins a second tap to the same part, Erase removes, Size grows an
   const sel = PP.prepareSelection(buf);
   const tap = (x, y) => { const geo = PP.geodesicFrom(buf, sel, x, y); return { x, y, geo, T: PP.autoThreshold(geo, buf, sel) }; };
   const upper = tap(50, 30), lower = tap(50, 70);
-  const one = PP.buildPartMask(buf, { seeds: [upper], erases: [], size: 0 });
-  const both = PP.buildPartMask(buf, { seeds: [upper, lower], erases: [], size: 0 });
+  const one = PP.buildPartMask(buf, { seeds: [upper], erases: [], size: 0, similar: false });
+  const both = PP.buildPartMask(buf, { seeds: [upper, lower], erases: [], size: 0, similar: false });
   assert.equal(one[70 * w + 50], 0, 'one tap stays above the band');
   assert.equal(both[70 * w + 50], 1, 'second tap adds the lower half');
   assert.ok(area(both) > area(one) * 1.6);
   assert.equal(both[50 * w + 50], 0, 'the gold band is not part of the blue part');
   assert.equal(both[5 * w + 5], 0, 'background stays out');
 
-  const erased = PP.buildPartMask(buf, { seeds: [upper, lower], erases: [tap(50, 72)], size: 0 });
+  const erased = PP.buildPartMask(buf, { seeds: [upper, lower], erases: [tap(50, 72)], size: 0, similar: false });
   assert.equal(erased[70 * w + 50], 0, 'erase removes the lower half again');
   assert.equal(erased[30 * w + 50], 1, 'and keeps the upper half');
 
-  const small = PP.buildPartMask(buf, { seeds: [upper], erases: [], size: -1 });
-  const big = PP.buildPartMask(buf, { seeds: [upper], erases: [], size: 1 });
+  const small = PP.buildPartMask(buf, { seeds: [upper], erases: [], size: -1, similar: false });
+  const big = PP.buildPartMask(buf, { seeds: [upper], erases: [], size: 1, similar: false });
   assert.ok(area(small) <= area(one) && area(one) <= area(big), 'size slider is monotonic');
 });
+test('Same color elsewhere picks up the other piece of the same paint, not the trim or backdrop', () => {
+  const { rgba, w, h } = splitPart();
+  const buf = PP.buildLabBuffer(rgba, w, h);
+  const sel = PP.prepareSelection(buf);
+  const geo = PP.geodesicFrom(buf, sel, 50, 40);
+  const seed = { x: 50, y: 40, geo, T: PP.autoThreshold(geo, buf, sel) };
+  const alone = PP.buildPartMask(buf, { seeds: [seed], erases: [], size: 0, similar: false }, sel);
+  const spread = PP.buildPartMask(buf, { seeds: [seed], erases: [], size: 0 }, sel);
+  assert.equal(alone[56 * w + 50], 0, 'on its own the tap stops at the gold band');
+  assert.equal(spread[56 * w + 50], 1, 'the blue just below the band joins');
+  assert.equal(spread[50 * w + 50], 0, 'the gold band stays out');
+  assert.equal(spread[5 * w + 5], 0, 'the backdrop stays out');
+});
+
+test('a phone screenshot is cropped to the photo between the app bars', () => {
+  const W = 100, H = 220;
+  const d = new Uint8ClampedArray(W * H * 4);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4;
+    let v = [0, 0, 0];
+    if (y >= 50 && y < 150) v = [100 + (x * 7 + y * 3) % 40, 90 + (x * 5) % 30, 80 + (y * 11) % 35]; // the photo
+    else if ((y === 170 || y === 171) && x > 10 && x < 40) v = [255, 255, 255]; // caption text
+    d[i] = v[0]; d[i + 1] = v[1]; d[i + 2] = v[2]; d[i + 3] = 255;
+  }
+  const c = PP.cropFromRgba(d, W, H);
+  assert.ok(c, 'found a crop');
+  assert.equal(c.y, 50); assert.equal(c.h, 100); assert.equal(c.w, 100);
+  // A normal photo (busy edges) is left alone
+  const busy = new Uint8ClampedArray(W * H * 4).map((_, i) => (i * 37) % 251);
+  assert.equal(PP.cropFromRgba(busy, W, H), null);
+});
+

@@ -1381,6 +1381,52 @@ button:disabled {
   padding: 4px;
 }
 
+.pw-b { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
+.pw-stage { position: relative; border-radius: 16px; overflow: hidden; background: #000; display: flex; justify-content: center; }
+.pw-stage canvas { display: block; width: auto; height: auto; max-width: 100%; max-height: 72vh; }
+.pw-rail { position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.pw-rail button { width: 44px; height: 44px; border-radius: 12px; border: none; background: rgba(6, 9, 17, 0.82); color: var(--text-primary); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.pw-rail button.on { background: var(--accent); color: #111827; }
+.pw-rail button:disabled { opacity: 0.35; cursor: default; }
+.pw-hint { position: absolute; left: 10px; bottom: 10px; right: 64px; padding: 7px 11px; border-radius: 12px; background: rgba(6, 9, 17, 0.85); font-size: 12.5px; color: var(--text-secondary); pointer-events: none; }
+.pw-sheet { background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: 18px; padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.pw-handle { display: none; align-self: center; width: 40px; height: 5px; border-radius: 3px; background: var(--border-strong); }
+.pw-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+.pw-chip { min-height: 40px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--border-default); background: transparent; color: var(--text-secondary); font-size: 13px; white-space: nowrap; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; flex-shrink: 0; }
+.pw-chip.on { border: 2px solid var(--pc, var(--accent)); background: var(--bg-elevated); color: var(--text-primary); font-weight: 700; }
+.pw-toolbar { display: flex; gap: 6px; overflow-x: auto; }
+.pw-tool { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; min-width: 52px; padding: 6px 8px; border-radius: 12px; border: 1px solid var(--border-default); background: var(--bg-surface); color: var(--text-secondary); font-size: 11px; cursor: pointer; flex: 1 0 auto; }
+.pw-tool.on { background: var(--accent); color: #111827; border-color: var(--accent); font-weight: 700; }
+.pw-tool:disabled { opacity: 0.35; cursor: default; }
+.pw-chip-wide { width: 100%; justify-content: space-between; }
+.pw-card { background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: 14px; padding: 10px 12px; color: var(--text-primary); text-align: left; }
+.pw-card-open { border-width: 2px; }
+.pw-card-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; cursor: pointer; font-size: 13px; }
+.pw-stepper { display: flex; gap: 6px; }
+.pw-stepper button { flex: 1; display: flex; flex-direction: column; gap: 5px; background: none; border: none; color: var(--text-muted); font-size: 11.5px; text-align: left; padding: 0; cursor: pointer; }
+.pw-stepper button span { display: block; height: 4px; border-radius: 2px; background: var(--border-default); }
+.pw-stepper button.on, .pw-stepper button.done { color: var(--text-primary); }
+.pw-stepper button.on span, .pw-stepper button.done span { background: var(--accent); }
+.pw-stepper button:disabled { cursor: default; }
+.pw-a .pw-stage canvas, .pw-c .pw-stage canvas { max-height: 56vh; }
+.pw-a-thumb .pw-stage canvas { max-height: 26vh; }
+.pw-a, .pw-c { max-width: 640px; margin: 0 auto; width: 100%; }
+.pw-seg { display: flex; border: 1px solid var(--border-default); border-radius: 12px; overflow: hidden; }
+.pw-seg label { flex: 1; text-align: center; padding: 8px 6px; font-size: 12.5px; cursor: pointer; color: var(--text-secondary); }
+.pw-seg label.on { background: var(--bg-elevated); color: var(--text-primary); font-weight: 700; }
+.pw-seg input { position: absolute; opacity: 0; pointer-events: none; }
+.pw-savebar .btn:disabled { opacity: 0.45; }
+.pw-tone-row .paint-pick-btn { flex-wrap: wrap; max-width: 100%; white-space: normal; }
+.pw-tone-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: var(--bg-inset); }
+.pw-savebar { display: flex; gap: 8px; align-items: center; padding-top: 4px; border-top: 1px solid var(--border-subtle); }
+@media (max-width: 760px) {
+  .pw-b { grid-template-columns: 1fr; gap: 0; }
+  .pw-stage { position: sticky; top: 0; z-index: 3; border-radius: 14px; }
+  .pw-stage canvas { max-height: 46vh; }
+  .pw-sheet { border-radius: 20px 20px 0 0; margin-top: -14px; position: relative; z-index: 4; }
+  .pw-handle { display: block; }
+}
+
 .pw-step-row,
 .cv-row {
   display: grid;
@@ -5376,7 +5422,46 @@ function inpaintGlare(buf, src) {
 function prepareSelection(buf) {
   // Fill glare first, then smooth, so a hot spot doesn't leave a bright halo
   const filled = inpaintGlare(buf, buf);
-  return blurLab({ ...filled, valid: buf.valid });
+  const sel = blurLab({ ...filled, valid: buf.valid });
+  sel.bg = findBackdrop(buf, sel);
+  return sel;
+}
+
+// Backdrop: smooth area connected to the photo's frame (paper, a lightbox, a
+// plain wall). Grown from every frame pixel across only gentle colour steps,
+// and never far from the colour where it started. A tap on the miniature then
+// can't leak into it. Busy backgrounds (a cutting mat) barely grow, which is
+// fine: they have strong edges of their own. Returns null if it's tiny.
+const BG_STEP = 2.6, BG_DRIFT = 14;
+function findBackdrop(buf, sel) {
+  const { w, h } = buf;
+  const n = w * h;
+  const bg = new Uint8Array(n);
+  const oL = new Float32Array(n), oA = new Float32Array(n), oB = new Float32Array(n);
+  const stack = [];
+  for (let p = 0; p < n; p++) {
+    const x = p % w, y = (p - x) / w;
+    if (x === 0 || y === 0 || x === w - 1 || y === h - 1) {
+      bg[p] = 1; oL[p] = sel.L[p]; oA[p] = sel.A[p]; oB[p] = sel.B[p]; stack.push(p);
+    }
+  }
+  let count = stack.length;
+  while (stack.length) {
+    const p = stack.pop();
+    const x = p % w;
+    const nb = [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, p - w, p + w];
+    for (const q of nb) {
+      if (q < 0 || q >= n || bg[q] || !buf.valid[q]) continue;
+      const dl = sel.L[q] - sel.L[p], da = sel.A[q] - sel.A[p], db = sel.B[q] - sel.B[p];
+      if (Math.sqrt(dl * dl + da * da + db * db) > BG_STEP) continue;
+      const el = sel.L[q] - oL[p], ea = sel.A[q] - oA[p], eb = sel.B[q] - oB[p];
+      if (Math.sqrt(el * el * 0.5 + ea * ea + eb * eb) > BG_DRIFT) continue;
+      bg[q] = 1; oL[q] = oL[p]; oA[q] = oA[p]; oB[q] = oB[p];
+      stack.push(q); count++;
+    }
+  }
+  // Single frame pixels don't count; need a real area
+  return count > n * 0.06 ? bg : null;
 }
 
 // Min-heap of pixel indices keyed by cost
@@ -5445,6 +5530,8 @@ function geodesicFrom(buf, sel, sx, sy, opts = {}) {
   const done = new Uint8Array(n);
   const heap = makeHeap(n * 2 + 8);
   const seed = sy * w + sx;
+  // Stay out of the backdrop, unless the tap is on it
+  const bg = sel.bg && !sel.bg[seed] ? sel.bg : null;
   D[seed] = 0;
   heap.push(seed, 0);
 
@@ -5471,6 +5558,7 @@ function geodesicFrom(buf, sel, sx, sy, opts = {}) {
       // Very large lightness jumps are still edges (black trim on white armour)
       const rawL = Math.abs(qL - pL);
       if (rawL > 12) c += (rawL - 12) * 0.6;
+      if (bg && bg[q]) c += 40;
       // 'max': a path is as costly as its strongest edge (whole shaded parts stay cheap);
       // 'sum': costs add up along the path.
       const nd = combine === 'max' ? Math.max(d, c) + 0.0005 : d + c;
@@ -5495,6 +5583,7 @@ function idxAtCost(D, order, count, T) {
   return lo;
 }
 
+const DRIFT_SOFT = 8, BG_EDGE_W = 0.5;
 function autoThreshold(geo, buf, sel, opts = {}) {
   const { minFrac = 0.001, maxFrac = 0.6, mode = 'combo' } = opts;
   const win = 0.5;
@@ -5521,31 +5610,45 @@ function autoThreshold(geo, buf, sel, opts = {}) {
   const frameLen = 2 * (w + h) * fm;
   const seedNearEdge = (() => { const x = geo.x, y = geo.y; return x < w * 0.12 || y < h * 0.12 || x > w * 0.88 || y > h * 0.88; })();
   let framePix = 0;
+  // Edges against the backdrop say nothing about where this part ends
+  const bgOff = sel.bg && !sel.bg[geo.seed] ? sel.bg : null;
+  // A part is mostly one colour: sizes that swallow other colours score lower
+  const sA = geo.seedLab.a, sB = geo.seedLab.b;
+  const abTol = 5 + 0.22 * Math.hypot(sA, sB);
+  let driftSum = 0;
   let best = ks[ks.length - 1], bestScore = -Infinity;
   for (const k of ks) {
-    while (filled < k) { const p = order[filled++]; inMask[p] = 1; if (onFrame(p)) framePix++; }
+    while (filled < k) {
+      const p = order[filled++]; inMask[p] = 1; if (onFrame(p)) framePix++;
+      const dr = Math.hypot(sel.A[p] - sA, sel.B[p] - sB) - abTol;
+      if (dr > 0) driftSum += dr;
+    }
     if (!seedNearEdge && framePix > frameLen * 0.04) break;
     const T = D[order[k - 1]];
+    if (bgOff && T >= 30) break; // would have to cross the backdrop
     const lo = idxAtCost(D, order, count, T / 1.25 - win), hi = idxAtCost(D, order, count, T * 1.25 + win);
     const stability = (hi - lo) / k;
     // edge contrast along the boundary
-    let sum = 0, edges = 0;
+    let sum = 0, edges = 0, bgEdges = 0;
     for (let i = 0; i < k; i++) {
       const p = order[i];
       const x = p % w;
       const nb = [x < w - 1 ? p + 1 : -1, x > 0 ? p - 1 : -1, p + w < n ? p + w : -1, p - w];
       for (const q of nb) {
         if (q < 0 || inMask[q]) continue;
+        if (bgOff && bgOff[q]) { edges += BG_EDGE_W; bgEdges++; continue; }
         const dl = sel.L[q] - sel.L[p], da = sel.A[q] - sel.A[p], db = sel.B[q] - sel.B[p];
         sum += Math.sqrt(dl * dl + da * da + db * db);
         edges++;
       }
     }
+    // Mostly backdrop all round and big: that's the whole miniature, not a part
+    if (bgEdges > (edges - bgEdges * BG_EDGE_W + bgEdges) * 0.6 && k > n * 0.06) continue;
     const contrast = edges ? sum / edges : 0;
     let score;
     if (mode === 'mser') score = -stability;
     else if (mode === 'contrast') score = contrast;
-    else score = contrast / (1 + stability);
+    else score = contrast / (1 + stability) / (1 + (driftSum / k) / DRIFT_SOFT);
     if (score > bestScore) { bestScore = score; best = k; }
   }
   return D[order[best - 1]] + 0.01;
@@ -5558,7 +5661,7 @@ function sizeFactor(size) {
 
 // Build a part's mask from its taps (add) and erase taps.
 // part.seeds / part.erases: [{ geo, T }]
-function buildPartMask(buf, part) {
+function buildPartMask(buf, part, sel = null) {
   const { w, h } = buf;
   const n = w * h;
   const mask = new Uint8Array(n);
@@ -5572,6 +5675,12 @@ function buildPartMask(buf, part) {
       mask[p] = 1;
     }
   }
+  // Same paint elsewhere: armour plates split by dark recesses, both legs, etc.
+  if (part.similar !== false && (part.seeds || []).length) {
+    // Not when the tap is on the backdrop itself: then "elsewhere" is everywhere
+    const bgSeeds = sel && sel.bg ? part.seeds.some(sd => sel.bg[sd.geo.seed]) : false;
+    if (!bgSeeds) addSimilarColour(buf, mask, sel && sel.bg, part.size || 0);
+  }
   for (const e of part.erases || []) {
     const { D, order, count } = e.geo;
     for (let i = 0; i < count; i++) {
@@ -5582,6 +5691,72 @@ function buildPartMask(buf, part) {
   }
   fillSmallHoles(mask, w, h);
   return mask;
+}
+
+// Colour histogram of the selection (lightness coarse, a/b finer). Pixels
+// anywhere else whose colour is well represented in it, in patches big enough
+// to be a real piece of the model (not noise), join the part.
+function labBin(L, a, b) {
+  const li = Math.max(0, Math.min(12, Math.floor(L / 8)));
+  const ai = Math.max(0, Math.min(63, Math.floor((a + 128) / 4)));
+  const bi = Math.max(0, Math.min(63, Math.floor((b + 128) / 4)));
+  return (li * 64 + ai) * 64 + bi;
+}
+function addSimilarColour(buf, mask, bg, size = 0) {
+  const { w, h } = buf;
+  const n = w * h;
+  const hist = new Map();
+  let area = 0;
+  for (let p = 0; p < n; p++) {
+    if (!mask[p]) continue;
+    area++;
+    const k = labBin(buf.L[p], buf.A[p], buf.B[p]);
+    hist.set(k, (hist.get(k) || 0) + 1);
+  }
+  if (area < 12) return;
+  // Greys, blacks and whites also show up as shadows and glints of every other
+  // colour, so they need a much stronger match
+  let sa = 0, sb = 0;
+  for (let p = 0; p < n; p++) if (mask[p]) { sa += buf.A[p]; sb += buf.B[p]; }
+  const neutral = Math.hypot(sa / area, sb / area) < 9;
+  // Neighbouring bins count too; tolerance grows with the Size slider
+  const reach = size > 0.35 ? 2 : 1;
+  const need = Math.max(3, area * (neutral ? 0.03 : 0.012));
+  const cache = new Map();
+  const density = k => {
+    if (cache.has(k)) return cache.get(k);
+    const li = Math.floor(k / 4096), ai = Math.floor(k / 64) % 64, bi = k % 64;
+    let sum = 0;
+    for (let dl = -1; dl <= 1; dl++) for (let da = -reach; da <= reach; da++) for (let db = -reach; db <= reach; db++) {
+      const l2 = li + dl, a2 = ai + da, b2 = bi + db;
+      if (l2 < 0 || l2 > 12 || a2 < 0 || a2 > 63 || b2 < 0 || b2 > 63) continue;
+      sum += hist.get((l2 * 64 + a2) * 64 + b2) || 0;
+    }
+    cache.set(k, sum);
+    return sum;
+  };
+  const like = new Uint8Array(n);
+  for (let p = 0; p < n; p++) {
+    if (mask[p] || (bg && bg[p]) || !buf.valid[p] || buf.glare[p]) continue;
+    if (density(labBin(buf.L[p], buf.A[p], buf.B[p])) >= need) like[p] = 1;
+  }
+  // Keep patches of a sensible size
+  const minPatch = Math.max(8, Math.round(n * 0.0008), Math.round(area * 0.03));
+  const seen = new Uint8Array(n);
+  for (let s = 0; s < n; s++) {
+    if (!like[s] || seen[s]) continue;
+    const comp = [s];
+    seen[s] = 1;
+    for (let i = 0; i < comp.length; i++) {
+      const p = comp[i];
+      const x = p % w;
+      if (x > 0 && like[p - 1] && !seen[p - 1]) { seen[p - 1] = 1; comp.push(p - 1); }
+      if (x < w - 1 && like[p + 1] && !seen[p + 1]) { seen[p + 1] = 1; comp.push(p + 1); }
+      if (p >= w && like[p - w] && !seen[p - w]) { seen[p - w] = 1; comp.push(p - w); }
+      if (p + w < n && like[p + w] && !seen[p + w]) { seen[p + w] = 1; comp.push(p + w); }
+    }
+    if (comp.length >= minPatch) for (const p of comp) mask[p] = 1;
+  }
 }
 
 // Fill speckle holes inside a part (noise, tiny details) so tones are stable
@@ -5602,7 +5777,6 @@ function fillSmallHoles(mask, w, h) {
       const x = p % w, y = (p - x) / w;
       if (x === 0 || y === 0 || x === w - 1 || y === h - 1) open = true;
       if (comp.length > maxHole) open = true;
-      if (open && comp.length > maxHole) break;
       if (x > 0 && !mask[p - 1] && !seen[p - 1]) { seen[p - 1] = 1; comp.push(p - 1); }
       if (x < w - 1 && !mask[p + 1] && !seen[p + 1]) { seen[p + 1] = 1; comp.push(p + 1); }
       if (y > 0 && !mask[p - w] && !seen[p - w]) { seen[p - w] = 1; comp.push(p - w); }
@@ -5617,8 +5791,8 @@ function growRegion(buf, sx, sy, opts = {}) {
   const sel = opts.sel || prepareSelection(buf);
   const geo = geodesicFrom(buf, sel, sx, sy, opts);
   const T = autoThreshold(geo, buf, sel, opts);
-  const part = { seeds: [{ geo, T }], erases: [], size: opts.size || 0 };
-  const mask = buildPartMask(buf, part);
+  const part = { seeds: [{ geo, T }], erases: [], size: opts.size || 0, similar: opts.similar };
+  const mask = buildPartMask(buf, part, sel);
   let count = 0;
   for (let p = 0; p < mask.length; p++) count += mask[p];
   return { mask, count, geo, T, part };
@@ -5825,10 +5999,14 @@ function isMaskEdge(mask, w, h, p) {
 // --------------------------------------------------------------------------
 const PART_COLORS = ['#38BDF8', '#F472B6', '#FACC15', '#34D399', '#A78BFA', '#FB923C', '#F87171', '#2DD4BF'];
 
+// Analysis works on a pixel budget rather than a fixed longest side, so tall
+// phone screenshots keep enough detail across the miniature.
+const ANALYSIS_PIXELS = 110000;
 function analysisSize(img, maxDim = ANALYSIS_MAX_DIM) {
   const iw = img.naturalWidth || img.width || 1;
   const ih = img.naturalHeight || img.height || 1;
-  const s = Math.min(1, maxDim / Math.max(iw, ih));
+  const cap = maxDim === ANALYSIS_MAX_DIM ? 480 : maxDim;
+  const s = Math.min(1, cap / Math.max(iw, ih), maxDim === ANALYSIS_MAX_DIM ? Math.sqrt(ANALYSIS_PIXELS / (iw * ih)) : 1);
   return { w: Math.max(1, Math.round(iw * s)), h: Math.max(1, Math.round(ih * s)) };
 }
 
@@ -5839,6 +6017,65 @@ function imageToRgba(img, maxDim = ANALYSIS_MAX_DIM) {
   const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.drawImage(img, 0, 0, w, h);
   return { rgba: ctx.getImageData(0, 0, w, h).data, w, h };
+}
+
+// Screenshots (Instagram, Reddit, a browser) put flat bars of app chrome above
+// and below the photo. Find the longest band of rows that isn't flat chrome and
+// crop to it. Chrome is exactly flat (pure black/white/grey), while dark or
+// light areas of a real photo always have some noise, so a tight tolerance
+// tells them apart. Returns { x, y, w, h } in image pixels, or null.
+function findScreenshotCrop(img) {
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+  if (!iw || !ih || ih / iw < 1.6) return null; // only tall phone screenshots
+  const W = 160, H = Math.max(1, Math.round(ih * W / iw));
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(img, 0, 0, W, H);
+  const d = ctx.getImageData(0, 0, W, H).data;
+  return cropFromRgba(d, W, H, iw / W, ih / H);
+}
+
+function cropFromRgba(d, W, H, sx = 1, sy = 1) {
+  const px = (x, y) => { const i = (y * W + x) * 4; return [d[i], d[i + 1], d[i + 2]]; };
+  const near = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) <= 9;
+  // Chrome colours = the most common exact colour of the top rows and of the bottom rows
+  const modeOf = ys => {
+    const counts = new Map();
+    for (const y of ys) for (let x = 0; x < W; x++) {
+      const [r, g, b] = px(x, y);
+      const k = r << 16 | g << 8 | b;
+      counts.set(k, (counts.get(k) || 0) + 1);
+    }
+    let bestK = -1, bestN = 0;
+    for (const [k, n] of counts) if (n > bestN) { bestN = n; bestK = k; }
+    return bestN >= ys.length * W * 0.6 ? [(bestK >> 16) & 255, (bestK >> 8) & 255, bestK & 255] : null;
+  };
+  const uis = [modeOf([0, 1, 2]), modeOf([H - 3, H - 2, H - 1])].filter(Boolean);
+  if (!uis.length) return null; // edges aren't flat: a normal photo
+  const isUi = c => uis.some(u => near(c, u));
+  const flatRow = new Uint8Array(H);
+  for (let y = 0; y < H; y++) {
+    let n = 0;
+    for (let x = 0; x < W; x++) if (isUi(px(x, y))) n++;
+    flatRow[y] = n >= W * 0.5 ? 1 : 0;
+  }
+  let best = null, start = -1;
+  for (let y = 0; y <= H; y++) {
+    if (y < H && !flatRow[y]) { if (start < 0) start = y; continue; }
+    if (start >= 0) { if (!best || y - start > best.h) best = { y: start, h: y - start }; start = -1; }
+  }
+  if (!best || best.h < H * 0.2) return null;
+  // Trim flat chrome columns at the sides of that band too
+  const colFlat = x => { let n = 0; for (let y = best.y; y < best.y + best.h; y++) if (isUi(px(x, y))) n++; return n >= best.h * 0.9; };
+  let x0 = 0, x1 = W - 1;
+  while (x0 < x1 && colFlat(x0)) x0++;
+  while (x1 > x0 && colFlat(x1)) x1--;
+  const cw = x1 - x0 + 1;
+  if (cw * best.h > W * H * 0.85) return null; // nothing worth cropping
+  if (cw < W * 0.3) return null;
+  return { x: Math.round(x0 * sx), y: Math.round(best.y * sy), w: Math.round(cw * sx), h: Math.round(best.h * sy) };
 }
 
 function hexToRgbArr(hex) {
@@ -5903,7 +6140,7 @@ function makeRecipeThumbnail(img, analysisW, analysisH, parts, maxDim = 320, qua
     ANALYSIS_MAX_DIM, PART_COLORS,
     linToLab, whiteBalanceFromPatch, whiteBalanceGrayWorld, buildLabBuffer, blurLab,
     prepareSelection, geodesicFrom, autoThreshold, sizeFactor, buildPartMask, growRegion, regionTones, kmeansPalette, maskFromLabel, maskCentroid,
-    analysisSize, imageToRgba, renderPartsOverlay, makeRecipeThumbnail
+    analysisSize, imageToRgba, findScreenshotCrop, cropFromRgba, renderPartsOverlay, makeRecipeThumbnail
   };
 })();
 
@@ -8447,6 +8684,7 @@ async function openPhotoRecipeWizard(opts = {}) {
     parts: [],
     activeId: null,
     history: [], // undo stack of { type, partId }
+    showSettings: false,
     previewMask: null,
     overrides: new Map(), // "partId:stepIdx" -> paintId
     recipeName: opts.name || '',
@@ -8471,11 +8709,11 @@ async function openPhotoRecipeWizard(opts = {}) {
   // A part = taps that add area, taps that erase area, a size, and optional fixed mask (from a colour chip)
   function partMask(p) {
     const seeds = p.seeds.filter(sd => sd.geo);
-    const mask = seeds.length || p.erases.length ? PP.buildPartMask(s.buf, { seeds, erases: p.erases, size: p.size }) : new Uint8Array(s.w * s.h);
+    const mask = seeds.length || p.erases.length ? PP.buildPartMask(s.buf, { seeds, erases: p.erases, size: p.size, similar: p.similar !== false }, s.sel) : new Uint8Array(s.w * s.h);
     if (p.fixedMask) {
       for (let i = 0; i < mask.length; i++) if (p.fixedMask[i]) mask[i] = 1;
       if (p.erases.length) {
-        const er = PP.buildPartMask(s.buf, { seeds: p.erases, erases: [], size: 0 });
+        const er = PP.buildPartMask(s.buf, { seeds: p.erases, erases: [], size: 0, similar: false }, s.sel);
         for (let i = 0; i < mask.length; i++) if (er[i]) mask[i] = 0;
       }
     }
@@ -8486,6 +8724,8 @@ async function openPhotoRecipeWizard(opts = {}) {
     p.tones = PP.regionTones(s.buf, p.mask) || p.tones;
   }
   function activePart() { return s.parts.find(p => p.id === s.activeId) || null; }
+  // Lets the end-to-end tests ask what the outline covers
+  window.__pwDebug = { inActive(fx, fy) { const p = activePart(); return !!(p && p.mask && p.mask[Math.floor(fy * s.h) * s.w + Math.floor(fx * s.w)]); } };
 
   function traceTap(ax, ay) {
     const geo = PP.geodesicFrom(s.buf, s.sel, ax, ay);
@@ -8541,9 +8781,20 @@ async function openPhotoRecipeWizard(opts = {}) {
     try {
       s.dataUrl = dataUrl;
       s.img = await loadImage(dataUrl);
+      // Phone screenshot: trim the app's bars above and below the photo
+      const crop = PP.findScreenshotCrop(s.img);
+      s.cropped = false;
+      if (crop) {
+        const c = document.createElement('canvas');
+        c.width = crop.w; c.height = crop.h;
+        c.getContext('2d').drawImage(s.img, crop.x, crop.y, crop.w, crop.h, 0, 0, crop.w, crop.h);
+        s.dataUrl = c.toDataURL('image/jpeg', 0.88);
+        s.img = await loadImage(s.dataUrl);
+        s.cropped = true;
+      }
       const { rgba, w, h } = PP.imageToRgba(s.img);
       s.rgba = rgba; s.w = w; s.h = h;
-      s.gains = null; s.wbMode = 'none'; s.parts = []; s.activeId = null; s.history = []; s.tool = 'part'; s.overrides.clear(); s.previewMask = null;
+      s.gains = null; s.wbMode = 'none'; s.parts = []; s.activeId = null; s.history = []; s.tool = 'part'; s.aStep = 2; s.overrides.clear(); s.previewMask = null;
       rebuildAnalysis();
     } catch (err) {
       toast('Could not read that image. Try a JPEG or PNG.', 'error');
@@ -8621,6 +8872,295 @@ async function openPhotoRecipeWizard(opts = {}) {
   }
 
   // ---- render ----
+
+  // ---- workspace layouts (Matthew is comparing three: B photo first, A step by step, C one page) ----
+  const LAYOUTS = [
+    { id: 'B', label: 'Photo first' },
+    { id: 'A', label: 'Step by step' },
+    { id: 'C', label: 'One page' }
+  ];
+  function layoutId() { return LAYOUTS.some(l => l.id === prefs.layout) ? prefs.layout : 'B'; }
+  const ICONS = {
+    part: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><circle cx="12" cy="12" r="2.5"></circle></svg>',
+    add: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>',
+    erase: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 21h10M5 15l9-9 5 5-9 9H6z"></path></svg>',
+    wb: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"></path></svg>',
+    undo: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 14L4 9l5-5"></path><path d="M4 9h10a6 6 0 0 1 0 12h-3"></path></svg>',
+    photo: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z"></path><circle cx="12" cy="13" r="4"></circle></svg>'
+  };
+
+  function hintText(ap) {
+    const base = s.tool === 'wb'
+      ? 'Tap something white or grey to fix the colors'
+      : s.tool === 'add' ? `Tap more of ${esc(ap?.name || 'this part')} to add it`
+      : s.tool === 'erase' ? `Tap a wrong bit to remove it from ${esc(ap?.name || 'this part')}`
+      : s.parts.length ? 'Tap another part, or pick one below' : 'Tap the middle of a painted part';
+    const extra = s.wbMode !== 'none' ? ' · <span style="color:var(--emerald);">colors fixed</span>'
+      : (s.fromScreenshot ? ' · tip: fix colors first' : '');
+    return base + extra + (s.cropped ? ' · app bars trimmed' : '');
+  }
+
+  // Tool buttons. style 'rail' = round floating icons on the photo, 'bar' = labelled row
+  function toolsHtml(style, ap) {
+    const btn = (tool, label, short, disabled = false) => style === 'rail'
+      ? `<button type="button" data-pw-tool="${tool}" class="${s.tool === tool ? 'on' : ''}" aria-label="${label}" title="${label}" ${disabled ? 'disabled' : ''}>${ICONS[tool]}</button>`
+      : `<button type="button" data-pw-tool="${tool}" class="pw-tool ${s.tool === tool ? 'on' : ''}" title="${label}" ${disabled ? 'disabled' : ''}>${ICONS[tool]}<span>${short}</span></button>`;
+    const undo = style === 'rail'
+      ? `<button type="button" id="pw-undo" aria-label="Undo" title="Undo" ${s.history.length ? '' : 'disabled'}>${ICONS.undo}</button>`
+      : `<button type="button" id="pw-undo" class="pw-tool" title="Undo" ${s.history.length ? '' : 'disabled'}>${ICONS.undo}<span>Undo</span></button>`;
+    const photo = style === 'rail'
+      ? `<button type="button" id="pw-new-photo" aria-label="Change photo" title="Change photo">${ICONS.photo}</button>`
+      : `<button type="button" id="pw-new-photo" class="pw-tool" title="Change photo">${ICONS.photo}<span>Photo</span></button>`;
+    return btn('part', 'New part: tap a part', 'Part') +
+      btn('add', 'Add area to this part', 'Add', !ap) +
+      btn('erase', 'Erase from this part', 'Erase', !ap) +
+      btn('wb', 'Fix colors: tap something white or grey', 'Colors') + undo + photo;
+  }
+
+  function stageHtml(ap, withRail) {
+    return `
+      <div class="pw-stage">
+        <canvas id="pw-canvas" style="cursor:crosshair; touch-action:manipulation;"></canvas>
+        ${withRail ? `<div class="pw-rail">${toolsHtml('rail', ap)}</div>` : ''}
+        <div class="pw-hint" ${withRail ? '' : 'style="right:10px;"'}>${hintText(ap)}</div>
+      </div>`;
+  }
+
+  function settingsLabel() {
+    const brandLabel = prefs.brand === 'any' ? 'Any brand' : prefs.brand;
+    return `⚙ ${esc(brandLabel)} · ${esc(matchQuality(prefs.threshold).label)} · ${prefs.detail === 'detailed' ? 'Detailed' : 'Simple'}`;
+  }
+  function settingsPillHtml(wide = false) {
+    return `<button type="button" id="pw-settings-toggle" class="pw-chip ${wide ? 'pw-chip-wide' : ''} ${s.showSettings ? 'on' : ''}" aria-expanded="${s.showSettings ? 'true' : 'false'}"><span>${settingsLabel()}</span>${wide ? '<span style="color:var(--accent-text); font-weight:700;">Change</span>' : ''}</button>`;
+  }
+  function chipsHtml(withSettings, withNew = false) {
+    return `
+      <div class="pw-chips">
+        ${s.parts.map((p, i) => `<button type="button" data-pw-active="${esc(p.id)}" class="pw-chip ${p.id === s.activeId ? 'on' : ''}" style="--pc:${PP.PART_COLORS[i % PP.PART_COLORS.length]};"><span class="swatch-dot" style="background:${PP.PART_COLORS[i % PP.PART_COLORS.length]}; width:10px; height:10px;"></span>${i + 1} ${esc(p.name)}</button>`).join('')}
+        ${withNew ? `<button type="button" data-pw-tool="part" class="pw-chip" style="border-style:dashed;">+ Part</button>` : ''}
+        ${withSettings ? settingsPillHtml() : ''}
+      </div>`;
+  }
+
+  function settingsPanelHtml() {
+    if (!s.showSettings) return '';
+    const lay = layoutId();
+    return `
+      <div class="panel-inset stack-md">
+        ${RT.matchControlsHtml(prefs, 'pw')}
+        <div style="display:flex; gap:14px; flex-wrap:wrap; font-size:12.5px; align-items:center;">
+          <label style="display:flex; align-items:center; gap:6px;"><input type="radio" name="pw-detail" value="triad" ${prefs.detail !== 'detailed' ? 'checked' : ''}/> Shadow · Midtone · Highlight</label>
+          <label style="display:flex; align-items:center; gap:6px;"><input type="radio" name="pw-detail" value="detailed" ${prefs.detail === 'detailed' ? 'checked' : ''}/> Detailed steps</label>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+          <button type="button" id="pw-wb-auto" class="btn btn-sm ${s.wbMode === 'auto' ? 'btn-soft' : 'btn-secondary'}" title="Assume the whole photo averages to grey">Auto color fix</button>
+          ${s.wbMode !== 'none' ? `<button type="button" id="pw-wb-reset" class="btn btn-sm btn-ghost">Undo color fix</button>` : ''}
+        </div>
+        ${s.palette && s.palette.clusters.length ? `
+          <div class="stack-sm">
+            <p style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-secondary);">Main colors: tap one to add it as a part</p>
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              ${s.palette.clusters.filter(c => !c.background).map(c => `
+                <button type="button" data-pw-chip="${c.index}" class="pill-tag" style="display:inline-flex; align-items:center; gap:6px; cursor:pointer; min-height:32px;">
+                  <span class="swatch-dot" style="background:${esc(c.hex)}; width:14px; height:14px;"></span>${Math.round(c.frac * 100)}%
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+        ${lay === 'A' ? '' : folderHtml()}
+        <div class="stack-sm">
+          <p style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-secondary);">Layout (trying out)</p>
+          <div class="pw-seg" role="radiogroup" aria-label="Layout">
+            ${LAYOUTS.map(l => `<label class="${lay === l.id ? 'on' : ''}"><input type="radio" name="pw-layout" value="${l.id}" ${lay === l.id ? 'checked' : ''}/> ${l.label}</label>`).join('')}
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function folderHtml() {
+    return `
+      <div class="form-grid-2">
+        <div>
+          <label class="field-label" for="pw-folder">Save to folder</label>
+          <select id="pw-folder" class="select select-sm">
+            ${store.state.folders.map(f => `<option value="${esc(f.id)}" ${s.folderId === f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}
+          </select>
+        </div>
+        ${s.jobId ? `<label style="display:flex; align-items:center; gap:6px; font-size:12.5px; padding-top:18px;"><input id="pw-linkjob" type="checkbox" ${s.linkJob ? 'checked' : ''}/> Apply to this photo's job</label>` : ''}
+      </div>`;
+  }
+
+  // Name, Metal, Remove for the open part
+  function partHeadHtml(ap) {
+    const apColor = PP.PART_COLORS[s.parts.indexOf(ap) % PP.PART_COLORS.length];
+    return `
+      <datalist id="pw-part-names">${PART_NAME_IDEAS.map(n => `<option value="${esc(n)}"></option>`).join('')}</datalist>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <input data-pw-name="${esc(ap.id)}" list="pw-part-names" value="${esc(ap.name)}" aria-label="Part name" class="input input-sm" style="flex:1; min-width:0; font-weight:700; border-color:${apColor};" />
+        <label style="display:flex; align-items:center; gap:5px; font-size:12px; white-space:nowrap;" title="${ap.tones.metallicHint ? 'Looks metallic (bright hot spots)' : ''}">
+          <input type="checkbox" data-pw-metal="${esc(ap.id)}" ${ap.metallic ? 'checked' : ''}/> Metal${ap.tones.metallicHint ? ' ✦' : ''}
+        </label>
+        <button type="button" data-pw-del="${esc(ap.id)}" class="btn btn-sm btn-ghost" style="color:var(--rose);" aria-label="Remove part">Remove</button>
+      </div>`;
+  }
+  // Size slider and Same color elsewhere
+  function partSizeHtml(ap, label = 'Size') {
+    if (!ap.seeds.length) return '';
+    return `
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <label for="pw-size-${esc(ap.id)}" style="font-size:12px; color:var(--text-muted);">${esc(label)}</label>
+        <input id="pw-size-${esc(ap.id)}" data-pw-size="${esc(ap.id)}" type="range" min="-1" max="1" step="0.05" value="${ap.size || 0}" style="flex:1; min-width:120px; accent-color:var(--accent);" />
+        <label style="display:flex; align-items:center; gap:5px; font-size:12px; white-space:nowrap;" title="Also pick up the same paint on other pieces of the model">
+          <input type="checkbox" data-pw-similar="${esc(ap.id)}" ${ap.similar !== false ? 'checked' : ''}/> Same color elsewhere
+        </label>
+      </div>`;
+  }
+  function toneRowsHtml(ap) {
+    return partSteps(ap).map(st => {
+      const m = st.m;
+      const status = stepStatus(m);
+      let useHtml;
+      if (m.status === 'mix') useHtml = m.mix.components.map(mc => `${mc.parts}× ${RT.paintChipHtml(mc.paint)}`).join(' + ');
+      else if (m.use) useHtml = RT.paintChipHtml(m.use);
+      else useHtml = `<span style="font-size:12px; color:var(--rose);">No owned ${esc(RT.FAMILY_LABEL[m.family] || '')} paint</span>`;
+      const sim = m.status === 'mix' ? m.mix.similarity : m.useMatch?.similarity;
+      return `
+        <div class="pw-tone-row">
+          <span class="swatch-dot" style="background:${esc(st.target.hex)}; width:24px; height:24px; flex-shrink:0;" title="From the photo ${st.target.hex}"></span>
+          <div style="flex:1; min-width:0;" class="stack-sm">
+            <span style="font-size:11px; color:var(--text-muted);">${TONE_LABEL[st.tone]} · ${esc(st.technique)}</span>
+            <button type="button" data-pw-pick="${esc(st.key)}" class="paint-pick-btn" style="min-width:0; justify-content:flex-start;" title="Pick a different paint">${useHtml}</button>
+          </div>
+          <span style="display:flex; flex-direction:column; align-items:flex-end; gap:4px;">
+            ${RT.statusBadgeHtml(status)}
+            ${sim != null ? `<span style="font-size:10.5px; color:var(--text-muted);">${sim}%</span>` : ''}
+          </span>
+        </div>
+        ${m.repeatWarn ? `<p style="font-size:11px; color:var(--text-muted);">⚠ Same paint as an earlier step. You may want a lighter or darker one.</p>` : ''}
+        ${(status === 'buy' || status === 'none') ? RT.buySuggestionHtml(m.buy, `data-pw-buy="${esc(st.key)}"`) : ''}
+      `;
+    }).join('');
+  }
+  const EMPTY_PART = `<p style="font-size:12.5px; color:var(--text-muted); padding:8px 0;">Tap a part of the miniature in the photo. Its shadow, midtone and highlight, and the closest paints you own, show up here.</p>`;
+  function saveBarHtml(withName = true) {
+    return `
+      <div class="pw-savebar">
+        ${withName ? `<input id="pw-rname" class="input input-sm" value="${esc(s.recipeName)}" placeholder="Recipe name" aria-label="Recipe name" style="flex:1; min-width:0;" />` : ''}
+        <button id="pw-save" type="button" class="btn btn-primary" ${withName ? '' : 'style="flex:1;"'} ${s.parts.length ? '' : 'disabled'}>Save recipe</button>
+      </div>
+      ${opts.backLabel ? `<button id="pw-cancel" type="button" class="btn btn-sm btn-ghost" style="align-self:flex-start;">${esc(opts.backLabel)}</button>` : ''}`;
+  }
+
+  function workspaceHtml() {
+    const lay = layoutId();
+    if (lay === 'A') return layoutA();
+    if (lay === 'C') return layoutC();
+    return layoutB();
+  }
+
+  // B: photo first, everything else in a bottom sheet
+  function layoutB() {
+    const ap = activePart();
+    return `
+      <div class="pw-b">
+        ${stageHtml(ap, true)}
+        <div class="pw-sheet">
+          <span class="pw-handle" aria-hidden="true"></span>
+          ${chipsHtml(true)}
+          ${settingsPanelHtml()}
+          ${ap ? `<div class="stack-sm">${partHeadHtml(ap)}${partSizeHtml(ap)}${toneRowsHtml(ap)}</div>` : EMPTY_PART}
+          ${saveBarHtml()}
+        </div>
+      </div>`;
+  }
+
+  // A: one job per screen. 2 Parts -> 3 Paints -> 4 Save (step 1 is picking the photo)
+  function layoutA() {
+    const ap = activePart();
+    const step = s.aStep || 2;
+    const names = ['Photo', 'Parts', 'Paints', 'Save'];
+    const stepper = `
+      <div class="pw-stepper">
+        ${names.map((n, i) => `<button type="button" data-pw-astep="${i + 1}" class="${i + 1 === step ? 'on' : ''} ${i + 1 < step ? 'done' : ''}" ${i === 0 || (i + 1 > 2 && !s.parts.length) ? 'disabled' : ''}><span></span>${i + 1} ${n}</button>`).join('')}
+      </div>`;
+    let body = '';
+    if (step === 2) {
+      body = `
+        ${stageHtml(ap, false)}
+        <div class="pw-toolbar">${toolsHtml('bar', ap)}</div>
+        ${chipsHtml(true, true)}
+        ${settingsPanelHtml()}
+        ${ap ? `<div class="pw-card stack-sm">${partHeadHtml(ap)}${partSizeHtml(ap, `Size of ${ap.name}`)}</div>` : EMPTY_PART}`;
+    } else if (step === 3) {
+      body = `
+        <div class="pw-a-thumb">${stageHtml(ap, false)}</div>
+        ${chipsHtml(true)}
+        ${settingsPanelHtml()}
+        ${ap ? `<div class="stack-sm">${toneRowsHtml(ap)}</div>` : EMPTY_PART}`;
+    } else {
+      body = `
+        <div class="pw-a-thumb">${stageHtml(ap, false)}</div>
+        <div class="stack-sm">
+          <label class="field-label" for="pw-rname">Recipe name</label>
+          <input id="pw-rname" class="input" value="${esc(s.recipeName)}" placeholder="Recipe name" />
+        </div>
+        ${folderHtml()}
+        <div class="stack-sm">
+          ${s.parts.map((p, i) => partSummaryHtml(p, i)).join('')}
+        </div>`;
+    }
+    const nextLabel = step === 2 ? 'Next: match paints' : step === 3 ? 'Next: save' : '';
+    return `
+      <div class="pw-a stack-md">
+        ${stepper}
+        ${body}
+        <div class="pw-savebar">
+          <button type="button" data-pw-astep="${step - 1}" class="btn btn-secondary" ${step <= 2 ? 'disabled' : ''}>Back</button>
+          ${step < 4
+            ? `<button type="button" data-pw-astep="${step + 1}" class="btn btn-primary" style="flex:1;" ${s.parts.length ? '' : 'disabled'}>${nextLabel}</button>`
+            : `<button id="pw-save" type="button" class="btn btn-primary" style="flex:1;" ${s.parts.length ? '' : 'disabled'}>Save recipe</button>`}
+        </div>
+        ${opts.backLabel ? `<button id="pw-cancel" type="button" class="btn btn-sm btn-ghost" style="align-self:flex-start;">${esc(opts.backLabel)}</button>` : ''}
+      </div>`;
+  }
+
+  // A collapsed part: name, its paint swatches, and how many to buy
+  function partSummaryHtml(p, i, button = true) {
+    const steps = partSteps(p);
+    const buys = steps.filter(st => ['buy', 'none'].includes(stepStatus(st.m))).length;
+    const color = PP.PART_COLORS[i % PP.PART_COLORS.length];
+    const swatches = steps.map(st => {
+      const hex = st.m.status === 'mix' ? st.target.hex : (st.m.use?.hex || st.target.hex);
+      return `<span class="swatch-dot" style="background:${esc(hex)}; width:16px; height:16px;"></span>`;
+    }).join('');
+    const inner = `
+      <span style="display:flex; align-items:center; gap:8px; min-width:0;"><span class="swatch-dot" style="background:${color}; width:10px; height:10px;"></span><strong style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${i + 1} · ${esc(p.name)}</strong></span>
+      <span style="display:flex; align-items:center; gap:4px;">${swatches}${buys ? `<span class="pill-tag" style="color:var(--rose); margin-left:4px;">${buys} buy</span>` : `<span class="pill-tag" style="color:var(--emerald); margin-left:4px;">all owned</span>`}</span>`;
+    return button
+      ? `<button type="button" data-pw-active="${esc(p.id)}" class="pw-card pw-card-row">${inner}</button>`
+      : `<div class="pw-card pw-card-row">${inner}</div>`;
+  }
+
+  // C: one page. Tools under the photo, one settings line, a card per part (open one expanded)
+  function layoutC() {
+    const ap = activePart();
+    return `
+      <div class="pw-c stack-md">
+        ${stageHtml(ap, false)}
+        <div class="pw-toolbar">${toolsHtml('bar', ap)}</div>
+        ${settingsPillHtml(true)}
+        ${settingsPanelHtml()}
+        ${s.parts.length ? s.parts.map((p, i) => p.id === s.activeId ? `
+          <div class="pw-card pw-card-open stack-sm" style="border-color:${PP.PART_COLORS[i % PP.PART_COLORS.length]};">
+            ${partHeadHtml(p)}
+            ${toneRowsHtml(p)}
+            ${partSizeHtml(p)}
+          </div>` : partSummaryHtml(p, i)).join('') : EMPTY_PART}
+        ${saveBarHtml()}
+      </div>`;
+  }
+
   function render() {
     const jobsWithPhotos = store.state.jobs.filter(j => (j.photos || []).length);
     const hasPhoto = Boolean(s.img);
@@ -8646,140 +9186,7 @@ async function openPhotoRecipeWizard(opts = {}) {
             ${s.busy ? `<p style="font-size:12px; color:var(--accent-text);">Reading photo…</p>` : ''}
             ${owned === 0 ? `<p style="font-size:12px; color:var(--rose);">Your Paint Rack has no paints marked In Stock yet, so every step will be a buy suggestion.</p>` : ''}
           </div>
-        ` : `
-          <div class="toolbar" style="justify-content:space-between; flex-wrap:wrap; gap:6px;">
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button type="button" data-pw-tool="part" class="btn btn-sm ${s.tool === 'part' ? 'btn-primary' : 'btn-secondary'}">🎯 New part</button>
-              <button type="button" data-pw-tool="add" class="btn btn-sm ${s.tool === 'add' ? 'btn-primary' : 'btn-secondary'}" ${s.activeId ? '' : 'disabled'}>＋ Add area</button>
-              <button type="button" data-pw-tool="erase" class="btn btn-sm ${s.tool === 'erase' ? 'btn-primary' : 'btn-secondary'}" ${s.activeId ? '' : 'disabled'}>⌫ Erase</button>
-              <button type="button" data-pw-tool="wb" class="btn btn-sm ${s.tool === 'wb' ? 'btn-primary' : 'btn-secondary'}">⚪ Fix colors</button>
-              ${s.history.length ? `<button type="button" id="pw-undo" class="btn btn-sm btn-ghost">↶ Undo</button>` : ''}
-              <button type="button" id="pw-wb-auto" class="btn btn-sm ${s.wbMode === 'auto' ? 'btn-soft' : 'btn-secondary'}" title="Assume the whole photo averages to grey">Auto color fix</button>
-              ${s.wbMode !== 'none' ? `<button type="button" id="pw-wb-reset" class="btn btn-sm btn-ghost">Undo color fix</button>` : ''}
-            </div>
-            <div style="display:flex; gap:6px; align-items:center;">
-              <button type="button" id="pw-new-photo" class="btn btn-sm btn-ghost">Change photo</button>
-            </div>
-          </div>
-          <p style="font-size:12px; color:var(--text-muted);">
-            ${s.tool === 'wb'
-              ? 'Tap a spot that should be neutral white or grey (base rim, primer, a grey card). The whole photo is corrected before matching.'
-              : s.tool === 'add' ? `Tap more of <strong>${esc(activePart()?.name || 'this part')}</strong> to add it. Use the Size slider if it grabbed too much or too little.`
-              : s.tool === 'erase' ? `Tap a wrongly selected bit to remove it from <strong>${esc(activePart()?.name || 'this part')}</strong>.`
-              : 'Tap the middle of a painted part (armor, trim, cloak…). The app outlines it and reads its real shadow, midtone and highlight.'}
-            ${s.wbMode === 'none' && s.fromScreenshot ? ' <strong>Tip:</strong> box art and edited photos are often color-graded. A white/grey tap helps a lot.' : ''}
-            ${s.wbMode === 'tap' ? ' ✓ Color corrected from your tap.' : s.wbMode === 'auto' ? ' ✓ Auto color fix on.' : ''}
-          </p>
-          <div class="studio-stage">
-            <div class="studio-canvas-wrap" style="cursor:crosshair; position:relative;">
-              <canvas id="pw-canvas" style="max-width:100%; height:auto; display:block; touch-action:manipulation;"></canvas>
-            </div>
-          </div>
-
-          ${s.palette && s.palette.clusters.length ? `
-            <div class="stack-sm">
-              <p style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-secondary);">Main colors found. Hover to see where, tap to add as a part</p>
-              <div style="display:flex; flex-wrap:wrap; gap:6px;">
-                ${s.palette.clusters.map(c => `
-                  <button type="button" data-pw-chip="${c.index}" class="pill-tag" style="display:inline-flex; align-items:center; gap:6px; cursor:pointer; ${c.background ? 'opacity:0.55;' : ''}" title="${c.background ? 'Probably background' : 'Add as a part'}">
-                    <span class="swatch-dot" style="background:${esc(c.hex)}; width:14px; height:14px;"></span>
-                    ${Math.round(c.frac * 100)}%${c.background ? ' · bg' : ''}
-                  </button>
-                `).join('')}
-              </div>
-            </div>
-          ` : ''}
-
-          ${RT.matchControlsHtml(prefs, 'pw')}
-          <div style="display:flex; gap:14px; flex-wrap:wrap; font-size:12.5px; align-items:center;">
-            <span style="font-weight:700; color:var(--text-secondary);">Detail:</span>
-            <label style="display:flex; align-items:center; gap:6px;"><input type="radio" name="pw-detail" value="triad" ${prefs.detail !== 'detailed' ? 'checked' : ''}/> Shadow · Midtone · Highlight</label>
-            <label style="display:flex; align-items:center; gap:6px;"><input type="radio" name="pw-detail" value="detailed" ${prefs.detail === 'detailed' ? 'checked' : ''}/> Detailed steps (like the presets)</label>
-          </div>
-
-          ${s.parts.length ? `
-            <datalist id="pw-part-names">${PART_NAME_IDEAS.map(n => `<option value="${esc(n)}"></option>`).join('')}</datalist>
-            <div class="stack-sm">
-              ${s.parts.map((part, pIdx) => {
-                const steps = partSteps(part);
-                const color = PP.PART_COLORS[pIdx % PP.PART_COLORS.length];
-                return `
-                  <div class="panel-inset stack-sm" data-pw-active="${esc(part.id)}" style="border-left:4px solid ${color}; ${part.id === s.activeId ? `box-shadow:0 0 0 2px ${color} inset;` : 'cursor:pointer;'}">
-                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                      <span class="badge" style="background:${color}; color:#0b1020; justify-content:center; min-width:24px;">${pIdx + 1}</span>
-                      <input data-pw-name="${esc(part.id)}" list="pw-part-names" value="${esc(part.name)}" class="input input-sm" style="flex:1; min-width:140px; font-weight:700;" />
-                      <span style="display:flex; gap:3px;" title="Shadow · Midtone · Highlight read from the photo">
-                        ${['shadow', 'mid', 'light', 'highlight'].map(t => `<span class="swatch-dot" style="background:${esc(part.tones[t].hex)}; width:16px; height:16px;" title="${TONE_LABEL[t]} ${part.tones[t].hex}"></span>`).join('')}
-                      </span>
-                      <label style="display:flex; align-items:center; gap:5px; font-size:12px;" title="${part.tones.metallicHint ? 'Looks metallic (bright hot spots)' : ''}">
-                        <input type="checkbox" data-pw-metal="${esc(part.id)}" ${part.metallic ? 'checked' : ''}/> Metallic${part.tones.metallicHint ? ' ✦' : ''}
-                      </label>
-                      <button type="button" data-pw-del="${esc(part.id)}" class="btn btn-sm btn-ghost" style="color:var(--rose);">Remove</button>
-                    </div>
-                    ${part.seeds.length ? `
-                      <div style="display:flex; align-items:center; gap:10px;">
-                        <label for="pw-size-${esc(part.id)}" style="font-size:11.5px; color:var(--text-muted); white-space:nowrap;">Size</label>
-                        <span style="font-size:10.5px; color:var(--text-muted);">Smaller</span>
-                        <input id="pw-size-${esc(part.id)}" data-pw-size="${esc(part.id)}" type="range" min="-1" max="1" step="0.05" value="${part.size || 0}" style="flex:1;" />
-                        <span style="font-size:10.5px; color:var(--text-muted);">Bigger</span>
-                      </div>
-                    ` : ''}
-                    ${steps.map(st => {
-                      const m = st.m;
-                      const status = stepStatus(m);
-                      let useHtml;
-                      if (m.status === 'mix') {
-                        useHtml = m.mix.components.map(mc => `${mc.parts}× ${RT.paintChipHtml(mc.paint)}`).join(' + ');
-                      } else if (m.use) {
-                        useHtml = RT.paintChipHtml(m.use);
-                      } else {
-                        useHtml = `<span style="font-size:12px; color:var(--rose);">No owned ${esc(RT.FAMILY_LABEL[m.family] || '')} paint</span>`;
-                      }
-                      const sim = m.status === 'mix' ? m.mix.similarity : m.useMatch?.similarity;
-                      return `
-                        <div class="pw-step-row">
-                          <span class="pw-step-label" style="font-size:11.5px; color:var(--text-muted);"><strong style="color:var(--text-secondary);">${esc(st.technique)}</strong><br/>${TONE_LABEL[st.tone]}</span>
-                          <span class="swatch-dot" style="background:${esc(st.target.hex)}; width:22px; height:22px;" title="From photo ${st.target.hex}"></span>
-                          <button type="button" data-pw-pick="${esc(st.key)}" class="paint-pick-btn" style="min-width:0; justify-content:flex-start;" title="Pick a different paint">${useHtml}</button>
-                          <span style="display:flex; align-items:center; gap:4px;">
-                            ${sim != null ? `<span class="pill-meta">${sim}%</span>` : ''}
-                            ${RT.statusBadgeHtml(status)}
-                          </span>
-                        </div>
-                        ${m.repeatWarn ? `<p style="font-size:11px; color:var(--text-muted);">⚠ Same paint as an earlier step. You may want a lighter or darker one.</p>` : ''}
-                        ${(status === 'buy' || status === 'none') ? RT.buySuggestionHtml(m.buy, `data-pw-buy="${esc(st.key)}"`) : ''}
-                      `;
-                    }).join('')}
-                  </div>
-                `;
-              }).join('')}
-            </div>
-
-            <div class="panel-inset stack-sm">
-              <div class="form-grid-2">
-                <div>
-                  <label class="field-label" for="pw-rname">Recipe name</label>
-                  <input id="pw-rname" class="input input-sm" value="${esc(s.recipeName)}" placeholder="e.g. Crimson Fists from box art" />
-                </div>
-                <div>
-                  <label class="field-label" for="pw-folder">Folder</label>
-                  <select id="pw-folder" class="select select-sm">
-                    ${store.state.folders.map(f => `<option value="${esc(f.id)}" ${s.folderId === f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}
-                  </select>
-                </div>
-              </div>
-              ${s.jobId ? `<label style="display:flex; align-items:center; gap:6px; font-size:12.5px;"><input id="pw-linkjob" type="checkbox" ${s.linkJob ? 'checked' : ''}/> Apply to the job this photo came from</label>` : ''}
-              <div style="display:flex; justify-content:flex-end; gap:8px;">
-                <button id="pw-cancel" type="button" class="btn btn-secondary">${opts.backLabel ? esc(opts.backLabel) : 'Cancel'}</button>
-                <button id="pw-save" type="button" class="btn btn-primary">Save recipe</button>
-              </div>
-            </div>
-          ` : `
-            <div class="empty-state" style="padding:14px;">
-              <p style="font-size:12.5px; color:var(--text-muted);">No parts yet. Tap the photo or a main-color chip to add one.</p>
-            </div>
-          `}
-        `}
+        ` : workspaceHtml()}
       </div>
     `, { xl: true });
     bind();
@@ -8827,8 +9234,15 @@ async function openPhotoRecipeWizard(opts = {}) {
       s.gains = null; s.wbMode = 'none'; rebuildAnalysis(); render();
     });
     body.querySelector('#pw-undo')?.addEventListener('click', () => { undo(); render(); });
+    body.querySelector('#pw-settings-toggle')?.addEventListener('click', () => { s.showSettings = !s.showSettings; render(); });
+    body.querySelectorAll('input[name="pw-layout"]').forEach(r => r.addEventListener('change', e => {
+      prefs.layout = e.target.value; RT.saveMatchPrefs(prefs); s.showSettings = false; render();
+    }));
+    body.querySelectorAll('[data-pw-astep]').forEach(b => b.addEventListener('click', () => {
+      const n = Number(b.dataset.pwAstep);
+      if (n >= 2 && n <= 4) { s.aStep = n; if (n !== 2) s.tool = 'part'; render(); }
+    }));
     body.querySelectorAll('[data-pw-active]').forEach(el => el.addEventListener('click', e => {
-      if (e.target.closest('input, button, label, select')) return;
       s.activeId = el.dataset.pwActive; render();
     }));
     body.querySelectorAll('[data-pw-size]').forEach(inp => {
@@ -8876,6 +9290,12 @@ async function openPhotoRecipeWizard(opts = {}) {
     body.querySelectorAll('[data-pw-name]').forEach(inp => inp.addEventListener('input', e => {
       const part = s.parts.find(p => p.id === inp.dataset.pwName);
       if (part) part.name = e.target.value;
+    }));
+    body.querySelectorAll('[data-pw-similar]').forEach(cb => cb.addEventListener('change', e => {
+      const part = s.parts.find(x => x.id === cb.dataset.pwSimilar);
+      if (!part) return;
+      part.similar = e.target.checked;
+      refreshPart(part); render();
     }));
     body.querySelectorAll('[data-pw-metal]').forEach(cb => cb.addEventListener('change', e => {
       const part = s.parts.find(p => p.id === cb.dataset.pwMetal);
