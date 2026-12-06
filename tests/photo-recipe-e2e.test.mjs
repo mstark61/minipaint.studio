@@ -99,16 +99,24 @@ test('Recipe from Photo: white balance, two parts, detailed mode, saved with a t
   await tapCanvas(page, 0.03, 0.05);
   await tapCanvas(page, 0.30, 0.5);
   await tapCanvas(page, 0.733, 0.6);
-  assert.equal(await page.locator('[data-pw-name]').count(), 2);
-  assert.ok(await page.locator('[data-pw-chip]').count() >= 3, 'main color chips shown');
+  // Layout B: one chip per part in the bottom sheet, the newest part is open
+  assert.equal(await page.locator('[data-pw-active]').count(), 2);
+  assert.equal(await page.locator('[data-pw-name]').count(), 1, 'only the open part is shown');
+  assert.equal(await page.locator('[data-pw-pick]').count(), 3, 'shadow, midtone, highlight');
 
   // Red part: midtone should match a red paint from the rack
+  await page.locator('[data-pw-active]').first().click();
   const firstRow = await page.locator('[data-pw-pick]').first().innerText();
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
   assert.match(firstRow, /Red|Scarlet/);
 
+  // Settings stay tucked away behind one pill
+  assert.equal(await page.locator('input[name="pw-detail"]').count(), 0);
+  await page.click('#pw-settings-toggle');
+  assert.ok(await page.locator('[data-pw-chip]').count() >= 3, 'main color chips shown');
   await page.check('input[name="pw-detail"][value="detailed"]');
-  assert.equal(await page.locator('[data-pw-pick]').count(), 8, '4 steps x 2 parts');
-  await page.locator('[data-pw-name]').first().fill('Armor');
+  assert.equal(await page.locator('[data-pw-pick]').count(), 4, '4 detailed steps for the open part');
+  await page.locator('[data-pw-name]').fill('Armor');
   await page.fill('#pw-rname', 'E2E photo recipe');
   await page.click('#pw-save');
   await page.waitForSelector('#modal-root.hidden', { state: 'attached' });
@@ -245,6 +253,115 @@ test('Photo Studio opens the wizard on a job photo and applies the recipe to the
   }, jobId);
   assert.ok(applied.applied, 'recipe applied to the job');
   assert.match(applied.name, /from photo/);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('Phone: a screenshot is trimmed to the photo, and the part tools work in the bottom sheet', async () => {
+  const { context, page, errors } = await openApp({ width: 390, height: 844 });
+  // Tall "screenshot": black app bars with caption text, the photo in the middle
+  const shot = join(workDir, 'shot.png');
+  const b64 = await page.evaluate(() => {
+    const c = document.createElement('canvas'); c.width = 390; c.height = 844;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 390, 844);
+    ctx.fillStyle = '#fff'; ctx.font = '16px sans-serif'; ctx.fillText('10:59', 20, 24); ctx.fillText('a caption under the photo', 16, 640);
+    ctx.fillStyle = 'rgb(150,135,110)'; ctx.fillRect(0, 200, 390, 390);
+    // Two red plates split by a dark recess, and a gold disc
+    let g = ctx.createLinearGradient(0, 260, 0, 520); g.addColorStop(0, '#E8483A'); g.addColorStop(1, '#6A160F');
+    ctx.fillStyle = g; ctx.fillRect(40, 260, 150, 110); ctx.fillRect(40, 380, 150, 140);
+    ctx.fillStyle = '#1a1a1a'; ctx.fillRect(40, 370, 150, 10);
+    g = ctx.createLinearGradient(0, 280, 0, 500); g.addColorStop(0, '#F5D27A'); g.addColorStop(1, '#4E3510');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(290, 395, 70, 0, 7); ctx.fill();
+    return c.toDataURL('image/png').split(',')[1];
+  });
+  writeFileSync(shot, Buffer.from(b64, 'base64'));
+  await page.locator('[data-nav-tab="recipes"]:visible').first().click();
+  await page.click('#btn-photo-recipe');
+  await page.setInputFiles('#pw-file', shot);
+  await page.waitForSelector('#pw-canvas');
+  const dims = await page.evaluate(() => { const c = document.getElementById('pw-canvas'); return { w: c.width, h: c.height }; });
+  assert.ok(Math.abs(dims.w / dims.h - 1) < 0.08, `cropped to the square photo, got ${dims.w}x${dims.h}`);
+
+  // Tap the upper red plate: with Same color elsewhere the lower plate joins too
+  const area = () => page.evaluate(() => {
+    const c = document.getElementById('pw-canvas');
+    return [...document.querySelectorAll('[data-pw-active]')].length;
+  });
+  await tapCanvas(page, 0.30, 0.25);
+  assert.equal(await area(), 1);
+  const lowerIn = () => page.evaluate(() => window.__pwDebug?.inActive(0.30, 0.50));
+  const hasDebug = await page.evaluate(() => !!window.__pwDebug);
+  if (hasDebug) assert.equal(await lowerIn(), true, 'lower plate picked up');
+  await page.uncheck('[data-pw-similar]');
+  if (hasDebug) assert.equal(await lowerIn(), false, 'only the tapped plate without it');
+  // Add area brings it back, Undo removes it again
+  await page.click('[data-pw-tool="add"]');
+  await tapCanvas(page, 0.30, 0.65);
+  if (hasDebug) assert.equal(await lowerIn(), true, 'Add area joins the lower plate');
+  await page.click('#pw-undo');
+  if (hasDebug) assert.equal(await lowerIn(), false, 'Undo takes it back out');
+  // A second part, then save
+  await page.click('[data-pw-tool="part"]');
+  await tapCanvas(page, 0.74, 0.5);
+  assert.equal(await area(), 2);
+  if (process.env.SHOT_PHONE) await page.screenshot({ path: process.env.SHOT_PHONE, fullPage: false });
+  await page.fill('#pw-rname', 'Phone photo recipe');
+  await page.click('#pw-save');
+  await page.waitForSelector('#modal-root.hidden', { state: 'attached' });
+  const r = await getRecipe(page, 'Phone photo recipe');
+  assert.equal(r.sections.length, 2);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('Layouts A (step by step) and C (one page) can be picked in settings and both save a recipe', async () => {
+  const { context, page, errors } = await openApp({ width: 390, height: 844 });
+  const open = async () => {
+    await page.locator('[data-nav-tab="recipes"]:visible').first().click();
+    await page.click('#btn-photo-recipe');
+    await page.setInputFiles('#pw-file', PHOTO);
+    await page.waitForSelector('#pw-canvas');
+  };
+  const pickLayout = async id => {
+    await page.click('#pw-settings-toggle');
+    await page.click(`.pw-seg label:has(input[value="${id}"])`);
+  };
+
+  // A: Parts -> Paints -> Save
+  await open();
+  await pickLayout('A');
+  assert.equal(await page.locator('.pw-stepper').count(), 1);
+  await tapCanvas(page, 0.30, 0.5);
+  await tapCanvas(page, 0.733, 0.6);
+  assert.equal(await page.locator('[data-pw-active]').count(), 2);
+  assert.equal(await page.locator('[data-pw-pick]').count(), 0, 'paints wait for the next step');
+  if (process.env.SHOT_A) await page.screenshot({ path: process.env.SHOT_A + '-2.png' });
+  await page.click('button[data-pw-astep="3"].btn');
+  assert.equal(await page.locator('[data-pw-pick]').count(), 3);
+  if (process.env.SHOT_A) await page.screenshot({ path: process.env.SHOT_A + '-3.png' });
+  await page.click('button[data-pw-astep="4"].btn');
+  if (process.env.SHOT_A) await page.screenshot({ path: process.env.SHOT_A + '-4.png' });
+  await page.fill('#pw-rname', 'Layout A recipe');
+  await page.click('#pw-save');
+  await page.waitForSelector('#modal-root.hidden', { state: 'attached' });
+  assert.equal((await getRecipe(page, 'Layout A recipe')).sections.length, 2);
+
+  // The choice is remembered on this device; switch to C
+  await open();
+  assert.equal(await page.locator('.pw-stepper').count(), 1, 'A remembered');
+  await pickLayout('C');
+  await tapCanvas(page, 0.30, 0.5);
+  await tapCanvas(page, 0.733, 0.6);
+  assert.equal(await page.locator('.pw-card-open').count(), 1, 'newest part open');
+  assert.equal(await page.locator('.pw-card-row[data-pw-active]').count(), 1, 'other part collapsed');
+  await page.click('.pw-card-row[data-pw-active]');
+  assert.match(await page.locator('.pw-card-open [data-pw-pick]').first().innerText(), /Red|Scarlet/);
+  if (process.env.SHOT_C) await page.screenshot({ path: process.env.SHOT_C, fullPage: true });
+  await page.fill('#pw-rname', 'Layout C recipe');
+  await page.click('#pw-save');
+  await page.waitForSelector('#modal-root.hidden', { state: 'attached' });
+  assert.equal((await getRecipe(page, 'Layout C recipe')).sections.length, 2);
   assert.deepEqual(errors, []);
   await context.close();
 });
