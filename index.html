@@ -1394,28 +1394,6 @@ button:disabled {
 .pw-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
 .pw-chip { min-height: 40px; padding: 0 13px; border-radius: 999px; border: 1px solid var(--border-default); background: transparent; color: var(--text-secondary); font-size: 13px; white-space: nowrap; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; flex-shrink: 0; }
 .pw-chip.on { border: 2px solid var(--pc, var(--accent)); background: var(--bg-elevated); color: var(--text-primary); font-weight: 700; }
-.pw-toolbar { display: flex; gap: 6px; overflow-x: auto; }
-.pw-tool { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; min-width: 52px; padding: 6px 8px; border-radius: 12px; border: 1px solid var(--border-default); background: var(--bg-surface); color: var(--text-secondary); font-size: 11px; cursor: pointer; flex: 1 0 auto; }
-.pw-tool.on { background: var(--accent); color: #111827; border-color: var(--accent); font-weight: 700; }
-.pw-tool:disabled { opacity: 0.35; cursor: default; }
-.pw-chip-wide { width: 100%; justify-content: space-between; }
-.pw-card { background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: 14px; padding: 10px 12px; color: var(--text-primary); text-align: left; }
-.pw-card-open { border-width: 2px; }
-.pw-card-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; cursor: pointer; font-size: 13px; }
-.pw-stepper { display: flex; gap: 6px; }
-.pw-stepper button { flex: 1; display: flex; flex-direction: column; gap: 5px; background: none; border: none; color: var(--text-muted); font-size: 11.5px; text-align: left; padding: 0; cursor: pointer; }
-.pw-stepper button span { display: block; height: 4px; border-radius: 2px; background: var(--border-default); }
-.pw-stepper button.on, .pw-stepper button.done { color: var(--text-primary); }
-.pw-stepper button.on span, .pw-stepper button.done span { background: var(--accent); }
-.pw-stepper button:disabled { cursor: default; }
-.pw-a .pw-stage canvas, .pw-c .pw-stage canvas { max-height: 56vh; }
-.pw-a-thumb .pw-stage canvas { max-height: 26vh; }
-.pw-a, .pw-c { max-width: 640px; margin: 0 auto; width: 100%; }
-.pw-seg { display: flex; border: 1px solid var(--border-default); border-radius: 12px; overflow: hidden; }
-.pw-seg label { flex: 1; text-align: center; padding: 8px 6px; font-size: 12.5px; cursor: pointer; color: var(--text-secondary); }
-.pw-seg label.on { background: var(--bg-elevated); color: var(--text-primary); font-weight: 700; }
-.pw-seg input { position: absolute; opacity: 0; pointer-events: none; }
-.pw-savebar .btn:disabled { opacity: 0.45; }
 .pw-tone-row .paint-pick-btn { flex-wrap: wrap; max-width: 100%; white-space: normal; }
 .pw-tone-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: var(--bg-inset); }
 .pw-savebar { display: flex; gap: 8px; align-items: center; padding-top: 4px; border-top: 1px solid var(--border-subtle); }
@@ -8794,7 +8772,7 @@ async function openPhotoRecipeWizard(opts = {}) {
       }
       const { rgba, w, h } = PP.imageToRgba(s.img);
       s.rgba = rgba; s.w = w; s.h = h;
-      s.gains = null; s.wbMode = 'none'; s.parts = []; s.activeId = null; s.history = []; s.tool = 'part'; s.aStep = 2; s.overrides.clear(); s.previewMask = null;
+      s.gains = null; s.wbMode = 'none'; s.parts = []; s.activeId = null; s.history = []; s.tool = 'part'; s.overrides.clear(); s.previewMask = null;
       rebuildAnalysis();
     } catch (err) {
       toast('Could not read that image. Try a JPEG or PNG.', 'error');
@@ -8873,13 +8851,7 @@ async function openPhotoRecipeWizard(opts = {}) {
 
   // ---- render ----
 
-  // ---- workspace layouts (Matthew is comparing three: B photo first, A step by step, C one page) ----
-  const LAYOUTS = [
-    { id: 'B', label: 'Photo first' },
-    { id: 'A', label: 'Step by step' },
-    { id: 'C', label: 'One page' }
-  ];
-  function layoutId() { return LAYOUTS.some(l => l.id === prefs.layout) ? prefs.layout : 'B'; }
+  // ---- photo-first workspace: photo with floating tools, everything else in a bottom sheet ----
   const ICONS = {
     part: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><circle cx="12" cy="12" r="2.5"></circle></svg>',
     add: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>',
@@ -8900,29 +8872,24 @@ async function openPhotoRecipeWizard(opts = {}) {
     return base + extra + (s.cropped ? ' · app bars trimmed' : '');
   }
 
-  // Tool buttons. style 'rail' = round floating icons on the photo, 'bar' = labelled row
-  function toolsHtml(style, ap) {
-    const btn = (tool, label, short, disabled = false) => style === 'rail'
-      ? `<button type="button" data-pw-tool="${tool}" class="${s.tool === tool ? 'on' : ''}" aria-label="${label}" title="${label}" ${disabled ? 'disabled' : ''}>${ICONS[tool]}</button>`
-      : `<button type="button" data-pw-tool="${tool}" class="pw-tool ${s.tool === tool ? 'on' : ''}" title="${label}" ${disabled ? 'disabled' : ''}>${ICONS[tool]}<span>${short}</span></button>`;
-    const undo = style === 'rail'
-      ? `<button type="button" id="pw-undo" aria-label="Undo" title="Undo" ${s.history.length ? '' : 'disabled'}>${ICONS.undo}</button>`
-      : `<button type="button" id="pw-undo" class="pw-tool" title="Undo" ${s.history.length ? '' : 'disabled'}>${ICONS.undo}<span>Undo</span></button>`;
-    const photo = style === 'rail'
-      ? `<button type="button" id="pw-new-photo" aria-label="Change photo" title="Change photo">${ICONS.photo}</button>`
-      : `<button type="button" id="pw-new-photo" class="pw-tool" title="Change photo">${ICONS.photo}<span>Photo</span></button>`;
-    return btn('part', 'New part: tap a part', 'Part') +
-      btn('add', 'Add area to this part', 'Add', !ap) +
-      btn('erase', 'Erase from this part', 'Erase', !ap) +
-      btn('wb', 'Fix colors: tap something white or grey', 'Colors') + undo + photo;
+  // Round tool buttons floating on the photo
+  function toolsHtml(ap) {
+    const btn = (tool, label, disabled = false) =>
+      `<button type="button" data-pw-tool="${tool}" class="${s.tool === tool ? 'on' : ''}" aria-label="${label}" title="${label}" ${disabled ? 'disabled' : ''}>${ICONS[tool]}</button>`;
+    return btn('part', 'New part: tap a part') +
+      btn('add', 'Add area to this part', !ap) +
+      btn('erase', 'Erase from this part', !ap) +
+      btn('wb', 'Fix colors: tap something white or grey') +
+      `<button type="button" id="pw-undo" aria-label="Undo" title="Undo" ${s.history.length ? '' : 'disabled'}>${ICONS.undo}</button>` +
+      `<button type="button" id="pw-new-photo" aria-label="Change photo" title="Change photo">${ICONS.photo}</button>`;
   }
 
-  function stageHtml(ap, withRail) {
+  function stageHtml(ap) {
     return `
       <div class="pw-stage">
         <canvas id="pw-canvas" style="cursor:crosshair; touch-action:manipulation;"></canvas>
-        ${withRail ? `<div class="pw-rail">${toolsHtml('rail', ap)}</div>` : ''}
-        <div class="pw-hint" ${withRail ? '' : 'style="right:10px;"'}>${hintText(ap)}</div>
+        <div class="pw-rail">${toolsHtml(ap)}</div>
+        <div class="pw-hint">${hintText(ap)}</div>
       </div>`;
   }
 
@@ -8930,21 +8897,19 @@ async function openPhotoRecipeWizard(opts = {}) {
     const brandLabel = prefs.brand === 'any' ? 'Any brand' : prefs.brand;
     return `⚙ ${esc(brandLabel)} · ${esc(matchQuality(prefs.threshold).label)} · ${prefs.detail === 'detailed' ? 'Detailed' : 'Simple'}`;
   }
-  function settingsPillHtml(wide = false) {
-    return `<button type="button" id="pw-settings-toggle" class="pw-chip ${wide ? 'pw-chip-wide' : ''} ${s.showSettings ? 'on' : ''}" aria-expanded="${s.showSettings ? 'true' : 'false'}"><span>${settingsLabel()}</span>${wide ? '<span style="color:var(--accent-text); font-weight:700;">Change</span>' : ''}</button>`;
+  function settingsPillHtml() {
+    return `<button type="button" id="pw-settings-toggle" class="pw-chip ${s.showSettings ? 'on' : ''}" aria-expanded="${s.showSettings ? 'true' : 'false'}"><span>${settingsLabel()}</span></button>`;
   }
-  function chipsHtml(withSettings, withNew = false) {
+  function chipsHtml() {
     return `
       <div class="pw-chips">
         ${s.parts.map((p, i) => `<button type="button" data-pw-active="${esc(p.id)}" class="pw-chip ${p.id === s.activeId ? 'on' : ''}" style="--pc:${PP.PART_COLORS[i % PP.PART_COLORS.length]};"><span class="swatch-dot" style="background:${PP.PART_COLORS[i % PP.PART_COLORS.length]}; width:10px; height:10px;"></span>${i + 1} ${esc(p.name)}</button>`).join('')}
-        ${withNew ? `<button type="button" data-pw-tool="part" class="pw-chip" style="border-style:dashed;">+ Part</button>` : ''}
-        ${withSettings ? settingsPillHtml() : ''}
+        ${settingsPillHtml()}
       </div>`;
   }
 
   function settingsPanelHtml() {
     if (!s.showSettings) return '';
-    const lay = layoutId();
     return `
       <div class="panel-inset stack-md">
         ${RT.matchControlsHtml(prefs, 'pw')}
@@ -8968,13 +8933,7 @@ async function openPhotoRecipeWizard(opts = {}) {
             </div>
           </div>
         ` : ''}
-        ${lay === 'A' ? '' : folderHtml()}
-        <div class="stack-sm">
-          <p style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-secondary);">Layout (trying out)</p>
-          <div class="pw-seg" role="radiogroup" aria-label="Layout">
-            ${LAYOUTS.map(l => `<label class="${lay === l.id ? 'on' : ''}"><input type="radio" name="pw-layout" value="${l.id}" ${lay === l.id ? 'checked' : ''}/> ${l.label}</label>`).join('')}
-          </div>
-        </div>
+        ${folderHtml()}
       </div>`;
   }
 
@@ -9005,11 +8964,11 @@ async function openPhotoRecipeWizard(opts = {}) {
       </div>`;
   }
   // Size slider and Same color elsewhere
-  function partSizeHtml(ap, label = 'Size') {
+  function partSizeHtml(ap) {
     if (!ap.seeds.length) return '';
     return `
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-        <label for="pw-size-${esc(ap.id)}" style="font-size:12px; color:var(--text-muted);">${esc(label)}</label>
+        <label for="pw-size-${esc(ap.id)}" style="font-size:12px; color:var(--text-muted);">Size</label>
         <input id="pw-size-${esc(ap.id)}" data-pw-size="${esc(ap.id)}" type="range" min="-1" max="1" step="0.05" value="${ap.size || 0}" style="flex:1; min-width:120px; accent-color:var(--accent);" />
         <label style="display:flex; align-items:center; gap:5px; font-size:12px; white-space:nowrap;" title="Also pick up the same paint on other pieces of the model">
           <input type="checkbox" data-pw-similar="${esc(ap.id)}" ${ap.similar !== false ? 'checked' : ''}/> Same color elsewhere
@@ -9043,121 +9002,27 @@ async function openPhotoRecipeWizard(opts = {}) {
     }).join('');
   }
   const EMPTY_PART = `<p style="font-size:12.5px; color:var(--text-muted); padding:8px 0;">Tap a part of the miniature in the photo. Its shadow, midtone and highlight, and the closest paints you own, show up here.</p>`;
-  function saveBarHtml(withName = true) {
+  function saveBarHtml() {
     return `
       <div class="pw-savebar">
-        ${withName ? `<input id="pw-rname" class="input input-sm" value="${esc(s.recipeName)}" placeholder="Recipe name" aria-label="Recipe name" style="flex:1; min-width:0;" />` : ''}
-        <button id="pw-save" type="button" class="btn btn-primary" ${withName ? '' : 'style="flex:1;"'} ${s.parts.length ? '' : 'disabled'}>Save recipe</button>
+        <input id="pw-rname" class="input input-sm" value="${esc(s.recipeName)}" placeholder="Recipe name" aria-label="Recipe name" style="flex:1; min-width:0;" />
+        <button id="pw-save" type="button" class="btn btn-primary" ${s.parts.length ? '' : 'disabled'}>Save recipe</button>
       </div>
       ${opts.backLabel ? `<button id="pw-cancel" type="button" class="btn btn-sm btn-ghost" style="align-self:flex-start;">${esc(opts.backLabel)}</button>` : ''}`;
   }
 
   function workspaceHtml() {
-    const lay = layoutId();
-    if (lay === 'A') return layoutA();
-    if (lay === 'C') return layoutC();
-    return layoutB();
-  }
-
-  // B: photo first, everything else in a bottom sheet
-  function layoutB() {
     const ap = activePart();
     return `
       <div class="pw-b">
-        ${stageHtml(ap, true)}
+        ${stageHtml(ap)}
         <div class="pw-sheet">
           <span class="pw-handle" aria-hidden="true"></span>
-          ${chipsHtml(true)}
+          ${chipsHtml()}
           ${settingsPanelHtml()}
           ${ap ? `<div class="stack-sm">${partHeadHtml(ap)}${partSizeHtml(ap)}${toneRowsHtml(ap)}</div>` : EMPTY_PART}
           ${saveBarHtml()}
         </div>
-      </div>`;
-  }
-
-  // A: one job per screen. 2 Parts -> 3 Paints -> 4 Save (step 1 is picking the photo)
-  function layoutA() {
-    const ap = activePart();
-    const step = s.aStep || 2;
-    const names = ['Photo', 'Parts', 'Paints', 'Save'];
-    const stepper = `
-      <div class="pw-stepper">
-        ${names.map((n, i) => `<button type="button" data-pw-astep="${i + 1}" class="${i + 1 === step ? 'on' : ''} ${i + 1 < step ? 'done' : ''}" ${i === 0 || (i + 1 > 2 && !s.parts.length) ? 'disabled' : ''}><span></span>${i + 1} ${n}</button>`).join('')}
-      </div>`;
-    let body = '';
-    if (step === 2) {
-      body = `
-        ${stageHtml(ap, false)}
-        <div class="pw-toolbar">${toolsHtml('bar', ap)}</div>
-        ${chipsHtml(true, true)}
-        ${settingsPanelHtml()}
-        ${ap ? `<div class="pw-card stack-sm">${partHeadHtml(ap)}${partSizeHtml(ap, `Size of ${ap.name}`)}</div>` : EMPTY_PART}`;
-    } else if (step === 3) {
-      body = `
-        <div class="pw-a-thumb">${stageHtml(ap, false)}</div>
-        ${chipsHtml(true)}
-        ${settingsPanelHtml()}
-        ${ap ? `<div class="stack-sm">${toneRowsHtml(ap)}</div>` : EMPTY_PART}`;
-    } else {
-      body = `
-        <div class="pw-a-thumb">${stageHtml(ap, false)}</div>
-        <div class="stack-sm">
-          <label class="field-label" for="pw-rname">Recipe name</label>
-          <input id="pw-rname" class="input" value="${esc(s.recipeName)}" placeholder="Recipe name" />
-        </div>
-        ${folderHtml()}
-        <div class="stack-sm">
-          ${s.parts.map((p, i) => partSummaryHtml(p, i)).join('')}
-        </div>`;
-    }
-    const nextLabel = step === 2 ? 'Next: match paints' : step === 3 ? 'Next: save' : '';
-    return `
-      <div class="pw-a stack-md">
-        ${stepper}
-        ${body}
-        <div class="pw-savebar">
-          <button type="button" data-pw-astep="${step - 1}" class="btn btn-secondary" ${step <= 2 ? 'disabled' : ''}>Back</button>
-          ${step < 4
-            ? `<button type="button" data-pw-astep="${step + 1}" class="btn btn-primary" style="flex:1;" ${s.parts.length ? '' : 'disabled'}>${nextLabel}</button>`
-            : `<button id="pw-save" type="button" class="btn btn-primary" style="flex:1;" ${s.parts.length ? '' : 'disabled'}>Save recipe</button>`}
-        </div>
-        ${opts.backLabel ? `<button id="pw-cancel" type="button" class="btn btn-sm btn-ghost" style="align-self:flex-start;">${esc(opts.backLabel)}</button>` : ''}
-      </div>`;
-  }
-
-  // A collapsed part: name, its paint swatches, and how many to buy
-  function partSummaryHtml(p, i, button = true) {
-    const steps = partSteps(p);
-    const buys = steps.filter(st => ['buy', 'none'].includes(stepStatus(st.m))).length;
-    const color = PP.PART_COLORS[i % PP.PART_COLORS.length];
-    const swatches = steps.map(st => {
-      const hex = st.m.status === 'mix' ? st.target.hex : (st.m.use?.hex || st.target.hex);
-      return `<span class="swatch-dot" style="background:${esc(hex)}; width:16px; height:16px;"></span>`;
-    }).join('');
-    const inner = `
-      <span style="display:flex; align-items:center; gap:8px; min-width:0;"><span class="swatch-dot" style="background:${color}; width:10px; height:10px;"></span><strong style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${i + 1} · ${esc(p.name)}</strong></span>
-      <span style="display:flex; align-items:center; gap:4px;">${swatches}${buys ? `<span class="pill-tag" style="color:var(--rose); margin-left:4px;">${buys} buy</span>` : `<span class="pill-tag" style="color:var(--emerald); margin-left:4px;">all owned</span>`}</span>`;
-    return button
-      ? `<button type="button" data-pw-active="${esc(p.id)}" class="pw-card pw-card-row">${inner}</button>`
-      : `<div class="pw-card pw-card-row">${inner}</div>`;
-  }
-
-  // C: one page. Tools under the photo, one settings line, a card per part (open one expanded)
-  function layoutC() {
-    const ap = activePart();
-    return `
-      <div class="pw-c stack-md">
-        ${stageHtml(ap, false)}
-        <div class="pw-toolbar">${toolsHtml('bar', ap)}</div>
-        ${settingsPillHtml(true)}
-        ${settingsPanelHtml()}
-        ${s.parts.length ? s.parts.map((p, i) => p.id === s.activeId ? `
-          <div class="pw-card pw-card-open stack-sm" style="border-color:${PP.PART_COLORS[i % PP.PART_COLORS.length]};">
-            ${partHeadHtml(p)}
-            ${toneRowsHtml(p)}
-            ${partSizeHtml(p)}
-          </div>` : partSummaryHtml(p, i)).join('') : EMPTY_PART}
-        ${saveBarHtml()}
       </div>`;
   }
 
@@ -9235,13 +9100,6 @@ async function openPhotoRecipeWizard(opts = {}) {
     });
     body.querySelector('#pw-undo')?.addEventListener('click', () => { undo(); render(); });
     body.querySelector('#pw-settings-toggle')?.addEventListener('click', () => { s.showSettings = !s.showSettings; render(); });
-    body.querySelectorAll('input[name="pw-layout"]').forEach(r => r.addEventListener('change', e => {
-      prefs.layout = e.target.value; RT.saveMatchPrefs(prefs); s.showSettings = false; render();
-    }));
-    body.querySelectorAll('[data-pw-astep]').forEach(b => b.addEventListener('click', () => {
-      const n = Number(b.dataset.pwAstep);
-      if (n >= 2 && n <= 4) { s.aStep = n; if (n !== 2) s.tool = 'part'; render(); }
-    }));
     body.querySelectorAll('[data-pw-active]').forEach(el => el.addEventListener('click', e => {
       s.activeId = el.dataset.pwActive; render();
     }));
