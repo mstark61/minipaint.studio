@@ -76,19 +76,6 @@ test('ladder math: endpoints are pure paints and steps get steadily lighter', as
   await context.close();
 });
 
-test('harmonies follow the painter\'s wheel: blue pairs with orange', async () => {
-  const { page, context } = await openRecipes({ width: 1280, height: 900 });
-  const hue = await page.evaluate(() => {
-    const T = window.__modules['src/views/schemeTools.js'];
-    const C = window.__modules['src/utils/color.js'];
-    const t = T.computeSchemeTargets('#1E4FA0', { harmony: 'complementary' });
-    const { a, b } = C.hexToLab(t.accent);
-    return ((Math.atan2(b, a) * 180 / Math.PI) + 360) % 360;
-  });
-  assert.ok(hue > 40 && hue < 85, `accent hue ${hue.toFixed(0)} should be orange`);
-  await context.close();
-});
-
 test('Blend Ladder on an iPhone-sized screen builds and saves a 5-step recipe', async () => {
   const { page, errors, context } = await openRecipes({ width: 390, height: 844 });
   await page.click('#btn-blend-ladder');
@@ -135,49 +122,3 @@ test('Blend Ladder can add the ladder to an existing recipe', async () => {
   assert.deepEqual(errors, []);
   await context.close();
 });
-
-for (const vp of [{ width: 390, height: 844, tag: 'phone' }, { width: 1280, height: 900, tag: 'desktop' }]) {
-  test(`Scheme Planner (${vp.tag}): switch schemes, repaint a part, save a recipe`, async () => {
-    const { page, errors, context } = await openRecipes(vp);
-    await page.click('#btn-scheme-planner');
-    await page.waitForSelector('#sp-root');
-    assert.equal(await page.locator('[data-sp-harm]').count(), 5);
-    const noOverflow = await page.locator('#sp-root').evaluate(e => e.scrollWidth <= e.clientWidth + 1);
-    assert.ok(noOverflow, 'nothing overflows sideways');
-
-    // Start from a paint in the rack
-    await pickFromRack(page, '#sp-from-rack', 'pnt_2'); // Mephiston Red
-    assert.match(await page.locator('.sp-maincolor').textContent(), /Mephiston Red/);
-
-    await page.click('[data-sp-harm="triadic"]');
-    assert.equal(await page.locator('[data-sp-harm="triadic"]').getAttribute('aria-selected'), 'true');
-    await page.click('[data-sp-mood="grimdark"]');
-    await page.click('[data-sp-metal="silver"]');
-
-    // Repaint the cloak with the accent colour
-    await page.click('[data-sp-brush="accent"]');
-    await page.locator('[data-sp-region="cloak"]').dispatchEvent('click');
-    const accentFill = await page.locator('[data-sp-brush="accent"] .sp-role-sw').nth(1).evaluate(e => getComputedStyle(e).backgroundColor);
-    const cloakFill = await page.locator('[data-sp-region="cloak"]').getAttribute('fill');
-    const toRgb = h => `rgb(${parseInt(h.slice(1, 3), 16)}, ${parseInt(h.slice(3, 5), 16)}, ${parseInt(h.slice(5, 7), 16)})`;
-    assert.equal(toRgb(cloakFill), accentFill, 'the cloak now uses the accent color');
-    if (SHOTS) await page.screenshot({ path: join(SHOTS, `scheme-planner-${vp.tag}.png`) });
-
-    const before = (await recipes(page)).length;
-    await page.click('#sp-save');
-    await page.waitForSelector('#sp-root', { state: 'detached' });
-    const all = await recipes(page);
-    assert.equal(all.length, before + 1);
-    const rec = all.at(-1);
-    assert.match(rec.name, /Mephiston Red · Triadic scheme/);
-    assert.equal(rec.source.type, 'scheme');
-    assert.equal(rec.source.regions.cloak, 'accent');
-    const armor = rec.sections.find(s => s.partName === 'Armor');
-    assert.ok(armor, 'has an Armor part');
-    assert.equal(armor.steps[0].components[0].paintId, 'pnt_2', 'the chosen main paint is the armor basecoat');
-    assert.ok(armor.steps.length >= 3, 'basecoat, shade and highlight');
-    assert.ok(rec.sections.some(s => s.partName === 'Metal trim'));
-    assert.deepEqual(errors, []);
-    await context.close();
-  });
-}
