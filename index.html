@@ -714,6 +714,12 @@ button:disabled {
   gap: 10px;
 }
 
+.form-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
 .form-grid-4 {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1774,6 +1780,42 @@ body.ra-open { overflow: hidden; }
   .prs-step-num { font-weight: 700; color: #6b7280; min-width: 18px; }
   .prs-step-tech { font-size: 10px; font-weight: 700; text-transform: uppercase; border: 1px solid #9ca3af; border-radius: 4px; padding: 1px 5px; margin-left: 6px; }
   .prs-footer { margin-top: 12px; font-size: 10px; color: #6b7280; text-align: right; }
+}
+
+/* Bulk jobs: Mass Add + CSV (src/views/bulkJobs.js) */
+.bulk-toolbar-btns { display: flex; gap: 8px; }
+.bulk-textarea { font-size: 16px; line-height: 1.45; min-height: 150px; }
+.bulk-hint, .bulk-muted { font-size: 12px; color: var(--text-muted); margin-top: 5px; }
+.bulk-row-wrap { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+.bulk-check { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); cursor: pointer; min-height: 32px; }
+.bulk-check input { accent-color: var(--accent); width: 18px; height: 18px; }
+.bulk-preview { background: var(--bg-inset); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 10px 12px; max-height: 38vh; overflow-y: auto; }
+.bulk-summary { font-size: 13px; color: var(--text-secondary); margin-bottom: 6px; }
+.bulk-warn { color: #fcd34d; font-size: 12px; }
+.bulk-error { color: #fda4af; font-size: 13px; }
+.bulk-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.bulk-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 0; border-top: 1px solid var(--border-subtle); font-size: 13px; }
+.bulk-list li:first-child { border-top: 0; }
+.bulk-title { font-weight: 600; color: var(--text-primary); flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.bulk-meta { font-size: 12px; color: var(--text-muted); flex-basis: 100%; }
+.bulk-list li .badge { margin-left: auto; }
+.bulk-plan .bulk-warn { flex-basis: 100%; }
+.bulk-kind { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; padding: 1px 7px; border-radius: 999px; background: var(--bg-elevated); color: var(--text-secondary); }
+.kind-new .bulk-kind { background: rgba(6, 95, 70, 0.3); color: #6ee7b7; }
+.kind-update .bulk-kind { background: rgba(14, 116, 144, 0.25); color: #7dd3fc; }
+.kind-error .bulk-kind { background: rgba(159, 18, 57, 0.28); color: #fda4af; }
+.bulk-counts { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.bulk-count { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: var(--bg-elevated); color: var(--text-secondary); }
+.bulk-count.is-new { color: #6ee7b7; } .bulk-count.is-upd { color: #7dd3fc; } .bulk-count.is-err { color: #fda4af; }
+.bulk-section-title { font-weight: 700; font-size: 14px; }
+.bulk-file-btn { position: relative; overflow: hidden; cursor: pointer; }
+.bulk-file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.bulk-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 4px; }
+.bulk-list s { opacity: .6; }
+@media (max-width: 600px) {
+  .bulk-toolbar-btns { width: 100%; }
+  .bulk-toolbar-btns .btn { flex: 1; }
+  .bulk-actions .btn { flex: 1; }
 }
   </style>
 </head>
@@ -7239,7 +7281,6 @@ function migrateStateToV2(raw) {
   const jobs = (Array.isArray(raw.jobs) ? raw.jobs : []).map((j, idx) => ({
     id: j.id || uid('job'),
     title: String(j.title || 'Untitled Job').trim(),
-    jobType: ['single', 'unit', 'batch'].includes(j.jobType) ? j.jobType : 'single',
     modelCount: Math.max(1, Number(j.modelCount) || 1),
     points: Math.max(0, Number(j.points) || 0),
     folderId: j.folderId || folders[0]?.id || '',
@@ -7562,7 +7603,7 @@ function hasUnsyncedChanges(state) {
   return (Number(state && state.updatedAt) || 0) > (Number(status.syncedStateAt) || 0);
 }
 
-  return { DB_NAME, DB_VERSION, STORE_NAME, LS_KEY, uid, inferPaintType, migrateStateToV2, mergeStates, adoptSyncedState, stampLocalChanges, loadPersistedState, savePersistedState, saveSnapshot, listSnapshots, supportsFileSystemSync, getLinkedFileHandle, linkNewSyncFile, linkExistingSyncFile, unlinkSyncFile, writeStateToHandle, readStateFromHandle, readSyncStatus, markSynced, hasUnsyncedChanges };
+  return { DB_NAME, DB_VERSION, STORE_NAME, LS_KEY, uid, inferPaintType, normalizeJobStatus, migrateStateToV2, mergeStates, adoptSyncedState, stampLocalChanges, loadPersistedState, savePersistedState, saveSnapshot, listSnapshots, supportsFileSystemSync, getLinkedFileHandle, linkNewSyncFile, linkExistingSyncFile, unlinkSyncFile, writeStateToHandle, readStateFromHandle, readSyncStatus, markSynced, hasUnsyncedChanges };
 })();
 
 // --- Module: src/state/store.js ---
@@ -7573,6 +7614,13 @@ __modules['src/state/store.js'] = (function () {
 const { DEFAULT_BRANDS } = __modules['src/data/masterPaints.js'];
 const { mixPaintsHex, normalizeHex } = __modules['src/utils/color.js'];
 const { uid, migrateStateToV2, mergeStates, loadPersistedState, savePersistedState, getLinkedFileHandle, writeStateToHandle, readStateFromHandle, markSynced } = __modules['src/db/storage.js'];
+// Speed estimates group jobs by size, worked out from the model count
+// (jobs no longer carry a Single / Unit / Batch type).
+function jobSizeClass(job) {
+  const n = Math.max(1, Number(job && job.modelCount) || 1);
+  return n === 1 ? 'single' : n >= 10 ? 'batch' : 'unit';
+}
+
 const STATUS_FLOW = ['unbuilt', 'built', 'primed', 'base', 'shade', 'highlight', 'edge_highlight', 'basing', 'done'];
 const STATUS_LABELS = {
   unbuilt: 'Box',
@@ -7705,7 +7753,6 @@ function createSeedState() {
     {
       id: 'job_1',
       title: 'Intercessor Squad (Alpha)',
-      jobType: 'unit',
       modelCount: 5,
       points: 80,
       folderId: 'fld_sm',
@@ -7740,7 +7787,6 @@ function createSeedState() {
     {
       id: 'job_2',
       title: 'Captain in Terminator Armour',
-      jobType: 'single',
       modelCount: 1,
       points: 95,
       folderId: 'fld_sm',
@@ -7766,7 +7812,6 @@ function createSeedState() {
     {
       id: 'job_3',
       title: 'Termagant Brood',
-      jobType: 'batch',
       modelCount: 10,
       points: 60,
       folderId: 'fld_tyr',
@@ -7787,7 +7832,6 @@ function createSeedState() {
     {
       id: 'job_4',
       title: 'Ballistus Dreadnought',
-      jobType: 'single',
       modelCount: 1,
       points: 140,
       folderId: 'fld_sm',
@@ -7842,7 +7886,7 @@ const store = {
   activeTab: 'catalog',
   activeJobId: null,
 
-  catalogFilters: { search: '', folder: 'all', type: 'all', status: 'all', readiness: 'all' },
+  catalogFilters: { search: '', folder: 'all', status: 'all', readiness: 'all' },
   queueFilters: { folder: 'all', showDone: false },
   recipesFilters: { search: '', folder: 'all' },
   paintsFilters: { subtab: 'rack', search: '', brand: 'all', stock: 'all', paintType: 'all' },
@@ -8090,7 +8134,7 @@ const store = {
       // Weight completed jobs fully; WIP jobs count proportional to progress
       const factor = j.status === 'done' ? 1 : j.status === 'basing' ? 0.9 : j.status === 'edge_highlight' ? 0.75 : j.status === 'highlight' ? 0.65 : j.status === 'shade' ? 0.55 : 0.4;
       const effectiveModels = Math.max(0.5, (j.modelCount || 1) * factor);
-      const t = j.jobType || 'single';
+      const t = jobSizeClass(j);
       if (bucket[t]) {
         bucket[t].mins += m;
         bucket[t].models += effectiveModels;
@@ -8112,7 +8156,7 @@ const store = {
   estimateJobRemainingMinutes(job) {
     if (job.status === 'done') return 0;
     const { avgByType } = this.computeVelocityMetrics();
-    const perModel = avgByType[job.jobType] || 45;
+    const perModel = avgByType[jobSizeClass(job)] || 45;
     const estTotal = perModel * (job.modelCount || 1);
     const logged = this.jobTotalMinutes(job);
     const statusMinFloor = job.status === 'basing' ? 10 : 15;
@@ -15109,6 +15153,796 @@ async function reorderJobBeforeTarget(sourceId, targetId) {
   return { renderQueueView, moveJobInQueue, setJobInQueue, toggleJobInQueue, isJobInQueue, openAddToQueueModal };
 })();
 
+// --- Module: src/views/bulkJobs.js ---
+__modules['src/views/bulkJobs.js'] = (function () {
+// ==========================================================================
+// Bulk jobs for the Home tab: Mass Add (one job per line, one status for the
+// group) and CSV export/import with a preview of new vs. updated rows.
+// Everything goes through store.persist(), so sync stamps and achievements
+// work exactly as they do for jobs added one at a time.
+// ==========================================================================
+const { uid, normalizeJobStatus } = __modules['src/db/storage.js'];
+const { store, STATUS_FLOW, STATUS_LABELS, esc, toast, showModal, closeModal, downloadFile } = __modules['src/state/store.js'];
+
+const MASS_ADD_PREFS_KEY = 'minipaint_mass_add_prefs_v1';
+
+function statusFromText(v) {
+  const k = String(v == null ? '' : v).trim();
+  if (!k) return null;
+  const s = normalizeJobStatus(k);
+  // normalizeJobStatus falls back to 'unbuilt' for anything unknown; only
+  // accept that fallback when the text really meant Box.
+  if (s === 'unbuilt' && !/^(box|in[\s_-]?box|unbuilt|new)$/i.test(k)) return null;
+  return s;
+}
+
+// --------------------------------------------------------------------------
+// Mass Add: parse one job per line
+// --------------------------------------------------------------------------
+// Each line is "Name, extras..." where extras can be in any order:
+//   10 or x10 or 10 models  -> model count    90pts / 90 pts / 90 points -> points
+//   #tag                    -> tag             Primed / Base Color ...     -> status for this line
+//   "10x Intercessors" / "Intercessors x10" / "Intercessors (10)" also work
+function parseMassAddLine(line) {
+  const raw = String(line || '').replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').trim();
+  if (!raw) return null;
+  const parts = raw.split(/\s*[,\t|;]\s*/);
+  let title = (parts.shift() || '').trim();
+  const out = { title: '', modelCount: null, points: null, tags: [], status: null, unknown: [] };
+
+  // Inline hashtags anywhere in the name
+  title = title.replace(/(^|\s)#([\w-]+)/g, (m, sp, tag) => { out.tags.push(tag); return sp; }).trim();
+  // "10x Intercessors" / "10 x Intercessors"
+  let m = title.match(/^(\d{1,4})\s*[x×]\s+(.+)$/i);
+  if (m) { out.modelCount = Number(m[1]); title = m[2].trim(); }
+  // "Intercessors x10" / "Intercessors (10)"
+  m = title.match(/^(.+?)\s+[x×]\s?(\d{1,4})$/i) || title.match(/^(.+?)\s*\((\d{1,4})\)$/);
+  if (m) { title = m[1].trim(); out.modelCount = Number(m[2]); }
+
+  for (const p0 of parts) {
+    const p = p0.trim();
+    if (!p) continue;
+    let mm;
+    if ((mm = p.match(/^(\d{1,5})\s*(?:pts?|points?)$/i))) { out.points = Number(mm[1]); continue; }
+    if ((mm = p.match(/^(?:[x×]\s?(\d{1,4})|(\d{1,4})\s*[x×]?|(\d{1,4})\s*(?:models?|minis?|figs?|figures?))$/i))) {
+      // "Name, 10, 90": a second bare number is points
+      if (out.modelCount != null && mm[2] && !/[x×]/i.test(p)) { out.points = Number(mm[2]); continue; }
+      out.modelCount = Number(mm[1] || mm[2] || mm[3]);
+      continue;
+    }
+    if (p.startsWith('#')) { p.split(/\s+/).forEach(t => { const tag = t.replace(/^#/, ''); if (tag) out.tags.push(tag); }); continue; }
+    const st = statusFromText(p);
+    if (st) { out.status = st; continue; }
+    // Anything else is treated as a tag so nothing typed is lost
+    out.tags.push(p);
+    out.unknown.push(p);
+  }
+  out.title = title;
+  if (!out.title) return null;
+  if (out.modelCount != null) out.modelCount = Math.max(1, Math.min(9999, out.modelCount));
+  return out;
+}
+
+function parseMassAddText(text) {
+  return String(text || '').split(/\r?\n/).map(parseMassAddLine).filter(Boolean);
+}
+
+function findFolderByName(name) {
+  const n = String(name || '').trim().toLowerCase();
+  if (!n) return null;
+  return store.state.folders.find(f => f.name.trim().toLowerCase() === n) || null;
+}
+
+// Build complete job objects (same shape as the New Job modal) from parsed lines.
+function buildMassAddJobs(rows, opts = {}) {
+  const status = opts.status && STATUS_FLOW.includes(opts.status) ? opts.status : 'unbuilt';
+  const sharedTags = Array.isArray(opts.tags) ? opts.tags : [];
+  let order = store.state.jobs.reduce((mx, j) => Math.max(mx, j.queueOrder || 0), 0);
+  const now = Date.now();
+  const today = new Date().toISOString().slice(0, 10);
+  return rows.map((r, i) => {
+    const count = r.modelCount || Math.max(1, Number(opts.modelCount) || 1);
+    const st = r.status || status;
+    const tags = [...new Set([...sharedTags, ...r.tags].map(t => String(t).trim()).filter(Boolean))];
+    const job = {
+      id: uid('job'),
+      title: r.title,
+      modelCount: count,
+      points: Math.max(0, Number(r.points) || 0),
+      folderId: opts.folderId || store.state.folders[0]?.id || '',
+      tags,
+      status: st,
+      inQueue: opts.inQueue !== false,
+      queueOrder: ++order,
+      paintIds: [],
+      appliedRecipeIds: [],
+      completedSteps: [],
+      batchMatrix: {},
+      subAssemblies: [],
+      timeLogs: [],
+      photos: [],
+      notes: String(opts.notes || '').trim(),
+      createdAt: now + i,
+      updatedAt: now
+    };
+    if (st === 'done') job.completedAt = today;
+    return job;
+  });
+}
+
+function existingTitleSet() {
+  return new Set(store.state.jobs.map(j => j.title.trim().toLowerCase()));
+}
+
+async function commitNewJobs(jobs, { newFolderName = '', label = 'Mass Add' } = {}) {
+  if (!jobs.length) return 0;
+  store.pushUndo(label);
+  if (newFolderName) {
+    let folder = findFolderByName(newFolderName);
+    if (!folder) {
+      folder = { id: uid('fld'), name: newFolderName.trim(), targetPoints: 0 };
+      store.state.folders.push(folder);
+    }
+    jobs.forEach(j => { j.folderId = folder.id; });
+  }
+  store.state.jobs.push(...jobs);
+  await store.persist();
+  store.notify();
+  return jobs.length;
+}
+
+function readMassAddPrefs() {
+  try { return JSON.parse(localStorage.getItem(MASS_ADD_PREFS_KEY) || '{}') || {}; } catch { return {}; }
+}
+function writeMassAddPrefs(p) {
+  try { localStorage.setItem(MASS_ADD_PREFS_KEY, JSON.stringify(p)); } catch { /* private mode */ }
+}
+
+function openMassAddModal() {
+  const prefs = readMassAddPrefs();
+  const folders = store.state.folders;
+  const prefFolder = folders.some(f => f.id === prefs.folderId) ? prefs.folderId : (folders[0]?.id || '');
+  const prefStatus = STATUS_FLOW.includes(prefs.status) ? prefs.status : 'unbuilt';
+
+  showModal('Mass Add Jobs', `
+    <form id="mass-add-form" class="stack-md">
+      <div>
+        <label class="field-label" for="ma-lines">One job per line</label>
+        <textarea id="ma-lines" name="lines" rows="8" class="textarea bulk-textarea" autocapitalize="sentences" spellcheck="false"
+          placeholder="Intercessors x10, 90pts&#10;Captain in Gravis Armour, 80pts&#10;5x Hellblasters, #plasma&#10;Redemptor Dreadnought, Primed"></textarea>
+        <p class="bulk-hint">Optional extras after a comma: a number or <span class="mono">x10</span> for models, <span class="mono">90pts</span>, <span class="mono">#tag</span>, or a stage name to override the group stage for that line.</p>
+      </div>
+
+      <div class="form-grid-2">
+        <div>
+          <label class="field-label" for="ma-status">Stage for the whole group</label>
+          <select id="ma-status" name="status" class="select">
+            ${STATUS_FLOW.map(s => `<option value="${s}" ${s === prefStatus ? 'selected' : ''}>${STATUS_LABELS[s]}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="ma-count">Models per job (unless a line says)</label>
+          <input id="ma-count" name="modelCount" type="number" min="1" inputmode="numeric" value="${Math.max(1, Number(prefs.modelCount) || 1)}" class="input" />
+        </div>
+        <div>
+          <label class="field-label" for="ma-folder">Folder / Collection</label>
+          <select id="ma-folder" name="folderId" class="select">
+            ${folders.map(f => `<option value="${esc(f.id)}" ${f.id === prefFolder ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}
+            <option value="__new__">+ New folder…</option>
+          </select>
+          <input id="ma-new-folder" name="newFolder" class="input hidden" style="margin-top:6px;" placeholder="New folder name, e.g. Blood Angels" />
+        </div>
+        <div>
+          <label class="field-label" for="ma-tags">Tags for every job (comma separated)</label>
+          <input id="ma-tags" name="tags" class="input" placeholder="e.g. combat patrol, 2027" />
+        </div>
+      </div>
+
+      <div class="bulk-row-wrap">
+        <label class="bulk-check">
+          <input type="checkbox" name="inQueue" ${prefs.inQueue === false ? '' : 'checked'} />
+          <span>Add to Painting Queue</span>
+        </label>
+        <label class="bulk-check">
+          <input type="checkbox" name="skipDupes" ${prefs.skipDupes === false ? '' : 'checked'} />
+          <span>Skip names already on Home</span>
+        </label>
+      </div>
+
+      <div id="ma-preview" class="bulk-preview" aria-live="polite"></div>
+
+      <div class="bulk-actions">
+        <button type="button" id="ma-cancel" class="btn btn-secondary">Cancel</button>
+        <button type="submit" id="ma-submit" class="btn btn-primary" disabled>Add jobs</button>
+      </div>
+    </form>
+  `);
+
+  const form = document.getElementById('mass-add-form');
+  const linesEl = document.getElementById('ma-lines');
+  const folderSel = document.getElementById('ma-folder');
+  const newFolderIn = document.getElementById('ma-new-folder');
+  const previewEl = document.getElementById('ma-preview');
+  const submitBtn = document.getElementById('ma-submit');
+
+  const readOpts = () => {
+    const fd = new FormData(form);
+    return {
+      status: fd.get('status'),
+      modelCount: Math.max(1, Number(fd.get('modelCount')) || 1),
+      folderId: fd.get('folderId') === '__new__' ? '' : fd.get('folderId'),
+      newFolderName: fd.get('folderId') === '__new__' ? String(fd.get('newFolder') || '').trim() : '',
+      tags: String(fd.get('tags') || '').split(',').map(s => s.trim()).filter(Boolean),
+      inQueue: fd.get('inQueue') === 'on',
+      skipDupes: fd.get('skipDupes') === 'on'
+    };
+  };
+
+  const plan = () => {
+    const opts = readOpts();
+    const rows = parseMassAddText(linesEl.value);
+    const existing = existingTitleSet();
+    const seen = new Set();
+    const keep = [];
+    const skipped = [];
+    for (const r of rows) {
+      const k = r.title.toLowerCase();
+      if (opts.skipDupes && (existing.has(k) || seen.has(k))) { skipped.push(r); continue; }
+      seen.add(k);
+      keep.push(r);
+    }
+    return { opts, rows, keep, skipped, jobs: buildMassAddJobs(keep, opts) };
+  };
+
+  const renderPreview = () => {
+    const { opts, keep, skipped, jobs } = plan();
+    const models = jobs.reduce((s, j) => s + j.modelCount, 0);
+    const pts = jobs.reduce((s, j) => s + j.points, 0);
+    const needsFolderName = folderSel.value === '__new__' && !opts.newFolderName;
+    submitBtn.disabled = !jobs.length || needsFolderName;
+    submitBtn.textContent = jobs.length ? `Add ${jobs.length} job${jobs.length === 1 ? '' : 's'}` : 'Add jobs';
+    if (!keep.length && !skipped.length) {
+      previewEl.innerHTML = '<p class="bulk-muted">Type or paste your list above. A preview shows here before anything is added.</p>';
+      return;
+    }
+    const shown = jobs.slice(0, 40);
+    previewEl.innerHTML = `
+      <p class="bulk-summary"><strong>${jobs.length}</strong> job${jobs.length === 1 ? '' : 's'} · ${models} model${models === 1 ? '' : 's'}${pts ? ` · ${pts} pts` : ''}
+        ${skipped.length ? `<span class="bulk-warn"> · ${skipped.length} skipped (already on Home or repeated)</span>` : ''}
+        ${needsFolderName ? '<span class="bulk-warn"> · name the new folder</span>' : ''}</p>
+      <ul class="bulk-list">
+        ${shown.map(j => `<li>
+          <span class="bulk-title">${esc(j.title)}</span>
+          <span class="bulk-meta">${j.modelCount} model${j.modelCount === 1 ? '' : 's'}${j.points ? ` · ${j.points} pts` : ''}${j.tags.length ? ` · ${j.tags.map(t => '#' + esc(t)).join(' ')}` : ''}</span>
+          <span class="badge status-${j.status}">${STATUS_LABELS[j.status]}</span>
+        </li>`).join('')}
+        ${jobs.length > shown.length ? `<li class="bulk-muted">…and ${jobs.length - shown.length} more</li>` : ''}
+      </ul>
+    `;
+  };
+
+  folderSel.addEventListener('change', () => {
+    newFolderIn.classList.toggle('hidden', folderSel.value !== '__new__');
+    if (folderSel.value === '__new__') newFolderIn.focus();
+    renderPreview();
+  });
+  form.addEventListener('input', renderPreview);
+  form.addEventListener('change', renderPreview);
+  document.getElementById('ma-cancel').addEventListener('click', closeModal);
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const { opts, jobs } = plan();
+    if (!jobs.length) return;
+    writeMassAddPrefs({ status: opts.status, modelCount: opts.modelCount, folderId: opts.folderId, inQueue: opts.inQueue, skipDupes: opts.skipDupes });
+    const n = await commitNewJobs(jobs, { newFolderName: opts.newFolderName, label: `Mass Add (${jobs.length})` });
+    closeModal();
+    toast(`Added ${n} job${n === 1 ? '' : 's'} as ${STATUS_LABELS[opts.status]}`, 'success', { onUndo: () => store.popUndo() });
+  });
+
+  renderPreview();
+  setTimeout(() => linesEl.focus(), 50);
+}
+
+// --------------------------------------------------------------------------
+// CSV
+// --------------------------------------------------------------------------
+// Editable columns round-trip; the "read only" ones are summaries for the
+// spreadsheet and are ignored on import (photos, timers etc. stay in the app
+// and in the JSON sync file).
+const CSV_COLUMNS = [
+  { key: 'id', header: 'id' },
+  { key: 'title', header: 'Name' },
+  { key: 'status', header: 'Status' },
+  { key: 'modelCount', header: 'Models' },
+  { key: 'points', header: 'Points' },
+  { key: 'folder', header: 'Folder' },
+  { key: 'tags', header: 'Tags' },
+  { key: 'inQueue', header: 'In Queue' },
+  { key: 'queueOrder', header: 'Queue Order' },
+  { key: 'completedAt', header: 'Completed' },
+  { key: 'notes', header: 'Notes' },
+  { key: 'createdAt', header: 'Created', readOnly: true },
+  { key: 'minutes', header: 'Minutes Logged', readOnly: true },
+  { key: 'paints', header: 'Paints', readOnly: true },
+  { key: 'recipes', header: 'Recipes', readOnly: true },
+  { key: 'photos', header: 'Photos', readOnly: true },
+  { key: 'subAssemblies', header: 'Sub-assemblies', readOnly: true }
+];
+
+const HEADER_ALIASES = {
+  id: 'id', jobid: 'id', job_id: 'id',
+  name: 'title', title: 'title', job: 'title', project: 'title', model: 'title', unit: 'title',
+  status: 'status', stage: 'status',
+  models: 'modelCount', modelcount: 'modelCount', model_count: 'modelCount', count: 'modelCount', qty: 'modelCount', quantity: 'modelCount',
+  points: 'points', pts: 'points',
+  folder: 'folder', collection: 'folder', army: 'folder', faction: 'folder',
+  tags: 'tags', keywords: 'tags',
+  inqueue: 'inQueue', in_queue: 'inQueue', queue: 'inQueue',
+  queueorder: 'queueOrder', queue_order: 'queueOrder', order: 'queueOrder',
+  completed: 'completedAt', completedat: 'completedAt', completed_at: 'completedAt', finished: 'completedAt',
+  notes: 'notes', note: 'notes'
+};
+const READ_ONLY_KEYS = new Set(CSV_COLUMNS.filter(c => c.readOnly).map(c => c.key));
+
+function headerKey(h) {
+  const k = String(h || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
+  if (HEADER_ALIASES[k]) return HEADER_ALIASES[k];
+  const k2 = k.replace(/_/g, '');
+  if (HEADER_ALIASES[k2]) return HEADER_ALIASES[k2];
+  const col = CSV_COLUMNS.find(c => c.header.toLowerCase().replace(/[\s-]+/g, '_') === k);
+  return col ? col.key : null;
+}
+
+// Spreadsheets run cells that start with = + - @ as formulas; prefix a quote
+// on export and take it off again on import.
+function csvCell(v) {
+  let s = v == null ? '' : String(v);
+  if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = "'" + s;
+  return /[",\r\n]/.test(s) || /^\s|\s$/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+function jobToCsvRecord(job) {
+  const paintNames = (job.paintIds || []).map(id => store.getPaint(id)).filter(Boolean).map(p => `${p.brand} ${p.name}`);
+  const recipeNames = (job.appliedRecipeIds || []).map(id => store.state.recipes.find(r => r.id === id)).filter(Boolean).map(r => r.name);
+  const subs = job.subAssemblies || [];
+  return {
+    id: job.id,
+    title: job.title,
+    status: STATUS_LABELS[job.status] || job.status,
+    modelCount: job.modelCount || 1,
+    points: job.points || 0,
+    folder: store.state.folders.some(f => f.id === job.folderId) ? store.getFolderName(job.folderId) : '',
+    tags: (job.tags || []).join('; '),
+    inQueue: job.inQueue === false ? 'No' : 'Yes',
+    queueOrder: job.queueOrder || '',
+    completedAt: job.completedAt || '',
+    notes: job.notes || '',
+    createdAt: job.createdAt ? new Date(job.createdAt).toISOString().slice(0, 10) : '',
+    minutes: store.jobTotalMinutes ? store.jobTotalMinutes(job) : (job.timeLogs || []).reduce((s, t) => s + (t.minutes || 0), 0),
+    paints: paintNames.join('; '),
+    recipes: recipeNames.join('; '),
+    photos: (job.photos || []).length,
+    subAssemblies: subs.length ? `${subs.filter(s => s.done).length}/${subs.length}` : ''
+  };
+}
+
+function jobsToCsv(jobs) {
+  const list = [...(jobs || store.state.jobs)].sort((a, b) => (a.queueOrder || 0) - (b.queueOrder || 0));
+  const lines = [CSV_COLUMNS.map(c => csvCell(c.header)).join(',')];
+  for (const j of list) {
+    const rec = jobToCsvRecord(j);
+    lines.push(CSV_COLUMNS.map(c => csvCell(rec[c.key])).join(','));
+  }
+  return lines.join('\r\n') + '\r\n';
+}
+
+function csvTemplate() {
+  const head = CSV_COLUMNS.filter(c => !c.readOnly && c.key !== 'id' && c.key !== 'queueOrder' && c.key !== 'completedAt').map(c => c.header);
+  return [head.join(','),
+    'Intercessors,Box,10,160,Space Marines,infantry; troops,Yes,',
+    'Captain in Gravis Armour,Primed,1,80,Space Marines,hq,Yes,"Gold trim, red cloak"'
+  ].join('\r\n') + '\r\n';
+}
+
+// RFC 4180 parser: quoted fields, doubled quotes, commas/newlines inside
+// quotes, CRLF, a UTF-8 BOM, and comma / semicolon / tab delimiters
+// (tab when pasted straight from a spreadsheet).
+function detectDelimiter(text) {
+  let firstLine = '';
+  let inQ = false;
+  for (const ch of text) {
+    if (ch === '"') inQ = !inQ;
+    else if ((ch === '\n' || ch === '\r') && !inQ) break;
+    firstLine += ch;
+  }
+  const count = d => firstLine.split(d).length - 1;
+  const tabs = count('\t'), commas = count(','), semis = count(';');
+  if (tabs && tabs >= commas) return '\t';
+  if (semis > commas) return ';';
+  return ',';
+}
+
+function parseCsv(text, delimiter) {
+  let s = String(text || '');
+  if (s.charCodeAt(0) === 0xfeff) s = s.slice(1);
+  const d = delimiter || detectDelimiter(s);
+  const rows = [];
+  let row = [];
+  let field = '';
+  let inQuotes = false;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (s[i + 1] === '"') { field += '"'; i++; } else inQuotes = false;
+      } else field += ch;
+      continue;
+    }
+    if (ch === '"' && field === '') { inQuotes = true; continue; }
+    if (ch === d) { row.push(field); field = ''; continue; }
+    if (ch === '\r' || ch === '\n') {
+      if (ch === '\r' && s[i + 1] === '\n') i++;
+      row.push(field); rows.push(row); row = []; field = '';
+      continue;
+    }
+    field += ch;
+  }
+  if (field !== '' || row.length) { row.push(field); rows.push(row); }
+  return rows.filter(r => r.some(c => String(c).trim() !== ''));
+}
+
+function unguard(v) {
+  const s = String(v == null ? '' : v);
+  return /^'[=+\-@\t\r]/.test(s) ? s.slice(1) : s;
+}
+
+function yesNo(v) {
+  const k = String(v || '').trim().toLowerCase();
+  if (['yes', 'y', 'true', '1', 'x', '✓', 'queued'].includes(k)) return true;
+  if (['no', 'n', 'false', '0', ''].includes(k)) return false;
+  return null;
+}
+
+function normDate(v) {
+  const s = String(v || '').trim();
+  if (!s) return '';
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  const d = new Date(s);
+  return isNaN(d) ? null : new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+
+function sameList(a, b) {
+  return a.length === b.length && a.every((x, i) => x === b[i]);
+}
+
+// Work out what an import would do without changing anything.
+// Returns { rows: [{ line, kind: 'new'|'update'|'same'|'error', job?, changes, warnings, title }],
+//           counts, newFolders, ignoredColumns }
+function planCsvImport(text, { matchByName = true } = {}) {
+  const table = parseCsv(text);
+  if (!table.length) return { error: 'The file is empty.' };
+  const headers = table[0].map(h => String(h).trim());
+  const keys = headers.map(headerKey);
+  if (!keys.includes('title') && !keys.includes('id')) {
+    return { error: 'No "Name" column found. The first row should be the column headings (Export a CSV to see them).' };
+  }
+  const ignoredColumns = headers.filter((h, i) => h && (!keys[i] || READ_ONLY_KEYS.has(keys[i])));
+  const byId = new Map(store.state.jobs.map(j => [j.id, j]));
+  const byTitle = new Map();
+  store.state.jobs.forEach(j => {
+    const k = j.title.trim().toLowerCase();
+    byTitle.set(k, byTitle.has(k) ? null : j); // null = ambiguous
+  });
+  const folderByName = new Map(store.state.folders.map(f => [f.name.trim().toLowerCase(), f]));
+  const newFolders = new Map();
+  const usedIds = new Set();
+  const rows = [];
+
+  for (let r = 1; r < table.length; r++) {
+    const cells = table[r];
+    const rec = {};
+    keys.forEach((k, i) => { if (k && !READ_ONLY_KEYS.has(k) && !(k in rec)) rec[k] = unguard(cells[i] ?? '').trim(); });
+    const has = k => Object.prototype.hasOwnProperty.call(rec, k);
+    const warnings = [];
+    const title = has('title') ? rec.title : '';
+    const id = has('id') ? rec.id : '';
+
+    let existing = null;
+    let matchedBy = '';
+    if (id && byId.has(id)) { existing = byId.get(id); matchedBy = 'id'; }
+    else if (!id && matchByName && title && byTitle.get(title.toLowerCase())) { existing = byTitle.get(title.toLowerCase()); matchedBy = 'name'; }
+    if (existing && usedIds.has(existing.id)) {
+      rows.push({ line: r + 1, kind: 'error', title: title || existing.title, changes: [], warnings: [`Repeats a row above for "${existing.title}"`] });
+      continue;
+    }
+    if (!existing && !title) {
+      rows.push({ line: r + 1, kind: 'error', title: id || '(blank)', changes: [], warnings: [id ? `No job with id ${id} and no name to create one` : 'No name'] });
+      continue;
+    }
+
+    // Parse each provided field into the job's own format
+    const patch = {};
+    if (has('title') && title) patch.title = title;
+    if (has('status') && rec.status) {
+      const st = statusFromText(rec.status);
+      if (st) patch.status = st; else warnings.push(`Unknown status "${rec.status}"${existing ? ', kept as is' : ', set to Box'}`);
+    }
+    if (has('modelCount') && rec.modelCount !== '') {
+      const n = Number(rec.modelCount);
+      if (Number.isFinite(n) && n >= 1) patch.modelCount = Math.round(n); else warnings.push(`Models "${rec.modelCount}" is not a number`);
+    }
+    if (has('points') && rec.points !== '') {
+      const n = Number(String(rec.points).replace(/\s*(pts?|points?)$/i, ''));
+      if (Number.isFinite(n) && n >= 0) patch.points = Math.round(n); else warnings.push(`Points "${rec.points}" is not a number`);
+    }
+    if (has('folder') && rec.folder) {
+      const fk = rec.folder.toLowerCase();
+      if (folderByName.has(fk)) patch.folderId = folderByName.get(fk).id;
+      else {
+        if (!newFolders.has(fk)) newFolders.set(fk, { id: uid('fld'), name: rec.folder, targetPoints: 0 });
+        patch.folderId = newFolders.get(fk).id;
+      }
+    }
+    if (has('tags')) patch.tags = rec.tags.split(/\s*[;|]\s*|\s*,\s*/).map(t => t.replace(/^#/, '').trim()).filter(Boolean);
+    if (has('inQueue') && rec.inQueue !== '') {
+      const q = yesNo(rec.inQueue);
+      if (q !== null) patch.inQueue = q; else warnings.push(`In Queue "${rec.inQueue}" should be Yes or No`);
+    }
+    if (has('queueOrder') && rec.queueOrder !== '') {
+      const n = Number(rec.queueOrder);
+      if (Number.isFinite(n)) patch.queueOrder = n;
+    }
+    if (has('completedAt')) {
+      const d = normDate(rec.completedAt);
+      if (d === null) warnings.push(`Completed date "${rec.completedAt}" not understood`);
+      else patch.completedAt = d;
+    }
+    if (has('notes')) patch.notes = rec.notes;
+
+    if (existing) {
+      usedIds.add(existing.id);
+      const changes = [];
+      const label = (k, v) => k === 'status' ? STATUS_LABELS[v]
+        : k === 'folderId' ? (store.state.folders.find(f => f.id === v)?.name || [...newFolders.values()].find(f => f.id === v)?.name || '')
+        : k === 'tags' ? (v || []).join(', ') : k === 'inQueue' ? (v === false ? 'No' : 'Yes') : (v ?? '');
+      for (const [k, v] of Object.entries(patch)) {
+        let cur = existing[k];
+        if (k === 'inQueue') cur = existing.inQueue !== false;
+        if (k === 'completedAt') cur = existing.completedAt || '';
+        if (k === 'notes') cur = existing.notes || '';
+        const same = Array.isArray(v) ? sameList(v, cur || []) : v === cur;
+        if (!same) changes.push({ field: k, from: label(k, cur), to: label(k, v) });
+      }
+      rows.push({ line: r + 1, kind: changes.length ? 'update' : 'same', id: existing.id, matchedBy, title: patch.title || existing.title, patch, changes, warnings });
+    } else {
+      if (id) warnings.push(`id ${id} not found, added as a new job`);
+      rows.push({ line: r + 1, kind: 'new', title, patch, changes: [], warnings });
+    }
+  }
+
+  const counts = { new: 0, update: 0, same: 0, error: 0 };
+  rows.forEach(r => { counts[r.kind]++; });
+  // Only create folders that a new or updated row will actually use
+  const usedFolderIds = new Set(rows.filter(r => r.kind === 'new' || r.kind === 'update').map(r => r.patch && r.patch.folderId));
+  return { rows, counts, newFolders: [...newFolders.values()].filter(f => usedFolderIds.has(f.id)), ignoredColumns };
+}
+
+async function applyCsvImport(plan) {
+  const todo = plan.rows.filter(r => r.kind === 'new' || r.kind === 'update');
+  if (!todo.length) return { added: 0, updated: 0 };
+  store.pushUndo(`CSV import (${todo.length})`);
+  plan.newFolders.forEach(f => { if (!store.state.folders.some(x => x.id === f.id)) store.state.folders.push({ ...f }); });
+  const today = new Date().toISOString().slice(0, 10);
+  let added = 0, updated = 0;
+  const now = Date.now();
+  let order = store.state.jobs.reduce((mx, j) => Math.max(mx, j.queueOrder || 0), 0);
+
+  for (const r of todo) {
+    if (r.kind === 'update') {
+      const job = store.state.jobs.find(j => j.id === r.id);
+      if (!job) continue;
+      for (const c of r.changes) {
+        const v = r.patch[c.field];
+        if (c.field === 'inQueue') { if (v) delete job.inQueue; else job.inQueue = false; continue; }
+        if (c.field === 'completedAt') { if (v) job.completedAt = v; else delete job.completedAt; continue; }
+        job[c.field] = Array.isArray(v) ? [...v] : v;
+      }
+      if (job.status === 'done' && !job.completedAt) job.completedAt = today;
+      if (job.status !== 'done' && r.changes.some(c => c.field === 'status') && !('completedAt' in r.patch && r.patch.completedAt)) delete job.completedAt;
+      job.updatedAt = now;
+      updated++;
+    } else {
+      const p = r.patch;
+      const count = p.modelCount || 1;
+      const job = {
+        id: uid('job'),
+        title: p.title,
+        modelCount: count,
+        points: p.points || 0,
+        folderId: p.folderId || store.state.folders[0]?.id || '',
+        tags: p.tags || [],
+        status: p.status || 'unbuilt',
+        queueOrder: p.queueOrder != null ? p.queueOrder : ++order,
+        paintIds: [],
+        appliedRecipeIds: [],
+        completedSteps: [],
+        batchMatrix: {},
+        subAssemblies: [],
+        timeLogs: [],
+        photos: [],
+        notes: p.notes || '',
+        createdAt: now + added,
+        updatedAt: now
+      };
+      if (p.inQueue === false) job.inQueue = false;
+      if (job.status === 'done') job.completedAt = p.completedAt || today;
+      store.state.jobs.push(job);
+      added++;
+    }
+  }
+  await store.persist();
+  store.notify();
+  return { added, updated };
+}
+
+// Phones get the share sheet (Save to Files / Numbers / Mail); computers a download.
+// The file is shared alone: on iPhone any title/text becomes an extra .txt file.
+async function shareOrDownload(filename, text, mime) {
+  const ua = navigator.userAgent || '';
+  const isIos = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  if (typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && (isIos || coarse)) {
+    try {
+      const file = new File([text], filename, { type: mime });
+      if (navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file] });
+        return 'shared';
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') return 'cancelled';
+    }
+  }
+  downloadFile(filename, text, mime);
+  return 'downloaded';
+}
+
+function csvFileName() {
+  return `minipaint_jobs_${new Date().toISOString().slice(0, 10)}.csv`;
+}
+
+async function exportJobsCsv() {
+  // BOM so Excel reads names with accents correctly
+  const csv = '﻿' + jobsToCsv();
+  const how = await shareOrDownload(csvFileName(), csv, 'text/csv');
+  if (how === 'shared') toast(`Shared ${store.state.jobs.length} jobs as CSV`, 'success');
+  else if (how === 'downloaded') toast(`Saved ${csvFileName()} (${store.state.jobs.length} jobs)`, 'success');
+  return how;
+}
+
+function renderPlanHtml(plan) {
+  if (plan.error) return `<p class="bulk-error">${esc(plan.error)}</p>`;
+  const { counts, rows, newFolders, ignoredColumns } = plan;
+  const chip = (n, label, cls) => `<span class="bulk-count ${cls}"><strong>${n}</strong> ${label}</span>`;
+  const interesting = rows.filter(r => r.kind !== 'same' || r.warnings.length);
+  const shown = interesting.slice(0, 60);
+  return `
+    <div class="bulk-counts">
+      ${chip(counts.new, 'new', 'is-new')}${chip(counts.update, 'updated', 'is-upd')}${chip(counts.same, 'unchanged', 'is-same')}${counts.error ? chip(counts.error, 'skipped', 'is-err') : ''}
+    </div>
+    ${newFolders.length ? `<p class="bulk-muted">New folder${newFolders.length === 1 ? '' : 's'}: ${newFolders.map(f => esc(f.name)).join(', ')}</p>` : ''}
+    ${ignoredColumns.length ? `<p class="bulk-muted">Read-only columns ignored: ${ignoredColumns.map(esc).join(', ')}</p>` : ''}
+    ${shown.length ? `<ul class="bulk-list bulk-plan">
+      ${shown.map(r => `<li class="kind-${r.kind}">
+        <span class="bulk-kind">${r.kind === 'new' ? 'New' : r.kind === 'update' ? 'Update' : r.kind === 'same' ? 'Same' : 'Skip'}</span>
+        <span class="bulk-title">${esc(r.title)}${r.matchedBy === 'name' ? ' <span class="bulk-muted">(matched by name)</span>' : ''}</span>
+        ${r.changes.length ? `<span class="bulk-meta">${r.changes.map(c => `${esc(fieldName(c.field))}: <s>${esc(String(c.from || '—'))}</s> → ${esc(String(c.to || '—'))}`).join(' · ')}</span>` : ''}
+        ${r.kind === 'new' && r.patch ? `<span class="bulk-meta">${esc(STATUS_LABELS[r.patch.status || 'unbuilt'])}${r.patch.modelCount ? ` · ${r.patch.modelCount} models` : ''}${r.patch.points ? ` · ${r.patch.points} pts` : ''}</span>` : ''}
+        ${r.warnings.map(w => `<span class="bulk-warn">Row ${r.line}: ${esc(w)}</span>`).join('')}
+      </li>`).join('')}
+      ${interesting.length > shown.length ? `<li class="bulk-muted">…and ${interesting.length - shown.length} more</li>` : ''}
+    </ul>` : ''}
+    <p class="bulk-muted">Jobs that aren't in the file are left alone. You can Undo right after importing.</p>
+  `;
+}
+
+function fieldName(k) {
+  return { title: 'Name', status: 'Status', modelCount: 'Models', points: 'Points', folderId: 'Folder', tags: 'Tags', inQueue: 'In Queue', queueOrder: 'Queue order', completedAt: 'Completed', notes: 'Notes' }[k] || k;
+}
+
+function openCsvModal() {
+  const n = store.state.jobs.length;
+  showModal('Home Jobs as CSV', `
+    <div class="stack-md">
+      <section class="panel-inset stack-sm">
+        <p class="bulk-section-title">Export</p>
+        <p class="bulk-muted">All ${n} job${n === 1 ? '' : 's'} with every field: id, name, status, models, points, folder, tags, queue, dates and notes, plus read-only totals (minutes, paints, recipes, photos). Opens in Numbers, Excel or Google Sheets.</p>
+        <div class="bulk-row-wrap">
+          <button type="button" id="csv-export" class="btn btn-primary">Export CSV</button>
+          <button type="button" id="csv-template" class="btn btn-ghost">Blank template</button>
+        </div>
+      </section>
+
+      <section class="panel-inset stack-sm">
+        <p class="bulk-section-title">Import</p>
+        <p class="bulk-muted">Rows with an id update that job. Rows without one are added as new jobs. Status can be written as shown in the app (e.g. Base Color). You'll see a preview first.</p>
+        <div class="bulk-row-wrap">
+          <label class="btn btn-secondary bulk-file-btn">
+            <input type="file" id="csv-file" accept=".csv,.tsv,.txt,text/csv,text/plain,text/tab-separated-values" />
+            <span>Choose CSV file</span>
+          </label>
+          <button type="button" id="csv-paste-toggle" class="btn btn-ghost">Paste instead</button>
+        </div>
+        <textarea id="csv-paste" rows="5" class="textarea bulk-textarea hidden" spellcheck="false" placeholder="Paste rows copied from a spreadsheet, including the heading row"></textarea>
+        <label class="bulk-check">
+          <input type="checkbox" id="csv-match-name" checked />
+          <span>Match rows without an id to a job with the same name</span>
+        </label>
+        <div id="csv-preview" class="bulk-preview hidden" aria-live="polite"></div>
+        <div class="bulk-actions">
+          <button type="button" id="csv-close" class="btn btn-secondary">Close</button>
+          <button type="button" id="csv-apply" class="btn btn-primary" disabled>Import</button>
+        </div>
+      </section>
+    </div>
+  `);
+
+  let sourceText = '';
+  let plan = null;
+  const previewEl = document.getElementById('csv-preview');
+  const applyBtn = document.getElementById('csv-apply');
+  const pasteEl = document.getElementById('csv-paste');
+  const matchEl = document.getElementById('csv-match-name');
+
+  const refresh = () => {
+    if (!sourceText.trim()) {
+      plan = null;
+      previewEl.classList.add('hidden');
+      applyBtn.disabled = true;
+      applyBtn.textContent = 'Import';
+      return;
+    }
+    plan = planCsvImport(sourceText, { matchByName: matchEl.checked });
+    previewEl.classList.remove('hidden');
+    previewEl.innerHTML = renderPlanHtml(plan);
+    const total = plan.error ? 0 : plan.counts.new + plan.counts.update;
+    applyBtn.disabled = !total;
+    applyBtn.textContent = total ? `Import ${total} change${total === 1 ? '' : 's'}` : 'Nothing to import';
+  };
+
+  document.getElementById('csv-export').addEventListener('click', () => exportJobsCsv());
+  document.getElementById('csv-template').addEventListener('click', () => shareOrDownload('minipaint_jobs_template.csv', '﻿' + csvTemplate(), 'text/csv'));
+  document.getElementById('csv-file').addEventListener('change', async e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    sourceText = await file.text();
+    pasteEl.value = '';
+    refresh();
+  });
+  document.getElementById('csv-paste-toggle').addEventListener('click', () => {
+    pasteEl.classList.toggle('hidden');
+    if (!pasteEl.classList.contains('hidden')) pasteEl.focus();
+  });
+  pasteEl.addEventListener('input', () => { sourceText = pasteEl.value; refresh(); });
+  matchEl.addEventListener('change', refresh);
+  document.getElementById('csv-close').addEventListener('click', closeModal);
+  applyBtn.addEventListener('click', async () => {
+    if (!plan || plan.error) return;
+    applyBtn.disabled = true;
+    const { added, updated } = await applyCsvImport(plan);
+    closeModal();
+    const parts = [];
+    if (added) parts.push(`${added} added`);
+    if (updated) parts.push(`${updated} updated`);
+    toast(`CSV imported: ${parts.join(', ') || 'no changes'}`, 'success', { onUndo: () => store.popUndo() });
+  });
+}
+
+return {
+  parseMassAddLine, parseMassAddText, buildMassAddJobs, commitNewJobs, openMassAddModal,
+  parseCsv, jobsToCsv, csvTemplate, planCsvImport, applyCsvImport, exportJobsCsv, openCsvModal, CSV_COLUMNS
+};
+})();
+
 // --- Module: src/views/catalogView.js ---
 __modules['src/views/catalogView.js'] = (function () {
 // ==========================================================================
@@ -15125,6 +15959,7 @@ const { startTimerForJob, stopAndLogTimer, discardTimer } = __modules['src/state
 const { applyRecipeToJob } = __modules['src/views/recipesView.js'];
 const { openDeskMode } = __modules['src/views/deskMode.js'];
 const { openEquivalenceModal } = __modules['src/views/paintsView.js'];
+const { openMassAddModal, openCsvModal } = __modules['src/views/bulkJobs.js'];
 function renderCatalogView() {
   const root = document.getElementById('view-catalog');
   if (!root) return;
@@ -15135,7 +15970,6 @@ function renderCatalogView() {
   const filtered = store.state.jobs
     .filter(j => {
       if (cf.folder !== 'all' && j.folderId !== cf.folder) return false;
-      if (cf.type !== 'all' && j.jobType !== cf.type) return false;
       if (cf.status !== 'all' && j.status !== cf.status) return false;
       if (cf.readiness !== 'all') {
         const ready = store.getJobReadiness(j).ready;
@@ -15162,18 +15996,16 @@ function renderCatalogView() {
           <option value="all">All Folders</option>
           ${store.state.folders.map(f => `<option value="${esc(f.id)}" ${cf.folder === f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}
         </select>
-        <select id="cat-type-sel" class="select" style="width:auto; min-width:130px;">
-          <option value="all" ${cf.type === 'all' ? 'selected' : ''}>All Types</option>
-          <option value="single" ${cf.type === 'single' ? 'selected' : ''}>Single Model</option>
-          <option value="unit" ${cf.type === 'unit' ? 'selected' : ''}>Unit / Squad</option>
-          <option value="batch" ${cf.type === 'batch' ? 'selected' : ''}>Batch Project</option>
-        </select>
         <select id="cat-ready-sel" class="select" style="width:auto; min-width:135px;">
           <option value="all" ${cf.readiness === 'all' ? 'selected' : ''}>All Readiness</option>
           <option value="ready" ${cf.readiness === 'ready' ? 'selected' : ''}>✓ Paints Ready</option>
           <option value="blocked" ${cf.readiness === 'blocked' ? 'selected' : ''}>⚠ Missing Paint</option>
         </select>
         <button id="btn-manage-folders" type="button" class="btn btn-secondary">Folders & Goals</button>
+        <div class="bulk-toolbar-btns">
+          <button id="btn-mass-add" type="button" class="btn btn-soft" title="Add many jobs at once">⚡ Mass Add</button>
+          <button id="btn-jobs-csv" type="button" class="btn btn-secondary" title="Export or import all jobs as a CSV file">CSV</button>
+        </div>
       </div>
 
       <!-- Status Chips -->
@@ -15193,7 +16025,7 @@ function renderCatalogView() {
       ` : `
         <div class="empty-state stack-sm">
           <p style="font-weight:600;">No matching paint jobs found</p>
-          <p style="font-size:12.5px; color:var(--text-muted);">Adjust your filters or tap <strong>+ New Job</strong> in the header to add a miniature, squad, or terrain piece.</p>
+          <p style="font-size:12.5px; color:var(--text-muted);">Adjust your filters, tap <strong>+ New Job</strong> in the header, or use <strong>⚡ Mass Add</strong> to add a whole list at once.</p>
         </div>
       `}
     </div>
@@ -15209,9 +16041,10 @@ function renderCatalogView() {
   });
 
   document.getElementById('cat-folder-sel').addEventListener('change', e => { store.catalogFilters.folder = e.target.value; renderCatalogView(); });
-  document.getElementById('cat-type-sel').addEventListener('change', e => { store.catalogFilters.type = e.target.value; renderCatalogView(); });
   document.getElementById('cat-ready-sel').addEventListener('change', e => { store.catalogFilters.readiness = e.target.value; renderCatalogView(); });
   document.getElementById('btn-manage-folders').addEventListener('click', openFoldersModal);
+  document.getElementById('btn-mass-add').addEventListener('click', openMassAddModal);
+  document.getElementById('btn-jobs-csv').addEventListener('click', openCsvModal);
 
   root.querySelectorAll('[data-cat-status]').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -15233,7 +16066,6 @@ function renderJobCardHtml(job) {
     .map(p => `<span title="${esc(p.brand)} - ${esc(p.name)}" class="swatch-dot" style="background-color:${esc(p.hex)};"></span>`)
     .join('');
   const extraPaints = paints.length > 7 ? `<span style="font-size:11px; color:var(--text-muted);">+${paints.length - 7}</span>` : '';
-  const typeLabel = job.jobType === 'single' ? 'Single' : job.jobType === 'unit' ? 'Unit' : 'Batch';
   const isTiming = store.state.activeTimer && store.state.activeTimer.jobId === job.id;
 
   const flatSteps = store.getFlattenedJobSteps(job);
@@ -15262,7 +16094,7 @@ function renderJobCardHtml(job) {
         </div>
 
         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
-          <span class="pill-meta">${typeLabel} · ${job.modelCount || 1} model${(job.modelCount || 1) > 1 ? 's' : ''}</span>
+          <span class="pill-meta">${job.modelCount || 1} model${(job.modelCount || 1) > 1 ? 's' : ''}</span>
           ${job.points > 0 ? `<span class="pill-meta" style="color:var(--accent-text);">⚔ ${job.points} pts</span>` : ''}
           <span class="pill-meta">⏱ ${formatMinutes(totalMin)}</span>
           ${!readiness.ready && job.status !== 'done' ? `<span class="badge stock-out" title="Missing: ${esc(readiness.outPaints.map(p => p.name).join(', '))}">⚠ ${readiness.outPaints.length} Out</span>` : ''}
@@ -15311,17 +16143,9 @@ function openNewJobModal() {
         <label class="field-label">Project / Model Name *</label>
         <input name="title" required placeholder="e.g., Sternguard Veteran Squad or Obi-Wan Kenobi" class="input" />
       </div>
-      <div class="form-grid-4">
+      <div class="form-grid-3">
         <div>
-          <label class="field-label">Type</label>
-          <select name="jobType" class="select">
-            <option value="single">Single Model</option>
-            <option value="unit" selected>Unit / Squad</option>
-            <option value="batch">Batch Project</option>
-          </select>
-        </div>
-        <div>
-          <label class="field-label">Model Count</label>
+          <label class="field-label">Models</label>
           <input name="modelCount" type="number" min="1" value="1" class="input" />
         </div>
         <div>
@@ -15384,7 +16208,6 @@ function openNewJobModal() {
     const job = {
       id: uid('job'),
       title: String(fd.get('title')).trim(),
-      jobType: fd.get('jobType'),
       modelCount: Math.max(1, Number(fd.get('modelCount')) || 1),
       points: Math.max(0, Number(fd.get('points')) || 0),
       folderId: fd.get('folderId'),
@@ -15478,15 +16301,8 @@ function openJobModal(jobId) {
           </select>
         </div>
         <div>
-          <label class="field-label">Type & Models</label>
-          <div style="display:flex; gap:5px;">
-            <select id="jm-type" class="select select-sm" style="flex:1;">
-              <option value="single" ${job.jobType === 'single' ? 'selected' : ''}>Single</option>
-              <option value="unit" ${job.jobType === 'unit' ? 'selected' : ''}>Unit</option>
-              <option value="batch" ${job.jobType === 'batch' ? 'selected' : ''}>Batch</option>
-            </select>
-            <input id="jm-count" type="number" min="1" value="${modelCount}" title="Model Count" class="input input-sm mono" style="width:62px;" />
-          </div>
+          <label class="field-label" for="jm-count">Models</label>
+          <input id="jm-count" type="number" min="1" inputmode="numeric" value="${modelCount}" title="Number of models" class="input input-sm mono" />
         </div>
         <div>
           <label class="field-label">Army Points (pts)</label>
@@ -15804,7 +16620,6 @@ function bindJobModalEvents(job) {
     else delete job.completedAt;
   }));
   document.getElementById('jm-folder').addEventListener('change', e => saveField(() => { job.folderId = e.target.value; }));
-  document.getElementById('jm-type').addEventListener('change', e => saveField(() => { job.jobType = e.target.value; }));
   document.getElementById('jm-count').addEventListener('change', async e => {
     await saveField(() => { job.modelCount = Math.max(1, Number(e.target.value) || 1); });
     openJobModal(job.id);
@@ -15991,7 +16806,6 @@ function bindJobModalEvents(job) {
     const cloned = {
       id: uid('job'),
       title: `${job.title} (Copy)`,
-      jobType: job.jobType,
       modelCount: job.modelCount || 1,
       points: job.points || 0,
       folderId: job.folderId,
@@ -16650,9 +17464,9 @@ const ACHIEVEMENTS = [
 
   // Paint jobs
   { id: 'job_single',    cat: 'jobs', tier: 'bronze',   icon: '🦸', name: 'Hero of the Hour',        desc: 'Finish a single-model job.',                             target: 1,    value: c => c.doneSingle },
-  { id: 'job_single_10', cat: 'jobs', tier: 'silver',   icon: '🗡️', name: 'Hall of Heroes',          desc: 'Finish 10 single-model character jobs.',                 target: 10,   value: c => c.doneSingle },
-  { id: 'job_unit',      cat: 'jobs', tier: 'bronze',   icon: '👥', name: 'Full Squad',              desc: 'Finish a squad job.',                                    target: 1,    value: c => c.doneUnit },
-  { id: 'job_batch',     cat: 'jobs', tier: 'silver',   icon: '🏭', name: 'Assembly Line',           desc: 'Finish a batch job of 10 or more models.',               target: 1,    value: c => c.doneBigBatch },
+  { id: 'job_single_10', cat: 'jobs', tier: 'silver',   icon: '🗡️', name: 'Hall of Heroes',          desc: 'Finish 10 single-model jobs.',                 target: 10,   value: c => c.doneSingle },
+  { id: 'job_unit',      cat: 'jobs', tier: 'bronze',   icon: '👥', name: 'Full Squad',              desc: 'Finish a job of 5 or more models.',                                    target: 1,    value: c => c.doneUnit },
+  { id: 'job_batch',     cat: 'jobs', tier: 'silver',   icon: '🏭', name: 'Assembly Line',           desc: 'Finish a job of 10 or more models.',               target: 1,    value: c => c.doneBigBatch },
   { id: 'job_done_5',    cat: 'jobs', tier: 'bronze',   icon: '📋', name: 'Getting Things Done',     desc: 'Complete 5 paint jobs.',                                 target: 5,    value: c => c.doneJobs },
   { id: 'job_done_15',   cat: 'jobs', tier: 'silver',   icon: '🗂️', name: 'Steady Output',           desc: 'Complete 15 paint jobs.',                                target: 15,   value: c => c.doneJobs },
   { id: 'job_done_30',   cat: 'jobs', tier: 'gold',     icon: '🏛️', name: 'Master Artisan',          desc: 'Complete 30 paint jobs.',                                target: 30,   value: c => c.doneJobs },
@@ -16817,9 +17631,9 @@ function buildContext(state) {
     doneJobs: done.length,
     modelsDone: done.reduce((s, j) => s + models(j), 0),
     maxDoneJobModels: done.reduce((m, j) => Math.max(m, models(j)), 0),
-    doneSingle: done.filter(j => j.jobType === 'single').length,
-    doneUnit: done.filter(j => j.jobType === 'unit').length,
-    doneBigBatch: done.filter(j => j.jobType === 'batch' && models(j) >= 10).length,
+    doneSingle: done.filter(j => models(j) === 1).length,
+    doneUnit: done.filter(j => models(j) >= 5).length,
+    doneBigBatch: done.filter(j => models(j) >= 10).length,
     doneByTheBook: 0,
     doneSpeedy: 0,
     subsDone: jobs.reduce((s, j) => s + (j.subAssemblies || []).filter(sa => sa.done).length, 0),
