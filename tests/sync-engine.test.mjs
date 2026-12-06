@@ -304,7 +304,7 @@ function rng(seed) {
 function randomEdit(d, r, n) {
   const pick = arr => arr[Math.floor(r() * arr.length)];
   const ops = [
-    s => { const j = pick(s.jobs); if (j) j.status = pick(['unbuilt', 'built', 'primed', 'base', 'shade', 'highlight', 'edge_highlight', 'basing', 'done']); },
+    s => { const j = pick(s.jobs); if (j) j.status = pick(['unbuilt', 'built', 'primed', 'base', 'shade', 'highlight', 'details', 'edge_highlight', 'basing', 'done']); },
     s => { const j = pick(s.jobs); if (j) j.notes = `note ${n}`; },
     s => { const j = pick(s.jobs); if (!j) return; const st = pick(['st_1', 'st_2', 'st_3']);
       j.completedSteps = j.completedSteps.includes(st) ? j.completedSteps.filter(x => x !== st) : [...j.completedSteps, st]; },
