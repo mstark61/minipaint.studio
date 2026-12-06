@@ -768,10 +768,15 @@ button:disabled {
   flex-shrink: 0;
 }
 
-.status-unbuilt { background: #1e293b; color: #cbd5e1; border-color: #334155; }
-.status-primed  { background: rgba(14, 116, 144, 0.25); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.35); }
-.status-wip     { background: rgba(180, 83, 9, 0.26); color: #fcd34d; border-color: rgba(245, 158, 11, 0.4); }
-.status-based   { background: rgba(126, 34, 206, 0.25); color: #d8b4fe; border-color: rgba(192, 132, 252, 0.4); }
+.status-unbuilt        { background: #1e293b; color: #cbd5e1; border-color: #334155; }
+.status-built          { background: rgba(71, 85, 105, 0.35); color: #e2e8f0; border-color: rgba(148, 163, 184, 0.35); }
+.status-primed         { background: rgba(14, 116, 144, 0.25); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.35); }
+.status-base           { background: rgba(180, 83, 9, 0.26); color: #fcd34d; border-color: rgba(245, 158, 11, 0.4); }
+.status-shade          { background: rgba(109, 40, 217, 0.25); color: #c4b5fd; border-color: rgba(167, 139, 250, 0.4); }
+.status-edge_highlight { background: rgba(190, 24, 93, 0.24); color: #f9a8d4; border-color: rgba(244, 114, 182, 0.4); }
+.status-basing         { background: rgba(126, 34, 206, 0.25); color: #d8b4fe; border-color: rgba(192, 132, 252, 0.4); }
+.status-wip            { background: rgba(180, 83, 9, 0.26); color: #fcd34d; border-color: rgba(245, 158, 11, 0.4); }
+.status-based          { background: rgba(126, 34, 206, 0.25); color: #d8b4fe; border-color: rgba(192, 132, 252, 0.4); }
 .status-done    { background: rgba(6, 95, 70, 0.3); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.4); }
 
 .stock-in_stock { background: rgba(6, 95, 70, 0.3); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.4); }
@@ -1791,13 +1796,13 @@ body.ra-open { overflow: hidden; }
       <div id="global-timer-pill" class="timer-pill hidden">
         <span class="pulse-dot"></span>
         <span id="global-timer-label" class="truncate mono">00:00:00</span>
-        <button id="global-timer-desk" type="button" class="btn btn-sm btn-ghost" style="min-height:24px; padding:0 6px; font-size:11px; color:var(--accent-text);" title="Open Desk Mode">🎯</button>
+        <button id="global-timer-desk" type="button" class="btn btn-sm btn-ghost" style="min-height:24px; padding:0 6px; font-size:11px; color:var(--accent-text);" title="Open Focus">Focus</button>
         <button id="global-timer-stop" type="button" class="btn btn-sm btn-primary" style="min-height:24px; padding:0 8px; font-size:11px;">Log</button>
       </div>
 
       <div class="header-actions">
-        <button id="btn-open-desk-top" type="button" class="btn btn-sm btn-soft hide-xs" title="Hands-Free Desk Focus Mode (Press D)">
-          <span>Desk Mode</span>
+        <button id="btn-open-desk-top" type="button" class="btn btn-sm btn-soft hide-xs" title="Hands-Free Focus (Press D)">
+          <span>Focus</span>
         </button>
         <button id="btn-achievements" type="button" class="btn btn-sm btn-ghost ach-header-btn" title="Achievements" aria-label="Achievements">
           <span>🏆</span>
@@ -1827,7 +1832,7 @@ body.ra-open { overflow: hidden; }
           <button type="button" data-nav-tab="paints" class="nav-tab">Paint Rack</button>
           <button type="button" data-nav-tab="stats" class="nav-tab">Stats &amp; Momentum</button>
         </div>
-        <span style="font-size:11px; color:var(--text-muted);" class="mono">Shortcuts: [/] Search · [N] New · [D] Desk Mode</span>
+        <span style="font-size:11px; color:var(--text-muted);" class="mono">Shortcuts: [/] Search · [N] New · [D] Focus</span>
       </div>
     </nav>
   </header>
@@ -7218,7 +7223,12 @@ function migrateStateToV2(raw) {
     points: Math.max(0, Number(j.points) || 0),
     folderId: j.folderId || folders[0]?.id || '',
     tags: Array.isArray(j.tags) ? j.tags : [],
-    status: ['unbuilt', 'primed', 'wip', 'based', 'done'].includes(j.status) ? j.status : 'unbuilt',
+    status: (() => {
+      const legacy = j.status === 'wip' ? 'base' : j.status === 'based' ? 'basing' : j.status;
+      return ['unbuilt', 'built', 'primed', 'base', 'shade', 'edge_highlight', 'basing', 'done'].includes(legacy) ? legacy : 'unbuilt';
+    })(),
+    ...(j.inQueue === false ? { inQueue: false } : {}),
+    ...(j.completedAt ? { completedAt: j.completedAt } : {}),
     queueOrder: Number(j.queueOrder) || idx + 1,
     paintIds: Array.isArray(j.paintIds) ? j.paintIds : [],
     appliedRecipeIds: Array.isArray(j.appliedRecipeIds) ? j.appliedRecipeIds : [],
@@ -7545,12 +7555,15 @@ __modules['src/state/store.js'] = (function () {
 const { DEFAULT_BRANDS } = __modules['src/data/masterPaints.js'];
 const { mixPaintsHex, normalizeHex } = __modules['src/utils/color.js'];
 const { uid, migrateStateToV2, mergeStates, loadPersistedState, savePersistedState, getLinkedFileHandle, writeStateToHandle, readStateFromHandle, markSynced } = __modules['src/db/storage.js'];
-const STATUS_FLOW = ['unbuilt', 'primed', 'wip', 'based', 'done'];
+const STATUS_FLOW = ['unbuilt', 'built', 'primed', 'base', 'shade', 'edge_highlight', 'basing', 'done'];
 const STATUS_LABELS = {
   unbuilt: 'Unbuilt',
+  built: 'Built',
   primed: 'Primed',
-  wip: 'WIP',
-  based: 'Based',
+  base: 'Base',
+  shade: 'Shade',
+  edge_highlight: 'Edge Highlight',
+  basing: 'Basing',
   done: 'Done'
 };
 
@@ -7678,7 +7691,7 @@ function createSeedState() {
       points: 80,
       folderId: 'fld_sm',
       tags: ['infantry', 'ultramarines', 'battleline'],
-      status: 'wip',
+      status: 'base',
       queueOrder: 1,
       paintIds: ['pnt_1', 'pnt_6', 'pnt_7', 'pnt_9', 'pnt_12', 'pnt_8'],
       appliedRecipeIds: ['rec_ultra'],
@@ -8056,7 +8069,7 @@ const store = {
       const m = this.jobTotalMinutes(j);
       if (m <= 0) continue;
       // Weight completed jobs fully; WIP jobs count proportional to progress
-      const factor = j.status === 'done' ? 1 : j.status === 'based' ? 0.85 : 0.55;
+      const factor = j.status === 'done' ? 1 : j.status === 'basing' ? 0.9 : j.status === 'edge_highlight' ? 0.75 : j.status === 'shade' ? 0.55 : 0.4;
       const effectiveModels = Math.max(0.5, (j.modelCount || 1) * factor);
       const t = j.jobType || 'single';
       if (bucket[t]) {
@@ -8083,7 +8096,7 @@ const store = {
     const perModel = avgByType[job.jobType] || 45;
     const estTotal = perModel * (job.modelCount || 1);
     const logged = this.jobTotalMinutes(job);
-    const statusMinFloor = job.status === 'based' ? 10 : 15;
+    const statusMinFloor = job.status === 'basing' ? 10 : 15;
     return Math.max(statusMinFloor, estTotal - logged);
   },
 
@@ -10310,7 +10323,7 @@ function openSessionPrepModal(jobId, opts = {}) {
         p.stock = 'out';
         await store.persist();
         store.notify();
-        toast(`Moved "${p.name}" to Hobby Store Run`, 'info');
+        toast(`Moved "${p.name}" to Shopping List`, 'info');
         render();
       });
     });
@@ -10475,7 +10488,7 @@ async function openDeskMode(jobId = null) {
   if (jobId) store.deskState.jobId = jobId;
   const job = getDeskJob();
   if (!job) {
-    toast('Create a paint job first to launch Desk Mode!', 'info');
+    toast('Create a paint job first to launch Focus!', 'info');
     return;
   }
 
@@ -10600,7 +10613,7 @@ async function renderDeskOverlay() {
       <!-- Top Bar -->
       <div class="desk-topbar">
         <div style="display:flex; align-items:center; gap:10px; min-width:0;">
-          <span class="badge status-wip" style="padding:4px 10px; font-size:12px;">🎯 DESK FOCUS MODE</span>
+          <span class="badge status-wip" style="padding:4px 10px; font-size:12px;">FOCUS</span>
           <select id="desk-job-select" class="select select-sm" style="width:auto; max-width:260px; font-weight:700;">
             ${store.state.jobs.map(j => `<option value="${esc(j.id)}" ${j.id === job.id ? 'selected' : ''}>${esc(j.title)} (${STATUS_LABELS[j.status]})</option>`).join('')}
           </select>
@@ -10614,7 +10627,7 @@ async function renderDeskOverlay() {
           <button id="desk-voice-btn" type="button" class="btn btn-sm ${ds.voiceActive ? 'btn-sky' : 'btn-secondary'}">
             ${ds.voiceActive ? '🎙 Voice Listening…' : '🎙 Voice Control'}
           </button>
-          <button id="desk-exit-btn" type="button" class="btn btn-sm btn-secondary">✕ Exit Desk Mode</button>
+          <button id="desk-exit-btn" type="button" class="btn btn-sm btn-secondary">✕ Exit Focus</button>
         </div>
       </div>
 
@@ -11304,7 +11317,7 @@ function renderSummary() {
         <div class="card ra-stat"><div class="ra-num mono">${s.rows.length}</div><div class="ra-muted">changed</div></div>
       </div>
       ${s.undone ? `<p class="ra-note">Changes undone. ${s.undone} paint${s.undone === 1 ? '' : 's'} restored.</p>` : ''}
-      ${s.newlyOut ? `<p class="ra-note ra-note-out">🛒 ${s.newlyOut} paint${s.newlyOut === 1 ? ' is' : 's are'} now on your Hobby Store Run.</p>` : ''}
+      ${s.newlyOut ? `<p class="ra-note ra-note-out">🛒 ${s.newlyOut} paint${s.newlyOut === 1 ? ' is' : 's are'} now on your Shopping List.</p>` : ''}
       ${s.rows.length ? `<div class="field-label">Changes</div>
       <div class="ra-changes">${s.rows.map(r => `<div class="ra-change">
         <div class="ra-ch-name"><div>${esc(r.name)}</div><div class="ra-muted">${esc(r.brand)}</div></div>
@@ -11700,7 +11713,7 @@ function openRackMapModal() {
           });
           await store.persist();
           store.notify();
-          toast(`Added "${mp.name}" to your Hobby Store Run!`, 'success');
+          toast(`Added "${mp.name}" to your Shopping List!`, 'success');
           render();
         });
       });
@@ -11717,7 +11730,7 @@ return { HUE_COLS, LIGHT_ROWS, paintFinishFamily, classifyPaintCell, buildRackCo
 __modules['src/views/paintsView.js'] = (function () {
 // ==========================================================================
 // Paints View: My Rack, Master Paint Catalog, Cross-Brand Equivalence Engine,
-// "Hobby Store Run" Shopping List, and CSV Spreadsheet Importer/Exporter
+// "Shopping List" Shopping List, and CSV Spreadsheet Importer/Exporter
 // ==========================================================================
 const { MASTER_PAINTS, PAINT_TYPES } = __modules['src/data/masterPaints.js'];
 const { normalizeHex, findClosestPaints } = __modules['src/utils/color.js'];
@@ -11739,7 +11752,7 @@ function renderPaintsView() {
             My Paint Rack (${store.state.paints.length})
           </button>
           <button type="button" data-paint-subtab="shopping" class="chip ${pf.subtab === 'shopping' ? 'active' : ''}">
-            🛒 Hobby Store Run (${shop.totalCount})
+            🛒 Shopping List (${shop.totalCount})
           </button>
           <button type="button" data-paint-subtab="master" class="chip ${pf.subtab === 'master' ? 'active' : ''}">
             📚 Master Catalog (${MASTER_PAINTS.length})
@@ -11888,7 +11901,7 @@ function renderShoppingSubView(container, shop) {
     <div class="stack-md">
       <div class="panel-inset" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
         <div>
-          <h3 style="font-size:15px; font-weight:700;">Hobby Store Run Checklist</h3>
+          <h3 style="font-size:15px; font-weight:700;">Shopping List Checklist</h3>
           <p style="font-size:12px; color:var(--text-muted);">
             Grouped by paint rack brand so you can grab bottles quickly at the store.
             ${shop.urgentQueueCount ? `<strong style="color:var(--rose);"> · ${shop.urgentQueueCount} paint(s) needed by active Queue jobs!</strong>` : ''}
@@ -12075,7 +12088,7 @@ function refreshMasterCardStates() {
 function refreshPaintsSubtabCounts() {
   const counts = {
     rack: `My Paint Rack (${store.state.paints.length})`,
-    shopping: `🛒 Hobby Store Run (${store.computeShoppingList().totalCount})`
+    shopping: `🛒 Shopping List (${store.computeShoppingList().totalCount})`
   };
   document.querySelectorAll('#view-paints [data-paint-subtab]').forEach(el => {
     const text = counts[el.dataset.paintSubtab];
@@ -12287,7 +12300,7 @@ function renderMasterCatalogSubView(container) {
       });
       await store.persist();
       store.notify();
-      toast(`Added ${mp.name} to Hobby Store Run!`, 'success');
+      toast(`Added ${mp.name} to Shopping List!`, 'success');
     } else if (equivMaster) {
       const mp = MASTER_PAINTS.find(x => x.catalogId === equivMaster);
       if (mp) openEquivalenceModal(mp);
@@ -13799,9 +13812,15 @@ function renderStudioEditorHtml(rec) {
 
     ${renderRecipeSourceHtml(rec)}
 
-    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
       <span style="font-size:11.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-secondary);">Parts / Areas &amp; Swatch Progression</span>
-      <button id="studio-add-sec" type="button" class="btn btn-sm btn-primary">+ Add Part / Area</button>
+      <div style="display:flex; align-items:center; gap:6px;">
+        ${(rec.sections || []).length ? (() => {
+          const allCollapsed = rec.sections.every(s => studioCollapsedSecs.has(s.id));
+          return `<button id="studio-toggle-all-secs" type="button" class="btn btn-sm btn-secondary">${allCollapsed ? '▾ Expand All' : '▸ Collapse All'}</button>`;
+        })() : ''}
+        <button id="studio-add-sec" type="button" class="btn btn-sm btn-primary">+ Add Part / Area</button>
+      </div>
     </div>
 
     <div id="studio-sections" class="stack-md">
@@ -13956,6 +13975,14 @@ function bindStudioEditorEvents(rec) {
     btn.addEventListener('click', () => __modules['src/utils/recipeShare.js'].openShareRecipeModal(btn.dataset.shareRecipe, {
       onDownloadJson: id => exportSingleRecipeJson(id)
     }));
+  });
+
+  document.getElementById('studio-toggle-all-secs')?.addEventListener('click', () => {
+    const secs = rec.sections || [];
+    const allCollapsed = secs.length > 0 && secs.every(s => studioCollapsedSecs.has(s.id));
+    if (allCollapsed) secs.forEach(s => studioCollapsedSecs.delete(s.id));
+    else secs.forEach(s => studioCollapsedSecs.add(s.id));
+    renderRecipesView();
   });
 
   document.getElementById('studio-add-sec').addEventListener('click', async () => {
@@ -14866,7 +14893,7 @@ function renderQueueView() {
         </div>
         <div style="display:flex; flex-wrap:wrap; gap:8px; flex-shrink:0;">
           <button type="button" data-open-job="${esc(upNext.id)}" class="btn btn-secondary">Details</button>
-          <button type="button" data-launch-desk="${esc(upNext.id)}" class="btn btn-soft">🎯 Desk Focus Mode</button>
+          <button type="button" data-launch-desk="${esc(upNext.id)}" class="btn btn-soft">Focus</button>
           ${isTiming
             ? `<button type="button" data-stop-timer="1" class="btn btn-primary">Pause & Log</button>`
             : `<button type="button" data-start-timer="${esc(upNext.id)}" class="btn btn-primary">▶ Start Painting</button>`
@@ -14938,7 +14965,7 @@ function renderQueueView() {
                 </div>
 
                 <div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
-                  <button type="button" data-launch-desk="${esc(job.id)}" class="btn btn-sm btn-ghost hide-xs" title="Desk Focus Mode">🎯</button>
+                  <button type="button" data-launch-desk="${esc(job.id)}" class="btn btn-sm btn-ghost hide-xs" title="Focus">Focus</button>
                   ${canAdvance
                     ? `<button type="button" data-advance-job="${esc(job.id)}" class="btn btn-sm btn-emerald">→ ${STATUS_LABELS[nextStatus]}</button>`
                     : ''
@@ -15216,7 +15243,7 @@ function renderJobCardHtml(job) {
             ? `<button type="button" data-toggle-queue="${esc(job.id)}" class="btn btn-sm ${job.inQueue !== false ? 'btn-soft' : 'btn-secondary'}" title="${job.inQueue !== false ? 'Remove from Painting Queue' : 'Add to Painting Queue'}">${job.inQueue !== false ? '✓ Queue' : '+ Queue'}</button>`
             : ''
           }
-          <button type="button" data-launch-desk="${esc(job.id)}" class="btn btn-sm btn-soft" title="Open Hands-Free Desk Focus Mode">🎯 Desk</button>
+          <button type="button" data-launch-desk="${esc(job.id)}" class="btn btn-sm btn-soft" title="Open Hands-Free Focus">Focus</button>
           ${isTiming
             ? `<button type="button" data-stop-timer="1" class="btn btn-sm btn-primary">Pause</button>`
             : `<button type="button" data-start-timer="${esc(job.id)}" class="btn btn-sm btn-secondary" style="color:var(--accent-text);">▶</button>`
@@ -15242,7 +15269,7 @@ function openNewJobModal() {
           <label class="field-label">Type</label>
           <select name="jobType" class="select">
             <option value="single">Single Model</option>
-            <option value="unit">Unit / Squad</option>
+            <option value="unit" selected>Unit / Squad</option>
             <option value="batch">Batch Project</option>
           </select>
         </div>
@@ -15371,7 +15398,7 @@ function openJobModal(jobId) {
       <!-- Quick Studio Actions Banner -->
       <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding-bottom:10px; border-bottom:1px solid var(--border-subtle);">
         <div style="display:flex; flex-wrap:wrap; gap:6px;">
-          <button id="jm-open-desk" type="button" class="btn btn-sm btn-primary">🎯 Launch Desk Focus Mode</button>
+          <button id="jm-open-desk" type="button" class="btn btn-sm btn-primary">Launch Focus</button>
           <button id="jm-pull-paints" type="button" class="btn btn-sm btn-soft" title="Checklist of paints to pull for this session">🧰 Pull Paints</button>
           ${job.status !== 'done'
             ? `<button id="jm-toggle-queue" type="button" class="btn btn-sm ${job.inQueue !== false ? 'btn-soft' : 'btn-secondary'}">${job.inQueue !== false ? '✓ In Queue' : '+ Add to Queue'}</button>`
@@ -17300,9 +17327,12 @@ function renderStatsView() {
 
   const stageColors = {
     unbuilt: '#475569',
+    built: '#64748b',
     primed: '#0284c7',
-    wip: '#f59e0b',
-    based: '#9333ea',
+    base: '#f59e0b',
+    shade: '#7c3aed',
+    edge_highlight: '#ec4899',
+    basing: '#9333ea',
     done: '#10b981'
   };
 

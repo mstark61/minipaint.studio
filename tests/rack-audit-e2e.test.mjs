@@ -90,7 +90,7 @@ test('rack audit: tap, swipe, resume, summary, undo', async () => {
   await page.waitForSelector('.ra-stats');
   const txt = await page.locator('#rack-audit').textContent();
   assert.match(txt, /Audit summary/);
-  assert.match(txt, /now on your Hobby Store Run/);
+  assert.match(txt, /now on your Shopping List/);
   assert.equal(await page.evaluate(() => localStorage.getItem('minipaint_rack_audit_v1')), null);
 
   await page.locator('[data-ra-undo]').click();
