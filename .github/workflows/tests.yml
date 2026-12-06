@@ -40,3 +40,5 @@ jobs:
         run: node --test feature-pack-e2e.test.mjs
       - name: In-browser job status tests
         run: node --test job-status-e2e.test.mjs
+      - name: In-browser bulk jobs tests
+        run: node --test bulk-jobs-e2e.test.mjs
