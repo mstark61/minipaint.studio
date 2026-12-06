@@ -38,3 +38,5 @@ jobs:
         run: node --test achievements-e2e.test.mjs
       - name: In-browser feature pack tests
         run: node --test feature-pack-e2e.test.mjs
+      - name: In-browser job status tests
+        run: node --test job-status-e2e.test.mjs

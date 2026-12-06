@@ -773,6 +773,7 @@ button:disabled {
 .status-primed         { background: rgba(14, 116, 144, 0.25); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.35); }
 .status-base           { background: rgba(180, 83, 9, 0.26); color: #fcd34d; border-color: rgba(245, 158, 11, 0.4); }
 .status-shade          { background: rgba(109, 40, 217, 0.25); color: #c4b5fd; border-color: rgba(167, 139, 250, 0.4); }
+.status-highlight      { background: rgba(14, 165, 233, 0.22); color: #bae6fd; border-color: rgba(125, 211, 252, 0.4); }
 .status-edge_highlight { background: rgba(190, 24, 93, 0.24); color: #f9a8d4; border-color: rgba(244, 114, 182, 0.4); }
 .status-basing         { background: rgba(126, 34, 206, 0.25); color: #d8b4fe; border-color: rgba(192, 132, 252, 0.4); }
 .status-wip            { background: rgba(180, 83, 9, 0.26); color: #fcd34d; border-color: rgba(245, 158, 11, 0.4); }
@@ -7166,6 +7167,26 @@ function normalizeAchievements(list) {
   return [...out.values()];
 }
 
+// Job status keys (labels live in STATUS_LABELS in store.js). Keys are stored in
+// saved data and sync files, so they never change: only labels do. Older saves
+// and hand-edited imports are mapped to the nearest current stage.
+const JOB_STATUS_KEYS = ['unbuilt', 'built', 'primed', 'base', 'shade', 'highlight', 'edge_highlight', 'basing', 'done'];
+const JOB_STATUS_ALIASES = {
+  box: 'unbuilt', in_box: 'unbuilt', unbuilt: 'unbuilt', new: 'unbuilt',
+  built: 'built', assembled: 'built',
+  primed: 'primed', primer: 'primed',
+  wip: 'base', base: 'base', base_color: 'base', base_colour: 'base', basecoat: 'base', base_coat: 'base',
+  shade: 'shade', shading: 'shade', wash: 'shade',
+  highlight: 'highlight', highlights: 'highlight', highlighting: 'highlight', layer: 'highlight', layering: 'highlight',
+  edge_highlight: 'edge_highlight', edge_highlights: 'edge_highlight', edge_highlighting: 'edge_highlight', edge: 'edge_highlight',
+  basing: 'basing', based: 'basing',
+  done: 'done', complete: 'done', completed: 'done', finished: 'done'
+};
+function normalizeJobStatus(v) {
+  const k = String(v == null ? '' : v).trim().toLowerCase().replace(/[\s-]+/g, '_');
+  return JOB_STATUS_ALIASES[k] || 'unbuilt';
+}
+
 function migrateStateToV2(raw) {
   if (!raw || typeof raw !== 'object') return null;
 
@@ -7223,10 +7244,7 @@ function migrateStateToV2(raw) {
     points: Math.max(0, Number(j.points) || 0),
     folderId: j.folderId || folders[0]?.id || '',
     tags: Array.isArray(j.tags) ? j.tags : [],
-    status: (() => {
-      const legacy = j.status === 'wip' ? 'base' : j.status === 'based' ? 'basing' : j.status;
-      return ['unbuilt', 'built', 'primed', 'base', 'shade', 'edge_highlight', 'basing', 'done'].includes(legacy) ? legacy : 'unbuilt';
-    })(),
+    status: normalizeJobStatus(j.status),
     ...(j.inQueue === false ? { inQueue: false } : {}),
     ...(j.completedAt ? { completedAt: j.completedAt } : {}),
     queueOrder: Number(j.queueOrder) || idx + 1,
@@ -7555,16 +7573,17 @@ __modules['src/state/store.js'] = (function () {
 const { DEFAULT_BRANDS } = __modules['src/data/masterPaints.js'];
 const { mixPaintsHex, normalizeHex } = __modules['src/utils/color.js'];
 const { uid, migrateStateToV2, mergeStates, loadPersistedState, savePersistedState, getLinkedFileHandle, writeStateToHandle, readStateFromHandle, markSynced } = __modules['src/db/storage.js'];
-const STATUS_FLOW = ['unbuilt', 'built', 'primed', 'base', 'shade', 'edge_highlight', 'basing', 'done'];
+const STATUS_FLOW = ['unbuilt', 'built', 'primed', 'base', 'shade', 'highlight', 'edge_highlight', 'basing', 'done'];
 const STATUS_LABELS = {
-  unbuilt: 'Unbuilt',
+  unbuilt: 'Box',
   built: 'Built',
   primed: 'Primed',
-  base: 'Base',
-  shade: 'Shade',
-  edge_highlight: 'Edge Highlight',
+  base: 'Base Color',
+  shade: 'Shading',
+  highlight: 'Highlights',
+  edge_highlight: 'Edge Highlighting',
   basing: 'Basing',
-  done: 'Done'
+  done: 'Complete'
 };
 
 const STOCK_LABELS = {
@@ -8069,7 +8088,7 @@ const store = {
       const m = this.jobTotalMinutes(j);
       if (m <= 0) continue;
       // Weight completed jobs fully; WIP jobs count proportional to progress
-      const factor = j.status === 'done' ? 1 : j.status === 'basing' ? 0.9 : j.status === 'edge_highlight' ? 0.75 : j.status === 'shade' ? 0.55 : 0.4;
+      const factor = j.status === 'done' ? 1 : j.status === 'basing' ? 0.9 : j.status === 'edge_highlight' ? 0.75 : j.status === 'highlight' ? 0.65 : j.status === 'shade' ? 0.55 : 0.4;
       const effectiveModels = Math.max(0.5, (j.modelCount || 1) * factor);
       const t = j.jobType || 'single';
       if (bucket[t]) {
@@ -17359,6 +17378,7 @@ function renderStatsView() {
     primed: '#0284c7',
     base: '#f59e0b',
     shade: '#7c3aed',
+    highlight: '#38bdf8',
     edge_highlight: '#ec4899',
     basing: '#9333ea',
     done: '#10b981'
@@ -17377,7 +17397,7 @@ function renderStatsView() {
         <div class="card card-pad">
           <p style="font-size:11.5px; color:var(--text-muted); font-weight:600;">Pile of Potential</p>
           <p style="font-size:28px; font-weight:800; color:var(--accent-hover); margin-top:4px;">${modelsQueued}</p>
-          <p style="font-size:11.5px; color:var(--text-secondary); margin-top:2px;">${unbuiltModels} unbuilt grey · ${modelsQueued - unbuiltModels} primed/WIP</p>
+          <p style="font-size:11.5px; color:var(--text-secondary); margin-top:2px;">${unbuiltModels} still in the box · ${modelsQueued - unbuiltModels} in progress</p>
         </div>
 
         <div class="card card-pad">
