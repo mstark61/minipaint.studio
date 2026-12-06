@@ -34,6 +34,22 @@ Everything runs in your browser. Photos are never uploaded anywhere.
 
 **🔄 Convert to My Paints** (on any recipe) and **🔄 Load with My Paints** (on any preset scheme) rewrite each step using paints you own, with the same brand dropdown and closeness slider. Paint types are kept: washes are only swapped for washes, contrast paints for contrast paints, metallics for metallics. It saves a copy by default so the original stays as a reference. Paints marked *Out / Need* don't count as owned.
 
+## Scheme Planner
+
+On **Recipes & Mixes**, tap **🎨 Scheme Planner**. Pick a main color (a paint from your rack, a quick color, or any color), and the planner shows five schemes side by side on a mini: complementary, split complementary, analogous with a spot color, triadic and tonal. Harmonies use the painter's color wheel, so blue pairs with orange.
+
+- Every color is matched to paints you own (or a mix of two), with a "closer to buy" suggestion you can add to your shopping list.
+- Change the mood (vivid, classic, grimdark), the metal and the base, or tap **🔀 Variation**.
+- Tap a color, then tap parts of the mini to repaint them.
+- **Save as recipe** writes a basecoat, shade and highlight for each part.
+
+## Blend Ladder
+
+Tap **🎚 Blend Ladder**, pick a dark paint and a light one (or let it suggest one), and optionally a middle paint. It builds a 3 to 7 step ladder using simple wet-palette ratios like 2:1, spaced evenly in color, and tells you when a paint you already own matches a mixed step. Save it as a new recipe or add it to an existing one.
+
+## Rack Audit
+
+On the **Paint Rack**, tap **✅ Rack Audit** to go through your paints one at a time and tap (or swipe) **In stock**, **Low** or **Out**. You can stop and resume, and the summary lets you undo everything. Paints marked Out go on your Hobby Store Run.
 ## Achievements
 
 Tap the 🏆 in the header (or **View all** on Stats & Momentum) to see 58 video-game style achievements in nine categories: minis painted, paint jobs, colors, recipes, paint rack, time, streaks, photos and armies. Each is Bronze, Silver, Gold or Platinum and adds to your Hobby Score. They are worked out from the data the app already keeps, so past work counts: the first time the app opens with this feature, everything you have already earned unlocks at once. New unlocks pop up as you paint. Once earned, an achievement stays earned, and unlocks sync between devices with Smart Merge (the earliest unlock date wins). A few are secret until you find them.
@@ -48,6 +64,7 @@ node --test sync-engine.test.mjs photo-palette.test.mjs   # unit tests, no insta
 npm install && npx playwright install chromium
 node --test sync-e2e.test.mjs                    # two simulated devices in a real browser
 node --test photo-recipe-e2e.test.mjs            # photo recipes and conversions in a real browser
+node --test paint-tools-e2e.test.mjs rack-audit-e2e.test.mjs   # Scheme Planner, Blend Ladder, Rack Audit
 ```
 
 Have fun.

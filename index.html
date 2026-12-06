@@ -1424,6 +1424,85 @@ button:disabled {
   .cv-row .cv-orig { grid-column: 1 / -1; }
 }
 
+/* ============================
+   Rack Audit overlay
+   ============================ */
+body.ra-open { overflow: hidden; }
+#rack-audit {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  touch-action: manipulation;
+}
+.ra-top { display: flex; align-items: center; gap: 10px; padding: 10px 14px; }
+.ra-title { flex: 1; font-size: 17px; font-weight: 700; }
+.ra-counter { font-size: 14px; color: var(--text-secondary); }
+.ra-close {
+  width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border-default);
+  background: var(--bg-elevated); color: var(--text-primary); font-size: 16px; cursor: pointer;
+}
+.ra-progress { height: 5px; background: var(--bg-inset); margin: 0 14px; border-radius: 3px; overflow: hidden; }
+.ra-progress > div { height: 100%; background: var(--accent); transition: width 0.2s; }
+.ra-body { flex: 1; overflow-y: auto; padding: 8px 16px 16px; max-width: 560px; width: 100%; margin: 0 auto; box-sizing: border-box; }
+.ra-lead { color: var(--text-secondary); font-size: 14px; margin: 4px 0 14px; }
+.ra-muted { color: var(--text-muted); font-size: 12px; }
+.ra-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 14px; }
+.ra-sel { width: 100%; margin-bottom: 14px; }
+.ra-count { margin-top: 6px; font-size: 15px; color: var(--text-secondary); }
+.ra-resume { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px; margin-bottom: 16px; }
+.ra-foot { padding: 10px 16px 14px; max-width: 560px; width: 100%; margin: 0 auto; box-sizing: border-box; }
+.ra-foot-row { display: flex; gap: 10px; }
+.ra-foot-row .btn { flex: 1; min-height: 48px; }
+.ra-wide { width: 100%; min-height: 50px; font-size: 16px; }
+.ra-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 14px 16px 6px; gap: 10px; overflow: hidden; }
+.ra-card {
+  position: relative; width: 100%; max-width: 420px; flex: 0 1 auto; min-height: 0;
+  display: flex; flex-direction: column; overflow: hidden; padding: 0;
+  touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab;
+}
+.ra-swatch { height: clamp(120px, 30vh, 260px); border-bottom: 1px solid var(--border-default); }
+.ra-info { padding: 14px 16px 16px; }
+.ra-name { font-size: 21px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.ra-sub { color: var(--text-secondary); font-size: 14px; margin-top: 3px; }
+.ra-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.ra-pn { font-size: 12px; color: var(--text-muted); }
+.ra-swipe-tip { font-size: 11px; color: var(--text-muted); text-align: center; }
+.ra-hint {
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 2;
+  padding: 6px 16px; border-radius: 999px; font-weight: 800; font-size: 16px; opacity: 0; pointer-events: none;
+  border: 2px solid currentColor; background: rgba(6, 9, 17, 0.85);
+}
+.ra-hint.show { opacity: 1; }
+.ra-h-in_stock { color: #34d399; }
+.ra-h-low { color: #fbbf24; }
+.ra-h-out { color: #fb7185; }
+.ra-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.ra-stock {
+  min-height: 60px; border-radius: var(--radius-md); border: 2px solid transparent; font-size: 17px; font-weight: 700;
+  cursor: pointer; color: #fff; font-family: inherit; opacity: 0.88;
+}
+.ra-stock.current { opacity: 1; border-color: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.18); }
+.ra-s-in_stock { background: #047857; }
+.ra-s-low { background: #b45309; }
+.ra-s-out { background: #be123c; }
+.ra-nav { display: flex; justify-content: space-between; margin-top: 8px; }
+.ra-nav .btn { min-height: 44px; }
+.ra-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0 14px; }
+.ra-stat { padding: 14px; text-align: center; }
+.ra-num { font-size: 32px; font-weight: 800; }
+.ra-note { font-size: 14px; color: var(--text-secondary); margin: 0 0 12px; }
+.ra-note-out { color: var(--rose); }
+.ra-changes { display: flex; flex-direction: column; gap: 6px; }
+.ra-change { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); font-size: 14px; }
+.ra-ch-name { min-width: 0; overflow-wrap: anywhere; }
+.ra-ch-arrow { display: flex; align-items: center; gap: 4px; flex: none; font-size: 11px; color: var(--text-muted); }
+@media (max-height: 640px) { .ra-swatch { height: 90px; } .ra-stock { min-height: 50px; } }
+
 .paint-picker-backdrop {
   position: fixed;
   inset: 0;
@@ -1478,6 +1557,95 @@ button:disabled {
 }
 
 
+/* ---------- Blend Ladder ---------- */
+.bl-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.bl-slot { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.bl-slot-btn {
+  display: flex; align-items: center; min-height: 44px; padding: 8px 10px; width: 100%;
+  background: var(--bg-inset); border: 1px solid var(--border-default); border-radius: var(--radius-md);
+  color: var(--text-primary); text-align: left; cursor: pointer;
+}
+.bl-slot-btn:hover { border-color: var(--accent-border); }
+.bl-strip { display: flex; border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--border-default); height: 84px; }
+.bl-strip-cell { flex: 1; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; }
+.bl-strip-cell span {
+  font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 999px;
+  background: rgba(6, 9, 17, 0.72); color: #f1f5f9; font-family: var(--font-mono);
+}
+.bl-steps { display: flex; flex-direction: column; gap: 6px; }
+.bl-step {
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-elevated);
+}
+.bl-step-n {
+  width: 22px; height: 22px; flex-shrink: 0; border-radius: 999px; display: grid; place-items: center;
+  font-size: 11px; font-weight: 800; background: var(--accent-soft); color: var(--accent-text);
+}
+.bl-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+@media (max-width: 640px) {
+  .bl-slots { grid-template-columns: 1fr; }
+}
+
+/* ---------- Scheme Planner ---------- */
+.sp-maincolor { display: flex; flex-direction: column; gap: 10px; }
+.sp-colorwell {
+  position: relative; width: 48px; height: 48px; border-radius: 14px; flex-shrink: 0; cursor: pointer;
+  border: 2px solid var(--border-strong); box-shadow: inset 0 0 0 2px rgba(0,0,0,0.25);
+}
+.sp-colorwell input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.sp-quick { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 4px; scrollbar-width: none; }
+.sp-quick::-webkit-scrollbar { display: none; }
+.sp-quick-dot {
+  width: 32px; height: 32px; flex-shrink: 0; border-radius: 999px; cursor: pointer;
+  border: 2px solid rgba(255,255,255,0.14);
+}
+.sp-quick-dot:hover { border-color: var(--accent); }
+.sp-harmonies {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(118px, 1fr); gap: 8px;
+  overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x mandatory;
+}
+.sp-harm {
+  scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 8px 6px 9px; border-radius: var(--radius-md); border: 1.5px solid var(--border-subtle);
+  background: var(--bg-inset); color: var(--text-secondary); cursor: pointer; min-width: 0;
+}
+.sp-harm.active { border-color: var(--accent); background: var(--accent-soft); color: var(--text-primary); }
+.sp-harm-name { font-size: 11.5px; font-weight: 700; text-align: center; line-height: 1.2; }
+.sp-harm-dots { display: flex; gap: 3px; }
+.sp-harm-dots i { width: 12px; height: 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.15); }
+.sp-figure { display: block; }
+.sp-figure-thumb { width: 74px; height: 120px; }
+.sp-figure-big { width: 100%; max-width: 270px; height: auto; margin: 0 auto; }
+.sp-region { cursor: pointer; transition: opacity 0.12s; }
+.sp-region:hover { opacity: 0.85; }
+.sp-main { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 14px; align-items: start; }
+.sp-preview { padding: 14px; display: flex; flex-direction: column; gap: 10px;
+  background: radial-gradient(circle at 50% 35%, #1d2840 0%, var(--bg-surface) 70%); }
+.sp-preview-fig { padding: 4px 0; }
+.sp-hint { font-size: 11.5px; color: var(--text-muted); text-align: center; }
+.sp-toggles { display: flex; flex-direction: column; gap: 8px; }
+.sp-chiprow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.sp-chiprow > span { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; min-width: 42px; }
+.sp-dot { display: inline-block; width: 10px; height: 10px; border-radius: 999px; margin-right: 4px; vertical-align: -1px; }
+.sp-roles { display: flex; flex-direction: column; gap: 8px; }
+.sp-role {
+  display: flex; align-items: center; gap: 8px; padding: 10px; cursor: pointer;
+  border: 1.5px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-elevated);
+}
+.sp-role.active { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.sp-role.unused { opacity: 0.6; }
+.sp-role-sw { width: 26px; height: 26px; flex-shrink: 0; border-radius: 8px; border: 1px solid rgba(255,255,255,0.14); }
+.sp-role-arrow { color: var(--text-muted); font-size: 12px; margin: 0 -3px; }
+.sp-role-paints { display: flex; flex-direction: column; gap: 2px; margin-top: 3px; min-width: 0; }
+.sp-change { min-height: 26px; font-size: 11.5px; padding: 0 8px; }
+.sp-match { font-size: 12px; color: var(--text-secondary); padding: 8px 10px; border: 1px dashed var(--border-subtle); border-radius: var(--radius-md); }
+.sp-match summary { cursor: pointer; }
+.sp-role-paints > span, .sp-buy > span { max-width: 100%; }
+.sp-buy { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 5px; font-size: 11px; color: var(--text-muted); }
+@media (max-width: 760px) {
+  .sp-main { grid-template-columns: minmax(0, 1fr); }
+  .sp-figure-big { max-width: 220px; }
+}
 /* ============================
    Achievements
    ============================ */
@@ -9366,6 +9534,795 @@ async function openPhotoRecipeWizard(opts = {}) {
   return { openPhotoRecipeWizard };
 })();
 
+// --- Module: src/views/schemeTools.js ---
+__modules['src/views/schemeTools.js'] = (function () {
+// ==========================================================================
+// Scheme Planner & Blend Ladder
+// - Scheme Planner: pick a main colour, get colour-harmony schemes previewed
+//   on a mini silhouette, every role matched to paints you own, saved as a
+//   normal recipe (shadow / midtone / highlight per part).
+// - Blend Ladder: two (or three) paints -> an evenly spaced mix ladder with
+//   simple ratios, each step checked against owned paints.
+// Runs entirely in the browser: no network, no API keys.
+// ==========================================================================
+const { normalizeHex, hexToLab, labToHex, deltaE2000, mixPaintsHex } = __modules['src/utils/color.js'];
+const RT = __modules['src/state/recipeTools.js'];
+const { store, esc, toast, showModal, closeModal } = __modules['src/state/store.js'];
+
+const picker = () => __modules['src/views/recipesView.js']?.openInventoryPaintPicker;
+
+// --------------------------------------------------------------------------
+// Colour helpers (LCh on top of the app's Lab)
+// --------------------------------------------------------------------------
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const wrapHue = h => ((h % 360) + 360) % 360;
+
+function hexToLch(hex) {
+  const { L, a, b } = hexToLab(normalizeHex(hex));
+  return { L, C: Math.hypot(a, b), h: wrapHue(Math.atan2(b, a) * 180 / Math.PI) };
+}
+
+function lchToHex(L, C, h) {
+  const r = h * Math.PI / 180;
+  return normalizeHex(labToHex(clamp(L, 2, 98), C * Math.cos(r), C * Math.sin(r)));
+}
+
+function shiftHex(hex, dL, cMul = 1) {
+  const c = hexToLch(hex);
+  return lchToHex(c.L + dL, c.C * cMul, c.h);
+}
+
+function paintById(id) { return id ? store.getPaint(id) : null; }
+
+// Painters think on the red-yellow-blue wheel (blue's opposite is orange, not
+// yellow-green), so harmony offsets are applied on that wheel and mapped back
+// to Lab hue angles. Pairs: [artist wheel angle, Lab hue angle].
+const ARTIST_WHEEL = [[0, 32], [60, 62], [120, 95], [180, 142], [240, 285], [300, 328], [360, 392]];
+function labHueToArtist(h) {
+  let x = h < ARTIST_WHEEL[0][1] ? h + 360 : h;
+  for (let i = 0; i < ARTIST_WHEEL.length - 1; i++) {
+    const [a0, h0] = ARTIST_WHEEL[i], [a1, h1] = ARTIST_WHEEL[i + 1];
+    if (x >= h0 && x <= h1) return wrapHue(a0 + (x - h0) / (h1 - h0) * (a1 - a0));
+  }
+  return 0;
+}
+function artistToLabHue(a) {
+  const x = wrapHue(a);
+  for (let i = 0; i < ARTIST_WHEEL.length - 1; i++) {
+    const [a0, h0] = ARTIST_WHEEL[i], [a1, h1] = ARTIST_WHEEL[i + 1];
+    if (x >= a0 && x <= a1) return wrapHue(h0 + (x - a0) / (a1 - a0) * (h1 - h0));
+  }
+  return x;
+}
+
+// ==========================================================================
+// BLEND LADDER
+// ==========================================================================
+// Ratios people actually mix on a wet palette
+const RATIO_POOL = [[1, 0], [4, 1], [3, 1], [2, 1], [3, 2], [1, 1], [2, 3], [1, 2], [1, 3], [1, 4], [0, 1]];
+
+// One segment A -> B with `count` steps (count >= 2), endpoints pure paints.
+function ladderSegment(A, B, count) {
+  const labA = hexToLab(normalizeHex(A.hex));
+  const labB = hexToLab(normalizeHex(B.hex));
+  const cands = RATIO_POOL.map(([a, b]) => {
+    const hex = a && b ? mixPaintsHex([{ hex: A.hex, parts: a }, { hex: B.hex, parts: b }]) : normalizeHex(a ? A.hex : B.hex);
+    const lab = hexToLab(hex);
+    const dA = deltaE2000(labA, lab), dB = deltaE2000(lab, labB);
+    const t = !b ? 0 : !a ? 1 : dA / Math.max(0.0001, dA + dB);
+    return { a, b, hex, t };
+  }).sort((x, y) => x.t - y.t);
+
+  const inner = cands.filter(c => c.a && c.b && c.t > 0.02 && c.t < 0.98);
+  const steps = [cands.find(c => !c.b)];
+  let lastT = 0;
+  for (let i = 1; i < count - 1; i++) {
+    const target = i / (count - 1);
+    const remaining = count - 2 - i; // leave room for the steps still to come
+    let best = null, bestScore = Infinity;
+    for (const c of inner) {
+      if (c.t <= lastT + 0.02) continue;
+      if (inner.filter(x => x.t > c.t + 0.02).length < remaining) continue;
+      const score = Math.abs(c.t - target) + 0.006 * (c.a + c.b);
+      if (score < bestScore) { bestScore = score; best = c; }
+    }
+    if (!best) break;
+    lastT = best.t;
+    steps.push(best);
+  }
+  steps.push(cands.find(c => !c.a));
+  return steps.map(s => ({
+    hex: s.hex,
+    components: [
+      ...(s.a ? [{ paint: A, parts: s.a }] : []),
+      ...(s.b ? [{ paint: B, parts: s.b }] : [])
+    ]
+  }));
+}
+
+/** anchors: [dark, (middle), light] paint objects; count: total steps 3..9 */
+function buildBlendLadder(anchors, count) {
+  const ps = anchors.filter(Boolean);
+  if (ps.length < 2) return [];
+  const n = clamp(Math.round(count) || 5, 3, 9);
+  if (ps.length === 2) return ladderSegment(ps[0], ps[1], n);
+  const mi = Math.round((n - 1) / 2);
+  const s1 = ladderSegment(ps[0], ps[1], mi + 1);
+  const s2 = ladderSegment(ps[1], ps[2], n - mi);
+  return [...s1, ...s2.slice(1)];
+}
+
+function ratioLabel(components) {
+  if (components.length < 2) return 'Pure';
+  return components.map(c => c.parts).join(' : ');
+}
+
+// Suggest an owned partner paint lighter (dir=+1) or darker (dir=-1) in the same family
+function suggestPartner(paint, dir) {
+  const c = hexToLch(paint.hex);
+  const target = lchToHex(c.L + dir * 30, c.C * (dir > 0 ? 0.8 : 0.95), wrapHue(c.h + dir * 6));
+  const m = RT.matchTarget(target, { family: 'opaque', allowMix: false, excludeIds: [paint.id], threshold: 99 });
+  const pick = m.use;
+  if (!pick) return null;
+  const pl = hexToLch(pick.hex).L;
+  return (dir > 0 ? pl > c.L + 6 : pl < c.L - 6) ? pick : null;
+}
+
+function openBlendLadder(opts = {}) {
+  const prefs = RT.loadMatchPrefs();
+  const s = {
+    ids: [opts.darkId || '', opts.midId || '', opts.lightId || ''],
+    useMid: Boolean(opts.midId),
+    count: 5,
+    dest: 'new',
+    targetRecipeId: store.state.recipes[0]?.id || '',
+    partName: 'Blend ladder',
+    name: '',
+    nameTouched: false,
+    folderId: store.state.folders[0]?.id || ''
+  };
+
+  function anchors() {
+    const [d, m, l] = s.ids.map(paintById);
+    return s.useMid ? [d, m, l] : [d, l];
+  }
+
+  function defaultName() {
+    const [d, , l] = s.ids.map(paintById);
+    return d && l ? `Blend: ${d.name} → ${l.name}` : 'Blend ladder';
+  }
+
+  function slotHtml(idx, label) {
+    const p = paintById(s.ids[idx]);
+    return `
+      <div class="bl-slot">
+        <span class="field-label" style="margin:0;">${label}</span>
+        <button type="button" class="bl-slot-btn" data-bl-pick="${idx}">
+          ${p ? RT.paintChipHtml(p) : '<span style="color:var(--text-muted); font-size:12.5px;">Tap to choose a paint</span>'}
+        </button>
+        ${idx === 2 && !p && paintById(s.ids[0]) ? `<button type="button" class="btn btn-sm btn-ghost" data-bl-suggest="2">✨ Suggest a highlight</button>` : ''}
+        ${idx === 0 && !p && paintById(s.ids[2]) ? `<button type="button" class="btn btn-sm btn-ghost" data-bl-suggest="0">✨ Suggest a shadow</button>` : ''}
+        ${idx === 1 ? `<button type="button" class="btn btn-sm btn-ghost" data-bl-nomid="1">Remove</button>` : ''}
+      </div>`;
+  }
+
+  function render() {
+    const body = document.getElementById('modal-body');
+    if (!body) return;
+    const ladder = buildBlendLadder(anchors(), s.count);
+    if (!s.nameTouched) s.name = defaultName();
+    const steps = ladder.map((st, i) => {
+      const mixed = st.components.length > 1;
+      let alt = null;
+      if (mixed) {
+        const m = RT.matchTarget(st.hex, { family: 'opaque', allowMix: false, includeLow: prefs.includeLow, threshold: Math.min(prefs.threshold, 5) });
+        if (m.status === 'match' && m.use && !st.components.some(c => c.paint.id === m.use.id)) alt = m;
+      }
+      return { ...st, i, mixed, alt };
+    });
+
+    body.innerHTML = `
+      <div id="bl-root" class="stack-md">
+        <p style="font-size:12.5px; color:var(--text-muted);">Pick a dark paint and a light paint. The ladder mixes them in simple ratios so each step is an even jump in color, from shadow to highlight.</p>
+        <div class="bl-slots">
+          ${slotHtml(0, 'Shadow (dark)')}
+          ${s.useMid ? slotHtml(1, 'Middle (optional)') : `<div class="bl-slot"><span class="field-label" style="margin:0;">Middle</span><button type="button" class="btn btn-sm btn-secondary" data-bl-addmid="1" style="min-height:44px;">+ Add a middle paint</button></div>`}
+          ${slotHtml(2, 'Highlight (light)')}
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span class="field-label" style="margin:0;">Steps</span>
+          ${[3, 4, 5, 6, 7].map(n => `<button type="button" class="chip ${s.count === n ? 'active' : ''}" data-bl-count="${n}">${n}</button>`).join('')}
+          <button type="button" class="btn btn-sm btn-ghost" id="bl-swap" style="margin-left:auto;" ${steps.length ? '' : 'disabled'}>⇅ Swap ends</button>
+        </div>
+
+        ${steps.length ? `
+          <div class="bl-strip" aria-label="Blend ladder preview">
+            ${steps.map(st => `<div class="bl-strip-cell" style="background:${esc(st.hex)};"><span>${esc(ratioLabel(st.components))}</span></div>`).join('')}
+          </div>
+          <div class="bl-steps">
+            ${steps.map(st => `
+              <div class="bl-step">
+                <span class="bl-step-n">${st.i + 1}</span>
+                <span class="swatch-dot" style="background:${esc(st.hex)}; width:26px; height:26px; flex-shrink:0;"></span>
+                <div style="min-width:0; flex:1;">
+                  <div style="font-size:12.5px; line-height:1.4;">${st.components.map(c => `<strong>${c.parts}</strong> ${esc(c.paint.name)}`).join(' <span style="color:var(--text-muted);">+</span> ')}</div>
+                  ${st.alt ? `<div style="font-size:11.5px; color:var(--emerald);">or just use ${esc(st.alt.use.name)} (${esc(st.alt.use.brand)}, ${st.alt.useMatch.similarity}% match)</div>` : ''}
+                </div>
+                <span class="pill-meta">${esc(st.mixed ? ratioLabel(st.components) : 'Pure')}</span>
+              </div>`).join('')}
+          </div>
+
+          <div class="card card-pad stack-sm" style="background:var(--bg-inset);">
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="chip ${s.dest === 'new' ? 'active' : ''}" data-bl-dest="new">Save as a new recipe</button>
+              <button type="button" class="chip ${s.dest === 'add' ? 'active' : ''}" data-bl-dest="add" ${store.state.recipes.length ? '' : 'disabled'}>Add to a recipe</button>
+            </div>
+            ${s.dest === 'new' ? `
+              <div class="bl-form">
+                <div><label class="field-label" for="bl-name">Recipe name</label><input id="bl-name" class="input" value="${esc(s.name)}" /></div>
+                <div><label class="field-label" for="bl-folder">Folder</label><select id="bl-folder" class="select">${store.state.folders.map(f => `<option value="${esc(f.id)}" ${f.id === s.folderId ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}</select></div>
+              </div>` : `
+              <div class="bl-form">
+                <div><label class="field-label" for="bl-target">Recipe</label><select id="bl-target" class="select">${store.state.recipes.map(r => `<option value="${esc(r.id)}" ${r.id === s.targetRecipeId ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></div>
+                <div><label class="field-label" for="bl-part">Part name</label><input id="bl-part" class="input" value="${esc(s.partName)}" /></div>
+              </div>`}
+          </div>
+        ` : `<div class="empty-state" style="padding:22px;"><p style="font-size:13px; color:var(--text-muted);">Choose both a shadow paint and a highlight paint to see the ladder.</p></div>`}
+
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" class="btn btn-secondary" id="bl-cancel">${opts.onBack ? 'Back' : 'Close'}</button>
+          <button type="button" class="btn btn-primary" id="bl-save" ${steps.length ? '' : 'disabled'}>Save ladder</button>
+        </div>
+      </div>`;
+
+    body.querySelectorAll('[data-bl-pick]').forEach(b => b.addEventListener('click', () => {
+      const idx = Number(b.dataset.blPick);
+      const open = picker();
+      if (!open) return;
+      open(s.ids[idx], pid => { s.ids[idx] = pid || ''; render(); });
+    }));
+    body.querySelectorAll('[data-bl-suggest]').forEach(b => b.addEventListener('click', () => {
+      const idx = Number(b.dataset.blSuggest);
+      const from = paintById(s.ids[idx === 2 ? 0 : 2]);
+      const pick = from && suggestPartner(from, idx === 2 ? 1 : -1);
+      if (!pick) return toast(`None of your paints is a good ${idx === 2 ? 'highlight' : 'shadow'} for ${from?.name || 'that'}. Pick one yourself.`, 'info');
+      s.ids[idx] = pick.id;
+      render();
+    }));
+    body.querySelector('[data-bl-addmid]')?.addEventListener('click', () => { s.useMid = true; render(); });
+    body.querySelector('[data-bl-nomid]')?.addEventListener('click', () => { s.useMid = false; s.ids[1] = ''; render(); });
+    body.querySelectorAll('[data-bl-count]').forEach(b => b.addEventListener('click', () => { s.count = Number(b.dataset.blCount); render(); }));
+    body.querySelector('#bl-swap')?.addEventListener('click', () => { s.ids = [s.ids[2], s.ids[1], s.ids[0]]; render(); });
+    body.querySelectorAll('[data-bl-dest]').forEach(b => b.addEventListener('click', () => { s.dest = b.dataset.blDest; render(); }));
+    body.querySelector('#bl-name')?.addEventListener('input', e => { s.name = e.target.value; s.nameTouched = true; });
+    body.querySelector('#bl-folder')?.addEventListener('change', e => { s.folderId = e.target.value; });
+    body.querySelector('#bl-target')?.addEventListener('change', e => { s.targetRecipeId = e.target.value; });
+    body.querySelector('#bl-part')?.addEventListener('input', e => { s.partName = e.target.value; });
+    body.querySelector('#bl-cancel')?.addEventListener('click', () => { if (opts.onBack) opts.onBack(); else closeModal(); });
+    body.querySelector('#bl-save')?.addEventListener('click', () => save(steps));
+  }
+
+  async function save(steps) {
+    if (!steps.length) return;
+    const last = steps.length - 1;
+    const section = {
+      partName: (s.dest === 'add' ? s.partName : 'Blend ladder').trim() || 'Blend ladder',
+      steps: steps.map(st => ({
+        technique: st.i === 0 ? 'Basecoat' : st.i === last ? 'Edge Highlight' : 'Layer',
+        medium: st.i === 0 ? 'Water 1:1' : 'Wet Palette',
+        note: `Ladder step ${st.i + 1} of ${steps.length}${st.mixed ? ` (${ratioLabel(st.components)})` : ''}${st.alt ? ` · or use ${st.alt.use.name}` : ''}`,
+        paints: st.components.map(c => ({ paintId: c.paint.id, parts: c.parts }))
+      }))
+    };
+    const spec = {
+      name: s.name.trim() || defaultName(),
+      notes: 'Built with the Blend Ladder.',
+      tags: ['blend-ladder'],
+      source: { type: 'blend', at: new Date().toISOString() },
+      sections: [section]
+    };
+    const { recipe } = RT.buildRecipeFromSpec(spec, { folderId: s.folderId });
+    let savedId = recipe.id;
+    if (s.dest === 'add') {
+      const target = store.state.recipes.find(r => r.id === s.targetRecipeId);
+      if (!target) return toast('Pick a recipe to add the ladder to', 'error');
+      target.sections = [...(target.sections || []), ...recipe.sections];
+      savedId = target.id;
+    } else {
+      store.state.recipes.push(recipe);
+    }
+    await store.persist();
+    if (opts.onSaved) opts.onSaved(savedId);
+    closeModal();
+    store.notify();
+    toast(s.dest === 'add' ? `Added the ladder to "${store.state.recipes.find(r => r.id === savedId)?.name}"` : `Saved "${recipe.name}"`, 'success');
+  }
+
+  showModal('🎚 Blend Ladder', '<div></div>', { xl: true });
+  render();
+}
+
+// ==========================================================================
+// SCHEME PLANNER
+// ==========================================================================
+const ROLES = [
+  { id: 'main', label: 'Main', part: 'Armor', family: 'opaque' },
+  { id: 'secondary', label: 'Secondary', part: 'Cloak & tabard', family: 'opaque' },
+  { id: 'accent', label: 'Accent', part: 'Lenses & gems', family: 'opaque' },
+  { id: 'metal', label: 'Metal', part: 'Metal trim', family: 'metallic' },
+  { id: 'neutral', label: 'Leather', part: 'Leather & straps', family: 'opaque' },
+  { id: 'base', label: 'Base', part: 'Base', family: 'opaque' }
+];
+const ROLE_BY_ID = Object.fromEntries(ROLES.map(r => [r.id, r]));
+
+// Secondary / accent hue offsets and tweaks per harmony
+const HARMONIES = [
+  { id: 'complementary', name: 'Complementary', blurb: 'Opposite colors for strong contrast',
+    sec: { dh: 180, c: 0.6, dL: -6 }, acc: { dh: 180, c: 1.15, dL: 18 } },
+  { id: 'split', name: 'Split complementary', blurb: 'Two colors either side of the opposite',
+    sec: { dh: 150, c: 0.75, dL: -4 }, acc: { dh: 210, c: 1.1, dL: 14 } },
+  { id: 'analogous', name: 'Analogous + spot', blurb: 'Neighbouring colors with one pop of contrast',
+    sec: { dh: 35, c: 0.85, dL: -10 }, acc: { dh: 180, c: 1.2, dL: 16 } },
+  { id: 'triadic', name: 'Triadic', blurb: 'Three colors evenly spaced around the wheel',
+    sec: { dh: 120, c: 0.75, dL: -4 }, acc: { dh: 240, c: 1.1, dL: 12 } },
+  { id: 'tonal', name: 'Tonal', blurb: 'One color in light and dark, with a warm spot',
+    sec: { dh: 0, c: 0.55, dL: -22 }, acc: { dh: 180, c: 1.2, dL: 18 } }
+];
+
+const MOODS = [
+  { id: 'vivid', label: 'Vivid', c: 1.2, dL: 2 },
+  { id: 'classic', label: 'Classic', c: 1, dL: 0 },
+  { id: 'grimdark', label: 'Grimdark', c: 0.55, dL: -7 }
+];
+
+const METALS = {
+  gold: { label: 'Gold', hex: '#B8913F' },
+  silver: { label: 'Silver', hex: '#A9AEB3' },
+  bronze: { label: 'Bronze', hex: '#8C6A3E' },
+  copper: { label: 'Copper', hex: '#A0593A' }
+};
+
+const BASES = {
+  earth: { label: 'Earth', hex: '#6B5440' },
+  ash: { label: 'Ash', hex: '#8E8A80' },
+  snow: { label: 'Snow', hex: '#E4E8EC' },
+  desert: { label: 'Desert', hex: '#C2A070' },
+  mars: { label: 'Red dust', hex: '#9A4A2A' }
+};
+
+const QUICK_COLORS = [
+  { name: 'Royal blue', hex: '#1E4FA0' }, { name: 'Blood red', hex: '#8E1B1B' },
+  { name: 'Forest green', hex: '#2F5A2E' }, { name: 'Purple', hex: '#5A2D7A' },
+  { name: 'Orange', hex: '#D0641E' }, { name: 'Yellow', hex: '#E8B820' },
+  { name: 'Teal', hex: '#1C7A78' }, { name: 'Pink', hex: '#C04F7E' },
+  { name: 'Bone', hex: '#D6C9A0' }, { name: 'Brown', hex: '#6A4428' },
+  { name: 'Gunmetal', hex: '#3F464D' }, { name: 'Black', hex: '#1B1C1F' }
+];
+
+/**
+ * Ideal target colours for every role.
+ * opts: { harmony, mood, metal ('auto' | key), base (key), jitter: { sec, acc } }
+ */
+function computeSchemeTargets(mainHex, opts = {}) {
+  const H = HARMONIES.find(h => h.id === opts.harmony) || HARMONIES[0];
+  const mood = MOODS.find(m => m.id === opts.mood) || MOODS[1];
+  const jit = opts.jitter || { sec: 0, acc: 0 };
+  const main = hexToLch(mainHex);
+  const neutralMain = main.C < 12;
+  const anchorHue = neutralMain ? 25 : main.h; // neutral main: anchor on a red spot colour
+  const anchorC = neutralMain ? 42 : main.C;
+
+  const role = (spec, j) => {
+    const C = clamp(anchorC * spec.c * mood.c, 8, 78);
+    const L = clamp(main.L + spec.dL + mood.dL, 18, 86);
+    return lchToHex(L, C, artistToLabHue(labHueToArtist(anchorHue) + spec.dh + j));
+  };
+  let secondary = role(H.sec, jit.sec);
+  if (neutralMain && H.id === 'tonal') secondary = lchToHex(clamp(main.L + 14, 18, 80), 4, 250);
+  const accent = role(H.acc, jit.acc);
+
+  let metalKey = opts.metal && opts.metal !== 'auto' ? opts.metal : 'gold';
+  if (!opts.metal || opts.metal === 'auto') {
+    if (!neutralMain && main.h > 55 && main.h < 105 && main.C > 25) metalKey = 'silver'; // yellow/orange main
+    else if (neutralMain && main.L > 60) metalKey = 'bronze';
+  }
+  const leather = lchToHex(clamp(34 + mood.dL, 18, 50), clamp(22 * mood.c, 6, 30), 58);
+  const baseHex = (BASES[opts.base] || BASES.earth).hex;
+
+  return {
+    main: normalizeHex(mainHex),
+    secondary,
+    accent,
+    metal: METALS[metalKey].hex,
+    neutral: leather,
+    base: baseHex,
+    metalKey
+  };
+}
+
+// --------------------------------------------------------------------------
+// Silhouette: an original armoured figure on a round base. Each region has a
+// default role and can be repainted with any role.
+// --------------------------------------------------------------------------
+const FIGURE = [
+  { id: 'rim', d: 'M30 256 A70 16 0 0 0 170 256 L170 264 A70 16 0 0 1 30 264 Z', fixed: '#1A1B20' },
+  { id: 'ground', d: 'M30 256 A70 16 0 0 1 170 256 A70 16 0 0 1 30 256 Z', role: 'base', label: 'Base' },
+  { id: 'cloak', d: 'M66 86 Q100 78 134 86 L158 238 Q100 252 42 238 Z', role: 'secondary', label: 'Cloak' },
+  { id: 'legL', d: 'M77 166 L98 166 L96 230 L74 230 Z', role: 'main', label: 'Left leg' },
+  { id: 'legR', d: 'M102 166 L123 166 L126 230 L104 230 Z', role: 'main', label: 'Right leg' },
+  { id: 'bootL', d: 'M71 228 L98 228 L99 244 Q84 248 68 244 Z', role: 'neutral', label: 'Left boot' },
+  { id: 'bootR', d: 'M102 228 L129 228 L132 244 Q116 248 101 244 Z', role: 'neutral', label: 'Right boot' },
+  { id: 'tassetL', d: 'M71 156 L92 160 L89 184 L68 179 Z', role: 'main', label: 'Left hip plate' },
+  { id: 'tassetR', d: 'M129 156 L108 160 L111 184 L132 179 Z', role: 'main', label: 'Right hip plate' },
+  { id: 'tabard', d: 'M89 158 L111 158 L109 212 L100 220 L91 212 Z', role: 'secondary', label: 'Tabard' },
+  { id: 'torso', d: 'M71 92 Q100 83 129 92 L124 152 Q100 160 76 152 Z', role: 'main', label: 'Chest' },
+  { id: 'belt', d: 'M73 147 L127 147 L126 160 L74 160 Z', role: 'neutral', label: 'Belt' },
+  { id: 'buckle', d: 'M93 146 L107 146 L107 161 L93 161 Z', role: 'metal', label: 'Buckle' },
+  { id: 'pouch', d: 'M112 157 L123 157 L122 169 L113 169 Z', role: 'neutral', label: 'Pouch' },
+  { id: 'armL', d: 'M58 100 L74 104 L72 148 L57 146 Z', role: 'main', label: 'Left arm' },
+  { id: 'armR', d: 'M126 104 L141 99 L153 137 L137 142 Z', role: 'main', label: 'Right arm' },
+  { id: 'handL', d: 'M54 144 L74 146 L73 162 L55 160 Z', role: 'main', label: 'Left gauntlet' },
+  { id: 'gripR', d: 'M150 120 L157 120 L157 140 L150 140 Z', role: 'neutral', label: 'Sword grip' },
+  { id: 'blade', d: 'M150 150 L157 150 L157 226 L153.5 238 L150 226 Z', role: 'metal', label: 'Blade' },
+  { id: 'guard', d: 'M141 143 L166 143 L166 150 L141 150 Z', role: 'metal', label: 'Crossguard' },
+  { id: 'handR', d: 'M135 132 L155 130 L156 146 L137 148 Z', role: 'main', label: 'Right gauntlet' },
+  { id: 'pommel', d: 'M153.5 112 m-5 0 a5 5 0 1 0 10 0 a5 5 0 1 0 -10 0 Z', role: 'accent', label: 'Pommel gem' },
+  { id: 'padL', d: 'M44 97 Q48 73 77 77 L79 104 Q60 111 44 97 Z', role: 'main', label: 'Left shoulder' },
+  { id: 'padR', d: 'M156 97 Q152 73 123 77 L121 104 Q140 111 156 97 Z', role: 'main', label: 'Right shoulder' },
+  { id: 'trimL', d: 'M44 97 Q60 111 79 104 L79 98 Q61 105 47 91 Z', role: 'metal', label: 'Left shoulder trim' },
+  { id: 'trimR', d: 'M156 97 Q140 111 121 104 L121 98 Q139 105 153 91 Z', role: 'metal', label: 'Right shoulder trim' },
+  { id: 'plume', d: 'M97 42 Q99 20 126 26 Q112 31 105 46 Z', role: 'secondary', label: 'Plume' },
+  { id: 'helm', d: 'M85 53 Q100 37 115 53 L115 77 Q100 86 85 77 Z', role: 'main', label: 'Helmet' },
+  { id: 'eyes', d: 'M89 59 L98 59 L98 65 L89 65 Z M102 59 L111 59 L111 65 L102 65 Z', role: 'accent', label: 'Eye lenses' },
+  { id: 'emblem', d: 'M100 102 L110 115 L100 128 L90 115 Z', role: 'metal', label: 'Chest emblem' },
+  { id: 'gem', d: 'M100 115 m-3.6 0 a3.6 3.6 0 1 0 7.2 0 a3.6 3.6 0 1 0 -7.2 0 Z', role: 'accent', label: 'Chest gem' }
+];
+
+let svgSeq = 0;
+function figureSvg(colors, regionRoles, { interactive = false, size = 'big' } = {}) {
+  const gid = `spf${++svgSeq}`;
+  const paths = FIGURE.map(r => {
+    const role = r.fixed ? null : (regionRoles[r.id] || r.role);
+    const fill = r.fixed || colors[role] || '#777';
+    const attrs = interactive && !r.fixed ? ` data-sp-region="${r.id}" class="sp-region"` : '';
+    return `<path d="${r.d}" fill="${esc(fill)}"${attrs}><title>${esc(r.label || '')}</title></path>`;
+  }).join('');
+  const shapes = FIGURE.map(r => `<path d="${r.d}"/>`).join('');
+  return `
+    <svg viewBox="20 10 160 262" class="sp-figure sp-figure-${size}" role="img" aria-label="Scheme preview on a miniature">
+      <defs>
+        <linearGradient id="${gid}-sh" x1="0.15" y1="0" x2="0.85" y2="1">
+          <stop offset="0" stop-color="#fff" stop-opacity="0.30"/>
+          <stop offset="0.45" stop-color="#fff" stop-opacity="0"/>
+          <stop offset="1" stop-color="#000" stop-opacity="0.42"/>
+        </linearGradient>
+        <clipPath id="${gid}-clip">${shapes}</clipPath>
+      </defs>
+      <g stroke="#0A0D14" stroke-width="1.5" stroke-linejoin="round">${paths}</g>
+      <rect x="20" y="10" width="160" height="262" fill="url(#${gid}-sh)" clip-path="url(#${gid}-clip)" pointer-events="none"/>
+    </svg>`;
+}
+
+// Match one role to owned paints
+function matchRole(roleId, targetHex, prefs, overrideId) {
+  const role = ROLE_BY_ID[roleId];
+  const forced = paintById(overrideId);
+  if (forced) {
+    return { targetHex, status: 'chosen', use: forced, hex: normalizeHex(forced.hex), mix: null, buy: null, useMatch: null };
+  }
+  const m = RT.matchTarget(targetHex, {
+    family: role.family, brand: prefs.brand, threshold: prefs.threshold, includeLow: prefs.includeLow
+  });
+  const hex = m.status === 'mix' ? m.mix.hex : m.use ? normalizeHex(m.use.hex) : m.buy ? normalizeHex(m.buy.paint.hex) : targetHex;
+  return { ...m, hex };
+}
+
+function matchedPaintsFor(m) {
+  if (!m) return [];
+  if (m.status === 'mix') return m.mix.components.map(c => ({ paintId: c.paint.id, parts: c.parts }));
+  if (m.use) return [{ paintId: m.use.id, parts: 1 }];
+  if (m.buy) return [{ brand: m.buy.paint.brand, name: m.buy.paint.name, hex: m.buy.paint.hex, paintType: m.buy.paint.paintType, parts: 1 }];
+  return [];
+}
+
+function stepsForRole(roleId, midHex, mid, prefs) {
+  const opts = { brand: prefs.brand, threshold: prefs.threshold, includeLow: prefs.includeLow };
+  const midIds = mid.use ? [mid.use.id] : mid.mix ? mid.mix.components.map(c => c.paint.id) : [];
+  const steps = [];
+  const midPaints = matchedPaintsFor(mid);
+  if (roleId === 'metal') {
+    steps.push({ technique: 'Basecoat', medium: 'Water 1:1', note: 'Smooth metallic basecoat', paints: midPaints });
+    const sh = RT.matchTarget(shiftHex(midHex, -28, 0.7), { ...opts, family: 'shade' });
+    const shP = sh.status === 'none' ? matchedPaintsFor(RT.matchTarget(shiftHex(midHex, -28, 0.7), { ...opts, family: 'opaque' })) : matchedPaintsFor(sh);
+    steps.push({ technique: 'Recess Shade', medium: '', note: 'Wash into recesses to deepen the metal', paints: shP });
+    steps.push({ technique: 'Edge Highlight', medium: '', note: 'Bright metal on sharp edges', paints: matchedPaintsFor(RT.matchTarget(shiftHex(midHex, 16, 0.6), { ...opts, family: 'metallic', excludeIds: midIds })) });
+    return steps;
+  }
+  if (roleId === 'base') {
+    steps.push({ technique: 'Basecoat', medium: 'Water 1:1', note: 'Ground texture basecoat', paints: midPaints });
+    const sh = RT.matchTarget(shiftHex(midHex, -22, 0.8), { ...opts, family: 'shade' });
+    if (sh.status === 'match') steps.push({ technique: 'All-Over Wash', medium: '', note: 'Wash the whole base', paints: matchedPaintsFor(sh) });
+    steps.push({ technique: 'Drybrush', medium: '', note: 'Light drybrush over the texture', paints: matchedPaintsFor(RT.matchTarget(shiftHex(midHex, 18, 0.7), { ...opts, family: 'opaque', excludeIds: midIds })) });
+    return steps;
+  }
+  steps.push({ technique: 'Basecoat', medium: 'Water 1:1', note: '2 thin coats', paints: midPaints });
+  const shTarget = shiftHex(midHex, -20, 0.9);
+  const sh = RT.matchTarget(shTarget, { ...opts, family: 'shade' });
+  if (sh.status === 'match') steps.push({ technique: 'Recess Shade', medium: '', note: 'Shade into recesses', paints: matchedPaintsFor(sh) });
+  else steps.push({ technique: 'Glaze', medium: 'Glaze 1:3', note: 'Shadow tone in recesses and undersides', paints: matchedPaintsFor(RT.matchTarget(shTarget, { ...opts, family: 'opaque', excludeIds: midIds })) });
+  steps.push({ technique: 'Edge Highlight', medium: 'Water 1:1', note: 'Edges and top surfaces', paints: matchedPaintsFor(RT.matchTarget(shiftHex(midHex, 18, 0.85), { ...opts, family: 'opaque', excludeIds: midIds })) });
+  return steps;
+}
+
+function openSchemePlanner(opts = {}) {
+  const prefs = RT.loadMatchPrefs();
+  const startPaint = paintById(opts.paintId);
+  const s = {
+    mainHex: normalizeHex(opts.hex || startPaint?.hex || '#1E4FA0'),
+    mainPaintId: startPaint ? startPaint.id : '',
+    harmony: 'complementary',
+    mood: 'classic',
+    metal: 'auto',
+    base: 'earth',
+    jitter: Object.fromEntries(HARMONIES.map(h => [h.id, { sec: 0, acc: 0 }])),
+    regionRoles: {},
+    overrides: {},
+    brush: 'main',
+    showIdeal: false,
+    name: '',
+    nameTouched: false,
+    folderId: store.state.folders[0]?.id || ''
+  };
+
+  function schemeFor(harmonyId) {
+    const targets = computeSchemeTargets(s.mainHex, { harmony: harmonyId, mood: s.mood, metal: s.metal, base: s.base, jitter: s.jitter[harmonyId] });
+    const matches = {};
+    for (const r of ROLES) {
+      const override = r.id === 'main' && s.mainPaintId && !s.overrides.main ? s.mainPaintId : s.overrides[r.id];
+      matches[r.id] = matchRole(r.id, targets[r.id], prefs, override);
+    }
+    const colors = {};
+    for (const r of ROLES) colors[r.id] = s.showIdeal ? targets[r.id] : matches[r.id].hex;
+    return { targets, matches, colors };
+  }
+
+  function usedRoles() {
+    const set = new Set();
+    FIGURE.forEach(r => { if (!r.fixed) set.add(s.regionRoles[r.id] || r.role); });
+    return ROLES.filter(r => set.has(r.id));
+  }
+
+  function defaultName() {
+    const H = HARMONIES.find(h => h.id === s.harmony);
+    const main = paintById(s.mainPaintId);
+    return `${main ? main.name : 'Custom'} · ${H.name} scheme`;
+  }
+
+  function matchLine(m) {
+    if (m.status === 'chosen') return `${RT.paintChipHtml(m.use)}`;
+    if (m.status === 'mix') return `${m.mix.components.map(c => `${RT.paintChipHtml(c.paint, ` <span class="pill-meta">${c.parts}</span>`)}`).join('')}`;
+    if (m.use) return RT.paintChipHtml(m.use, m.useMatch ? ` <span class="pill-meta">${m.useMatch.similarity}%</span>` : '');
+    if (m.buy) return RT.paintChipHtml(m.buy.paint, ' <span class="pill-meta">to buy</span>');
+    return '<span style="color:var(--text-muted); font-size:12px;">No paint of this type yet</span>';
+  }
+
+  function badgeFor(m) {
+    if (m.status === 'chosen') return '<span class="badge stock-in_stock" style="flex-shrink:0;">Chosen</span>';
+    return RT.statusBadgeHtml(m.status === 'match' ? 'owned' : m.status === 'mix' ? 'mix' : m.buy && !m.use ? 'buy' : m.status === 'far' ? 'swapped-other' : 'none')
+      .replace('Other brand', 'Closest');
+  }
+
+  function render() {
+    const body = document.getElementById('modal-body');
+    if (!body) return;
+    const scrollEl = body;
+    const keepScroll = scrollEl.scrollTop;
+    const all = Object.fromEntries(HARMONIES.map(h => [h.id, schemeFor(h.id)]));
+    const cur = all[s.harmony];
+    const H = HARMONIES.find(h => h.id === s.harmony);
+    if (!s.nameTouched) s.name = defaultName();
+    const roles = usedRoles();
+    const mainPaint = paintById(s.mainPaintId);
+
+    body.innerHTML = `
+      <div id="sp-root" class="stack-md">
+        <div class="sp-maincolor">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <label class="sp-colorwell" title="Choose any color" style="background:${esc(s.mainHex)};">
+              <input id="sp-color" type="color" value="${esc(s.mainHex)}" aria-label="Main color" />
+            </label>
+            <div style="min-width:0; flex:1;">
+              <div class="field-label" style="margin:0;">Main color</div>
+              <div style="font-size:13px; font-weight:700;" class="truncate">${mainPaint ? `${esc(mainPaint.name)} <span style="color:var(--text-muted); font-weight:500;">(${esc(mainPaint.brand)})</span>` : `<span class="mono">${esc(s.mainHex)}</span>`}</div>
+            </div>
+            <button type="button" id="sp-from-rack" class="btn btn-sm btn-secondary">From my rack</button>
+            <button type="button" id="sp-random" class="btn btn-sm btn-ghost" title="Surprise me">🎲</button>
+          </div>
+          <div class="sp-quick">
+            ${QUICK_COLORS.map(q => `<button type="button" class="sp-quick-dot" data-sp-quick="${esc(q.hex)}" title="${esc(q.name)}" aria-label="${esc(q.name)}" style="background:${esc(q.hex)};"></button>`).join('')}
+          </div>
+        </div>
+
+        <div class="sp-harmonies" role="listbox" aria-label="Color schemes">
+          ${HARMONIES.map(h => `
+            <button type="button" class="sp-harm ${h.id === s.harmony ? 'active' : ''}" data-sp-harm="${h.id}" role="option" aria-selected="${h.id === s.harmony}">
+              ${figureSvg(all[h.id].colors, s.regionRoles, { size: 'thumb' })}
+              <span class="sp-harm-name">${esc(h.name)}</span>
+              <span class="sp-harm-dots">${['main', 'secondary', 'accent'].map(r => `<i style="background:${esc(all[h.id].colors[r])};"></i>`).join('')}</span>
+            </button>`).join('')}
+        </div>
+
+        <div class="sp-main">
+          <div class="sp-preview card">
+            <div class="sp-preview-fig">${figureSvg(cur.colors, s.regionRoles, { interactive: true })}</div>
+            <p class="sp-hint">${esc(H.blurb)}. Tap a color on the right, then tap parts of the mini to repaint them.</p>
+            <div class="sp-toggles">
+              <div class="sp-chiprow"><span>Mood</span>${MOODS.map(m => `<button type="button" class="chip ${s.mood === m.id ? 'active' : ''}" data-sp-mood="${m.id}">${m.label}</button>`).join('')}</div>
+              <div class="sp-chiprow"><span>Metal</span><button type="button" class="chip ${s.metal === 'auto' ? 'active' : ''}" data-sp-metal="auto">Auto</button>${Object.entries(METALS).map(([k, v]) => `<button type="button" class="chip ${s.metal === k ? 'active' : ''}" data-sp-metal="${k}">${v.label}</button>`).join('')}</div>
+              <div class="sp-chiprow"><span>Base</span>${Object.entries(BASES).map(([k, v]) => `<button type="button" class="chip ${s.base === k ? 'active' : ''}" data-sp-base="${k}"><i class="sp-dot" style="background:${v.hex};"></i>${v.label}</button>`).join('')}</div>
+              <div class="sp-chiprow">
+                <button type="button" id="sp-variation" class="btn btn-sm btn-secondary">🔀 Variation</button>
+                <button type="button" id="sp-ideal" class="btn btn-sm ${s.showIdeal ? 'btn-soft' : 'btn-ghost'}">${s.showIdeal ? 'Showing ideal colors' : 'Showing my paints'}</button>
+                ${Object.keys(s.regionRoles).length ? '<button type="button" id="sp-reset-regions" class="btn btn-sm btn-ghost">Reset parts</button>' : ''}
+              </div>
+            </div>
+          </div>
+
+          <div class="sp-roles">
+            ${ROLES.map(r => {
+              const m = cur.matches[r.id];
+              const used = roles.some(u => u.id === r.id);
+              return `
+                <div class="sp-role ${s.brush === r.id ? 'active' : ''} ${used ? '' : 'unused'}" data-sp-brush="${r.id}">
+                  <span class="sp-role-sw" style="background:${esc(cur.targets[r.id])};" title="Ideal color"></span>
+                  <span class="sp-role-arrow">→</span>
+                  <span class="sp-role-sw" style="background:${esc(m.hex)};" title="With your paints"></span>
+                  <div style="min-width:0; flex:1;">
+                    <div style="display:flex; align-items:center; gap:6px;"><strong style="font-size:13px;">${esc(r.label)}</strong><span style="font-size:11px; color:var(--text-muted);">${esc(r.part)}${used ? '' : ' · not on the mini'}</span></div>
+                    <div class="sp-role-paints">${matchLine(m)}</div>
+                    ${m.buy && m.status !== 'chosen' ? `<div class="sp-buy"><span>Closer to buy:</span> ${RT.paintChipHtml(m.buy.paint, ` <span class="pill-meta">${m.buy.similarity}%</span>`)} <button type="button" class="btn btn-sm ${RT.isOnShoppingList(m.buy.paint) ? 'btn-ghost' : 'btn-secondary'} sp-change" data-sp-buy="${r.id}" ${RT.isOnShoppingList(m.buy.paint) ? 'disabled' : ''}>${RT.isOnShoppingList(m.buy.paint) ? '✓ Listed' : '+ List'}</button></div>` : ''}
+                  </div>
+                  <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px; flex-shrink:0;">
+                    ${badgeFor(m)}
+                    <button type="button" class="btn btn-sm btn-ghost sp-change" data-sp-change="${r.id}">Change</button>
+                  </div>
+                </div>`;
+            }).join('')}
+            <details class="sp-match">
+              <summary>Matching: ${esc(prefs.brand === 'any' ? 'any brand' : prefs.brand)} · ΔE ≤ ${prefs.threshold}</summary>
+              <div style="padding-top:8px;">${RT.matchControlsHtml(prefs, 'sp')}</div>
+            </details>
+          </div>
+        </div>
+
+        <div class="card card-pad stack-sm" style="background:var(--bg-inset);">
+          <div class="bl-form">
+            <div><label class="field-label" for="sp-name">Recipe name</label><input id="sp-name" class="input" value="${esc(s.name)}" /></div>
+            <div><label class="field-label" for="sp-folder">Folder</label><select id="sp-folder" class="select">${store.state.folders.map(f => `<option value="${esc(f.id)}" ${f.id === s.folderId ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}</select></div>
+          </div>
+          <p style="font-size:11.5px; color:var(--text-muted);">Saves ${roles.length} part${roles.length === 1 ? '' : 's'} (${roles.map(r => esc(r.part)).join(', ')}), each with basecoat, shade and highlight steps from your paints. Paints you don't own are added to your rack as Out / Need.</p>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" class="btn btn-secondary" id="sp-cancel">Close</button>
+          <button type="button" class="btn btn-primary" id="sp-save">Save as recipe</button>
+        </div>
+      </div>`;
+    scrollEl.scrollTop = keepScroll;
+
+    const setMain = (hex, paintId = '') => {
+      s.mainHex = normalizeHex(hex);
+      s.mainPaintId = paintId;
+      delete s.overrides.main;
+      render();
+    };
+    body.querySelector('#sp-color')?.addEventListener('change', e => setMain(e.target.value));
+    body.querySelector('#sp-from-rack')?.addEventListener('click', () => {
+      const open = picker();
+      if (open) open(s.mainPaintId, pid => { const p = paintById(pid); if (p) setMain(p.hex, p.id); });
+    });
+    body.querySelector('#sp-random')?.addEventListener('click', () => {
+      const owned = RT.ownedPaints(true).filter(p => RT.typeFamily(p.paintType) === 'opaque' && hexToLch(p.hex).C > 20);
+      if (owned.length && Math.random() < 0.7) {
+        const p = owned[Math.floor(Math.random() * owned.length)];
+        setMain(p.hex, p.id);
+      } else {
+        setMain(lchToHex(30 + Math.random() * 40, 35 + Math.random() * 30, Math.random() * 360));
+      }
+      s.harmony = HARMONIES[Math.floor(Math.random() * HARMONIES.length)].id;
+      render();
+    });
+    body.querySelectorAll('[data-sp-quick]').forEach(b => b.addEventListener('click', () => setMain(b.dataset.spQuick)));
+    body.querySelectorAll('[data-sp-harm]').forEach(b => b.addEventListener('click', () => { s.harmony = b.dataset.spHarm; render(); }));
+    body.querySelectorAll('[data-sp-mood]').forEach(b => b.addEventListener('click', () => { s.mood = b.dataset.spMood; render(); }));
+    body.querySelectorAll('[data-sp-metal]').forEach(b => b.addEventListener('click', () => { s.metal = b.dataset.spMetal; delete s.overrides.metal; render(); }));
+    body.querySelectorAll('[data-sp-base]').forEach(b => b.addEventListener('click', () => { s.base = b.dataset.spBase; delete s.overrides.base; render(); }));
+    body.querySelector('#sp-variation')?.addEventListener('click', () => {
+      const rnd = () => Math.round((Math.random() * 2 - 1) * 24);
+      s.jitter[s.harmony] = { sec: rnd(), acc: rnd() };
+      delete s.overrides.secondary;
+      delete s.overrides.accent;
+      render();
+    });
+    body.querySelector('#sp-ideal')?.addEventListener('click', () => { s.showIdeal = !s.showIdeal; render(); });
+    body.querySelector('#sp-reset-regions')?.addEventListener('click', () => { s.regionRoles = {}; render(); });
+    body.querySelectorAll('[data-sp-brush]').forEach(el => el.addEventListener('click', e => {
+      if (e.target.closest('[data-sp-change], [data-sp-buy]')) return;
+      s.brush = el.dataset.spBrush;
+      render();
+    }));
+    body.querySelectorAll('[data-sp-change]').forEach(b => b.addEventListener('click', () => {
+      const roleId = b.dataset.spChange;
+      const open = picker();
+      if (!open) return;
+      const m = cur.matches[roleId];
+      open(m.use?.id || '', pid => {
+        if (roleId === 'main') {
+          const p = paintById(pid);
+          if (p) setMain(p.hex, p.id); else { s.mainPaintId = ''; render(); }
+          return;
+        }
+        if (pid) s.overrides[roleId] = pid; else delete s.overrides[roleId];
+        render();
+      });
+    }));
+    body.querySelectorAll('[data-sp-buy]').forEach(b => b.addEventListener('click', async () => {
+      const m = cur.matches[b.dataset.spBuy];
+      if (m?.buy && await RT.addToShoppingList(m.buy.paint)) render();
+    }));
+    body.querySelectorAll('[data-sp-region]').forEach(el => el.addEventListener('click', () => {
+      const id = el.dataset.spRegion;
+      const def = FIGURE.find(f => f.id === id)?.role;
+      if (s.brush === def) delete s.regionRoles[id]; else s.regionRoles[id] = s.brush;
+      render();
+    }));
+    RT.bindMatchControls(prefs, 'sp', render);
+    body.querySelector('#sp-name')?.addEventListener('input', e => { s.name = e.target.value; s.nameTouched = true; });
+    body.querySelector('#sp-folder')?.addEventListener('change', e => { s.folderId = e.target.value; });
+    body.querySelector('#sp-cancel')?.addEventListener('click', closeModal);
+    body.querySelector('#sp-save')?.addEventListener('click', () => save(cur));
+  }
+
+  async function save(cur) {
+    const roles = usedRoles();
+    const H = HARMONIES.find(h => h.id === s.harmony);
+    const spec = {
+      name: s.name.trim() || defaultName(),
+      notes: `${H.name} scheme from the Scheme Planner (${MOODS.find(m => m.id === s.mood).label.toLowerCase()} mood). Main color ${s.mainHex}.`,
+      tags: ['scheme-planner', H.id],
+      source: {
+        type: 'scheme',
+        harmony: H.id,
+        mood: s.mood,
+        palette: roles.map(r => ({ role: r.id, name: r.part, target: cur.targets[r.id], hex: cur.matches[r.id].hex })),
+        regions: { ...s.regionRoles },
+        at: new Date().toISOString()
+      },
+      sections: roles.map(r => {
+        const m = cur.matches[r.id];
+        const midHex = m.status === 'chosen' ? m.hex : cur.targets[r.id];
+        return {
+          partName: r.part,
+          steps: stepsForRole(r.id, midHex, m, prefs).filter(st => st.paints.length)
+        };
+      }).filter(sec => sec.steps.length)
+    };
+    if (!spec.sections.length) return toast('Add some paints to your rack first', 'error');
+    const { recipe, addedPaintsCount } = RT.buildRecipeFromSpec(spec, { folderId: s.folderId, missingStock: 'out' });
+    store.state.recipes.push(recipe);
+    await store.persist();
+    if (opts.onSaved) opts.onSaved(recipe.id);
+    closeModal();
+    store.notify();
+    toast(`Saved "${recipe.name}"${addedPaintsCount ? ` (${addedPaintsCount} paint(s) marked Out / Need)` : ''}`, 'success');
+  }
+
+  showModal('🎨 Scheme Planner', '<div></div>', { xl: true });
+  render();
+}
+
+  return { openSchemePlanner, openBlendLadder, buildBlendLadder, computeSchemeTargets, HARMONIES, FIGURE };
+})();
+
 // --- Module: src/views/deskMode.js ---
 __modules['src/views/deskMode.js'] = (function () {
 // ==========================================================================
@@ -9980,6 +10937,378 @@ async function renderDeskOverlay() {
   return { openDeskMode, reacquireDeskWakeLock, closeDeskMode, renderDeskOverlay };
 })();
 
+// --- Module: src/views/rackAudit.js ---
+__modules['src/views/rackAudit.js'] = (function () {
+// ==========================================================================
+// Rack Audit: step through your paints one card at a time and mark each as
+// In stock / Low / Out. Progress is device-only (localStorage).
+// ==========================================================================
+const { PAINT_TYPES } = __modules['src/data/masterPaints.js'];
+const { store, STOCK_LABELS, esc, toast } = __modules['src/state/store.js'];
+
+const LS_KEY = 'minipaint_rack_audit_v1';
+const PERSIST_DELAY = 700;
+const SWIPE_COMMIT = 90;
+
+let root = null;
+let st = null;          // { ids, index, startedAt, changes: { id: originalStock } }
+let screen = 'setup';   // setup | card | summary
+let summary = null;
+let persistTimer = null;
+let keyHandler = null;
+let setup = { scope: 'all', brand: '', type: '', order: 'name' };
+
+function loadSaved() {
+  try {
+    const s = JSON.parse(localStorage.getItem(LS_KEY));
+    if (s && Array.isArray(s.ids) && Number.isInteger(s.index) && s.index < s.ids.length) return s;
+  } catch (e) { /* ignore */ }
+  return null;
+}
+function saveProgress() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(st)); } catch (e) { /* ignore */ }
+}
+function clearProgress() {
+  try { localStorage.removeItem(LS_KEY); } catch (e) { /* ignore */ }
+}
+
+function schedulePersist() {
+  clearTimeout(persistTimer);
+  persistTimer = setTimeout(flushPersist, PERSIST_DELAY);
+}
+let dirty = false;
+async function flushPersist() {
+  clearTimeout(persistTimer);
+  persistTimer = null;
+  if (!dirty) return;
+  dirty = false;
+  try { await store.persist(); store.notify(); } catch (e) { console.error(e); }
+}
+
+function hue(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+  if (!m) return [999, 0];
+  const n = parseInt(m[1], 16);
+  const r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+  if (d < 0.08) return [400 + (1 - max) * 10, max]; // greys last, light to dark
+  let h;
+  if (max === r) h = ((g - b) / d) % 6; else if (max === g) h = (b - r) / d + 2; else h = (r - g) / d + 4;
+  h = (h * 60 + 360) % 360;
+  return [h, max];
+}
+
+function selectPaints() {
+  let list = store.state.paints.slice();
+  if (setup.scope === 'brand') list = list.filter(p => p.brand === setup.brand);
+  else if (setup.scope === 'type') list = list.filter(p => p.paintType === setup.type);
+  else if (setup.scope === 'lowout') list = list.filter(p => p.stock === 'low' || p.stock === 'out');
+  const byName = (a, b) => (a.brand || '').localeCompare(b.brand || '') || (a.name || '').localeCompare(b.name || '');
+  if (setup.order === 'hue') {
+    list.sort((a, b) => { const ha = hue(a.hex), hb = hue(b.hex); return ha[0] - hb[0] || hb[1] - ha[1] || byName(a, b); });
+  } else list.sort(byName);
+  return list;
+}
+
+function typeLabel(v) {
+  const t = PAINT_TYPES.find(x => x.value === v);
+  return t ? t.label : (v || '');
+}
+
+function ensureRoot() {
+  if (root) return;
+  root = document.createElement('div');
+  root.id = 'rack-audit';
+  root.setAttribute('role', 'dialog');
+  root.setAttribute('aria-modal', 'true');
+  root.setAttribute('aria-label', 'Rack Audit');
+  document.body.appendChild(root);
+  document.body.classList.add('ra-open');
+}
+
+function openRackAudit() {
+  if (root) return;
+  ensureRoot();
+  screen = 'setup';
+  st = null;
+  keyHandler = onKey;
+  document.addEventListener('keydown', keyHandler);
+  render();
+}
+
+function closeAudit() {
+  if (screen === 'card' && st) saveProgress();
+  flushPersist();
+  document.removeEventListener('keydown', keyHandler);
+  keyHandler = null;
+  root.remove();
+  root = null;
+  document.body.classList.remove('ra-open');
+  st = null; summary = null;
+  store.notify();
+}
+
+function currentPaint() {
+  // Skip paints deleted meanwhile
+  while (st.index < st.ids.length && !store.getPaint(st.ids[st.index])) st.index++;
+  return st.index < st.ids.length ? store.getPaint(st.ids[st.index]) : null;
+}
+
+function setStock(stock) {
+  const p = currentPaint();
+  if (!p) return;
+  if (p.stock !== stock) {
+    if (!(p.id in st.changes)) st.changes[p.id] = p.stock;
+    p.stock = stock;
+    dirty = true;
+    schedulePersist();
+  }
+  advance();
+}
+function advance() {
+  st.index++;
+  currentPaint();
+  if (st.index >= st.ids.length) { finish(); return; }
+  saveProgress();
+  render();
+}
+function back() {
+  let i = st.index - 1;
+  while (i >= 0 && !store.getPaint(st.ids[i])) i--;
+  if (i < 0) return;
+  st.index = i;
+  saveProgress();
+  render();
+}
+
+function finish() {
+  const rows = [];
+  let newlyOut = 0;
+  Object.keys(st.changes).forEach(id => {
+    const p = store.getPaint(id);
+    if (!p || p.stock === st.changes[id]) return;
+    rows.push({ id, name: p.name, brand: p.brand, from: st.changes[id], to: p.stock });
+    if (p.stock === 'out') newlyOut++;
+  });
+  const checked = Math.min(st.index, st.ids.length);
+  summary = { checked, rows, newlyOut, original: { ...st.changes } };
+  clearProgress();
+  flushPersist();
+  screen = 'summary';
+  render();
+}
+
+async function undoAll() {
+  let n = 0;
+  Object.keys(summary.original).forEach(id => {
+    const p = store.getPaint(id);
+    if (p && p.stock !== summary.original[id]) { p.stock = summary.original[id]; n++; }
+  });
+  dirty = false;
+  clearTimeout(persistTimer);
+  await store.persist();
+  store.notify();
+  summary.rows = [];
+  summary.newlyOut = 0;
+  summary.undone = n;
+  render();
+  toast(`Restored ${n} paint${n === 1 ? '' : 's'}`, 'info');
+}
+
+// ---------- rendering ----------
+function render() {
+  if (!root) return;
+  if (screen === 'setup') renderSetup();
+  else if (screen === 'card') renderCard();
+  else renderSummary();
+}
+
+function topBar(title, right) {
+  return `<div class="ra-top">
+    <div class="ra-title">${esc(title)}</div>
+    ${right || ''}
+    <button type="button" class="ra-close" data-ra-close aria-label="Close">✕</button>
+  </div>`;
+}
+
+function renderSetup() {
+  const brands = store.getAllBrands();
+  if (!setup.brand || !brands.includes(setup.brand)) setup.brand = brands[0] || '';
+  if (!setup.type) setup.type = (PAINT_TYPES[0] || {}).value || '';
+  const count = selectPaints().length;
+  const saved = loadSaved();
+  const scopes = [['all', 'All paints'], ['brand', 'One brand'], ['type', 'One finish'], ['lowout', 'Only Low and Out']];
+  root.innerHTML = `
+    ${topBar('Rack Audit')}
+    <div class="ra-body">
+      <p class="ra-lead">Go through your paints one by one and mark what you really have on the shelf.</p>
+      ${saved ? `<div class="card ra-resume">
+        <div><strong>Unfinished audit</strong><div class="ra-muted">Started ${esc(new Date(saved.startedAt).toLocaleDateString())}</div></div>
+        <button type="button" class="btn btn-primary" data-ra-resume>Resume (${saved.index} of ${saved.ids.length})</button>
+      </div>` : ''}
+      <div class="field-label">Which paints</div>
+      <div class="ra-chips">
+        ${scopes.map(([v, l]) => `<button type="button" class="chip ${setup.scope === v ? 'active' : ''}" data-ra-scope="${v}">${esc(l)}</button>`).join('')}
+      </div>
+      ${setup.scope === 'brand' ? `<select class="select ra-sel" id="ra-brand">${brands.map(b => `<option value="${esc(b)}" ${b === setup.brand ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select>` : ''}
+      ${setup.scope === 'type' ? `<select class="select ra-sel" id="ra-type">${PAINT_TYPES.map(t => `<option value="${esc(t.value)}" ${t.value === setup.type ? 'selected' : ''}>${esc(t.label)}</option>`).join('')}</select>` : ''}
+      <div class="field-label">Order</div>
+      <div class="ra-chips">
+        <button type="button" class="chip ${setup.order === 'name' ? 'active' : ''}" data-ra-order="name">Brand &amp; name</button>
+        <button type="button" class="chip ${setup.order === 'hue' ? 'active' : ''}" data-ra-order="hue">By color</button>
+      </div>
+      <div class="ra-count"><span class="mono">${count}</span> paint${count === 1 ? '' : 's'} to check</div>
+    </div>
+    <div class="ra-foot"><button type="button" class="btn btn-primary ra-wide" data-ra-start ${count ? '' : 'disabled'}>Start audit</button></div>`;
+  root.querySelector('[data-ra-close]').onclick = closeAudit;
+  root.querySelectorAll('[data-ra-scope]').forEach(b => b.onclick = () => { setup.scope = b.dataset.raScope; render(); });
+  root.querySelectorAll('[data-ra-order]').forEach(b => b.onclick = () => { setup.order = b.dataset.raOrder; render(); });
+  const bs = root.querySelector('#ra-brand'); if (bs) bs.onchange = () => { setup.brand = bs.value; render(); };
+  const ts = root.querySelector('#ra-type'); if (ts) ts.onchange = () => { setup.type = ts.value; render(); };
+  root.querySelector('[data-ra-start]').onclick = () => {
+    const ids = selectPaints().map(p => p.id);
+    if (!ids.length) return;
+    st = { ids, index: 0, startedAt: Date.now(), changes: {} };
+    saveProgress();
+    screen = 'card';
+    render();
+  };
+  const r = root.querySelector('[data-ra-resume]');
+  if (r) r.onclick = () => { st = saved; screen = 'card'; render(); };
+}
+
+function renderCard() {
+  const p = currentPaint();
+  if (!p) { finish(); return; }
+  const total = st.ids.length;
+  const pct = Math.round((st.index / total) * 100);
+  const opts = [['in_stock', 'In stock', '1'], ['low', 'Low', '2'], ['out', 'Out', '3']];
+  root.innerHTML = `
+    ${topBar('Rack Audit', `<div class="ra-counter mono" aria-live="polite">${st.index + 1} / ${total}</div>`)}
+    <div class="ra-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${st.index}"><div style="width:${pct}%"></div></div>
+    <div class="ra-stage">
+      <div class="card ra-card" id="ra-card">
+        <div class="ra-hint" id="ra-hint"></div>
+        <div class="ra-swatch" style="background:${esc(p.hex || '#888')}"></div>
+        <div class="ra-info">
+          <div class="ra-name">${esc(p.name)}</div>
+          <div class="ra-sub">${esc(p.brand)}${p.setName ? ' · ' + esc(p.setName) : ''}</div>
+          <div class="ra-meta">
+            <span class="pill-tag">${esc(typeLabel(p.paintType))}</span>
+            ${p.productNumber ? `<span class="mono ra-pn">${esc(p.productNumber)}</span>` : ''}
+            <span class="badge stock-${esc(p.stock)}" data-ra-current>${esc(STOCK_LABELS[p.stock] || p.stock)}</span>
+          </div>
+        </div>
+      </div>
+      <div class="ra-swipe-tip">Swipe right: In stock · left: Out · up: Low</div>
+    </div>
+    <div class="ra-foot">
+      <div class="ra-btns">
+        ${opts.map(([v, l, k]) => `<button type="button" class="ra-stock ra-s-${v} ${p.stock === v ? 'current' : ''}" data-ra-set="${v}" aria-keyshortcuts="${k}">${l}</button>`).join('')}
+      </div>
+      <div class="ra-nav">
+        <button type="button" class="btn btn-ghost btn-sm" data-ra-back ${st.index === 0 ? 'disabled' : ''}>← Back</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-ra-finish>Finish now</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-ra-skip>Skip →</button>
+      </div>
+    </div>`;
+  root.querySelector('[data-ra-close]').onclick = closeAudit;
+  root.querySelectorAll('[data-ra-set]').forEach(b => b.onclick = () => setStock(b.dataset.raSet));
+  root.querySelector('[data-ra-skip]').onclick = advance;
+  root.querySelector('[data-ra-back]').onclick = back;
+  root.querySelector('[data-ra-finish]').onclick = finish;
+  bindSwipe(root.querySelector('#ra-card'));
+}
+
+function bindSwipe(card) {
+  const hint = card.querySelector('#ra-hint');
+  let sx = 0, sy = 0, dx = 0, dy = 0, active = false, pid = null;
+  const dirOf = () => {
+    if (Math.abs(dx) >= Math.abs(dy)) return dx > 0 ? 'in_stock' : 'out';
+    return dy < 0 ? 'low' : null;
+  };
+  const labels = { in_stock: 'In stock', low: 'Low', out: 'Out' };
+  card.addEventListener('pointerdown', e => {
+    if (e.button > 0) return;
+    active = true; pid = e.pointerId; sx = e.clientX; sy = e.clientY; dx = dy = 0;
+    try { card.setPointerCapture(pid); } catch (err) { /* ignore */ }
+    card.style.transition = 'none';
+  });
+  card.addEventListener('pointermove', e => {
+    if (!active || e.pointerId !== pid) return;
+    dx = e.clientX - sx; dy = e.clientY - sy;
+    card.style.transform = `translate(${dx}px, ${Math.min(dy, 0)}px) rotate(${dx / 25}deg)`;
+    const d = dirOf();
+    const dist = Math.max(Math.abs(dx), -dy);
+    if (d && dist > 20) {
+      hint.textContent = labels[d];
+      hint.className = 'ra-hint show ra-h-' + d;
+      hint.style.opacity = Math.min(1, dist / SWIPE_COMMIT);
+    } else hint.className = 'ra-hint';
+  });
+  const end = e => {
+    if (!active || e.pointerId !== pid) return;
+    active = false;
+    const d = dirOf();
+    const dist = d === 'low' ? -dy : Math.abs(dx);
+    card.style.transition = 'transform 0.18s ease, opacity 0.18s ease';
+    if (d && dist >= SWIPE_COMMIT && e.type === 'pointerup') {
+      const fx = d === 'in_stock' ? 500 : d === 'out' ? -500 : 0;
+      const fy = d === 'low' ? -500 : 0;
+      card.style.transform = `translate(${fx}px, ${fy}px)`;
+      card.style.opacity = '0';
+      setTimeout(() => { if (root && screen === 'card') setStock(d); }, 120);
+    } else {
+      card.style.transform = '';
+      hint.className = 'ra-hint';
+    }
+  };
+  card.addEventListener('pointerup', end);
+  card.addEventListener('pointercancel', end);
+}
+
+function renderSummary() {
+  const s = summary;
+  root.innerHTML = `
+    ${topBar('Audit summary')}
+    <div class="ra-body">
+      <div class="ra-stats">
+        <div class="card ra-stat"><div class="ra-num mono">${s.checked}</div><div class="ra-muted">checked</div></div>
+        <div class="card ra-stat"><div class="ra-num mono">${s.rows.length}</div><div class="ra-muted">changed</div></div>
+      </div>
+      ${s.undone ? `<p class="ra-note">Changes undone. ${s.undone} paint${s.undone === 1 ? '' : 's'} restored.</p>` : ''}
+      ${s.newlyOut ? `<p class="ra-note ra-note-out">🛒 ${s.newlyOut} paint${s.newlyOut === 1 ? ' is' : 's are'} now on your Hobby Store Run.</p>` : ''}
+      ${s.rows.length ? `<div class="field-label">Changes</div>
+      <div class="ra-changes">${s.rows.map(r => `<div class="ra-change">
+        <div class="ra-ch-name"><div>${esc(r.name)}</div><div class="ra-muted">${esc(r.brand)}</div></div>
+        <div class="ra-ch-arrow"><span class="badge stock-${esc(r.from)}">${esc(STOCK_LABELS[r.from] || r.from)}</span> → <span class="badge stock-${esc(r.to)}">${esc(STOCK_LABELS[r.to] || r.to)}</span></div>
+      </div>`).join('')}</div>` : (s.undone ? '' : '<p class="ra-muted">Everything on your shelf matched your rack. Nothing to change.</p>')}
+    </div>
+    <div class="ra-foot ra-foot-row">
+      ${s.rows.length ? '<button type="button" class="btn btn-secondary" data-ra-undo>Undo all changes</button>' : ''}
+      <button type="button" class="btn btn-primary" data-ra-done>Done</button>
+    </div>`;
+  root.querySelector('[data-ra-close]').onclick = closeAudit;
+  root.querySelector('[data-ra-done]').onclick = closeAudit;
+  const u = root.querySelector('[data-ra-undo]'); if (u) u.onclick = undoAll;
+}
+
+function onKey(e) {
+  if (!root) return;
+  if (e.key === 'Escape') { e.preventDefault(); closeAudit(); return; }
+  if (screen !== 'card' || e.ctrlKey || e.metaKey || e.altKey) return;
+  const tag = (e.target && e.target.tagName) || '';
+  if (/INPUT|SELECT|TEXTAREA/.test(tag)) return;
+  if (e.key === '1') setStock('in_stock');
+  else if (e.key === '2') setStock('low');
+  else if (e.key === '3') setStock('out');
+  else if (e.key === 'ArrowRight' || (e.key === ' ' && !/BUTTON/.test(tag))) { e.preventDefault(); advance(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); back(); }
+}
+
+return { openRackAudit };
+})();
+
 // --- Module: src/views/paintsView.js ---
 __modules['src/views/paintsView.js'] = (function () {
 // ==========================================================================
@@ -10014,6 +11343,7 @@ function renderPaintsView() {
         </div>
 
         <div class="toolbar">
+          <button id="btn-rack-audit" type="button" class="btn btn-sm btn-soft">✅ Rack Audit</button>
           <button id="btn-export-paints-csv" type="button" class="btn btn-sm btn-secondary">Export CSV</button>
           <button id="btn-import-paints-csv" type="button" class="btn btn-sm btn-soft">Import CSV</button>
           <button id="btn-new-paint" type="button" class="btn btn-sm btn-primary">+ Custom Paint</button>
@@ -10039,6 +11369,7 @@ function renderPaintsView() {
   });
 
   document.getElementById('btn-new-paint').addEventListener('click', () => openPaintModal());
+  document.getElementById('btn-rack-audit').addEventListener('click', () => __modules['src/views/rackAudit.js'].openRackAudit());
   document.getElementById('btn-import-paints-csv').addEventListener('click', openCsvImportModal);
   document.getElementById('btn-export-paints-csv').addEventListener('click', exportPaintsCsv);
 }
@@ -11192,6 +12523,8 @@ function renderRecipesView() {
         </div>
         <div class="toolbar">
           <button id="btn-photo-recipe" type="button" class="btn btn-sm btn-soft" title="Build a recipe from a photo of a painted miniature">📷 From Photo</button>
+          <button id="btn-scheme-planner" type="button" class="btn btn-sm btn-soft" title="Plan a color scheme from one main color">🎨 Scheme Planner</button>
+          <button id="btn-blend-ladder" type="button" class="btn btn-sm btn-soft" title="Mix two paints into an even shadow-to-highlight ladder">🎚 Blend Ladder</button>
           <button id="btn-preset-recipes" type="button" class="btn btn-sm btn-soft">📚 Preset Schemes (${PRESET_RECIPES.length})</button>
           <label class="btn btn-sm btn-secondary" style="cursor:pointer;" title="Import portable single-recipe JSON">
             <span>⬆ Import Scheme</span>
@@ -11263,6 +12596,12 @@ function renderRecipesView() {
 
   document.getElementById('btn-new-recipe').addEventListener('click', () => openRecipeModal());
   document.getElementById('btn-preset-recipes').addEventListener('click', openPresetRecipesModal);
+  document.getElementById('btn-scheme-planner').addEventListener('click', () => __modules['src/views/schemeTools.js'].openSchemePlanner({
+    onSaved: id => { studioSelectedId = id; }
+  }));
+  document.getElementById('btn-blend-ladder').addEventListener('click', () => __modules['src/views/schemeTools.js'].openBlendLadder({
+    onSaved: id => { studioSelectedId = id; }
+  }));
   document.getElementById('btn-photo-recipe').addEventListener('click', () => openPhotoRecipeWizard({
     onSaved: id => { studioSelectedId = id; }
   }));
