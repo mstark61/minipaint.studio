@@ -1424,6 +1424,85 @@ button:disabled {
   .cv-row .cv-orig { grid-column: 1 / -1; }
 }
 
+/* ============================
+   Rack Audit overlay
+   ============================ */
+body.ra-open { overflow: hidden; }
+#rack-audit {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  touch-action: manipulation;
+}
+.ra-top { display: flex; align-items: center; gap: 10px; padding: 10px 14px; }
+.ra-title { flex: 1; font-size: 17px; font-weight: 700; }
+.ra-counter { font-size: 14px; color: var(--text-secondary); }
+.ra-close {
+  width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border-default);
+  background: var(--bg-elevated); color: var(--text-primary); font-size: 16px; cursor: pointer;
+}
+.ra-progress { height: 5px; background: var(--bg-inset); margin: 0 14px; border-radius: 3px; overflow: hidden; }
+.ra-progress > div { height: 100%; background: var(--accent); transition: width 0.2s; }
+.ra-body { flex: 1; overflow-y: auto; padding: 8px 16px 16px; max-width: 560px; width: 100%; margin: 0 auto; box-sizing: border-box; }
+.ra-lead { color: var(--text-secondary); font-size: 14px; margin: 4px 0 14px; }
+.ra-muted { color: var(--text-muted); font-size: 12px; }
+.ra-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 14px; }
+.ra-sel { width: 100%; margin-bottom: 14px; }
+.ra-count { margin-top: 6px; font-size: 15px; color: var(--text-secondary); }
+.ra-resume { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px; margin-bottom: 16px; }
+.ra-foot { padding: 10px 16px 14px; max-width: 560px; width: 100%; margin: 0 auto; box-sizing: border-box; }
+.ra-foot-row { display: flex; gap: 10px; }
+.ra-foot-row .btn { flex: 1; min-height: 48px; }
+.ra-wide { width: 100%; min-height: 50px; font-size: 16px; }
+.ra-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 14px 16px 6px; gap: 10px; overflow: hidden; }
+.ra-card {
+  position: relative; width: 100%; max-width: 420px; flex: 0 1 auto; min-height: 0;
+  display: flex; flex-direction: column; overflow: hidden; padding: 0;
+  touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab;
+}
+.ra-swatch { height: clamp(120px, 30vh, 260px); border-bottom: 1px solid var(--border-default); }
+.ra-info { padding: 14px 16px 16px; }
+.ra-name { font-size: 21px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.ra-sub { color: var(--text-secondary); font-size: 14px; margin-top: 3px; }
+.ra-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.ra-pn { font-size: 12px; color: var(--text-muted); }
+.ra-swipe-tip { font-size: 11px; color: var(--text-muted); text-align: center; }
+.ra-hint {
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 2;
+  padding: 6px 16px; border-radius: 999px; font-weight: 800; font-size: 16px; opacity: 0; pointer-events: none;
+  border: 2px solid currentColor; background: rgba(6, 9, 17, 0.85);
+}
+.ra-hint.show { opacity: 1; }
+.ra-h-in_stock { color: #34d399; }
+.ra-h-low { color: #fbbf24; }
+.ra-h-out { color: #fb7185; }
+.ra-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.ra-stock {
+  min-height: 60px; border-radius: var(--radius-md); border: 2px solid transparent; font-size: 17px; font-weight: 700;
+  cursor: pointer; color: #fff; font-family: inherit; opacity: 0.88;
+}
+.ra-stock.current { opacity: 1; border-color: #fff; box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.18); }
+.ra-s-in_stock { background: #047857; }
+.ra-s-low { background: #b45309; }
+.ra-s-out { background: #be123c; }
+.ra-nav { display: flex; justify-content: space-between; margin-top: 8px; }
+.ra-nav .btn { min-height: 44px; }
+.ra-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0 14px; }
+.ra-stat { padding: 14px; text-align: center; }
+.ra-num { font-size: 32px; font-weight: 800; }
+.ra-note { font-size: 14px; color: var(--text-secondary); margin: 0 0 12px; }
+.ra-note-out { color: var(--rose); }
+.ra-changes { display: flex; flex-direction: column; gap: 6px; }
+.ra-change { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); font-size: 14px; }
+.ra-ch-name { min-width: 0; overflow-wrap: anywhere; }
+.ra-ch-arrow { display: flex; align-items: center; gap: 4px; flex: none; font-size: 11px; color: var(--text-muted); }
+@media (max-height: 640px) { .ra-swatch { height: 90px; } .ra-stock { min-height: 50px; } }
+
 .paint-picker-backdrop {
   position: fixed;
   inset: 0;
@@ -9866,6 +9945,378 @@ async function renderDeskOverlay() {
   return { openDeskMode, reacquireDeskWakeLock, closeDeskMode, renderDeskOverlay };
 })();
 
+// --- Module: src/views/rackAudit.js ---
+__modules['src/views/rackAudit.js'] = (function () {
+// ==========================================================================
+// Rack Audit: step through your paints one card at a time and mark each as
+// In stock / Low / Out. Progress is device-only (localStorage).
+// ==========================================================================
+const { PAINT_TYPES } = __modules['src/data/masterPaints.js'];
+const { store, STOCK_LABELS, esc, toast } = __modules['src/state/store.js'];
+
+const LS_KEY = 'minipaint_rack_audit_v1';
+const PERSIST_DELAY = 700;
+const SWIPE_COMMIT = 90;
+
+let root = null;
+let st = null;          // { ids, index, startedAt, changes: { id: originalStock } }
+let screen = 'setup';   // setup | card | summary
+let summary = null;
+let persistTimer = null;
+let keyHandler = null;
+let setup = { scope: 'all', brand: '', type: '', order: 'name' };
+
+function loadSaved() {
+  try {
+    const s = JSON.parse(localStorage.getItem(LS_KEY));
+    if (s && Array.isArray(s.ids) && Number.isInteger(s.index) && s.index < s.ids.length) return s;
+  } catch (e) { /* ignore */ }
+  return null;
+}
+function saveProgress() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(st)); } catch (e) { /* ignore */ }
+}
+function clearProgress() {
+  try { localStorage.removeItem(LS_KEY); } catch (e) { /* ignore */ }
+}
+
+function schedulePersist() {
+  clearTimeout(persistTimer);
+  persistTimer = setTimeout(flushPersist, PERSIST_DELAY);
+}
+let dirty = false;
+async function flushPersist() {
+  clearTimeout(persistTimer);
+  persistTimer = null;
+  if (!dirty) return;
+  dirty = false;
+  try { await store.persist(); store.notify(); } catch (e) { console.error(e); }
+}
+
+function hue(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+  if (!m) return [999, 0];
+  const n = parseInt(m[1], 16);
+  const r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+  if (d < 0.08) return [400 + (1 - max) * 10, max]; // greys last, light to dark
+  let h;
+  if (max === r) h = ((g - b) / d) % 6; else if (max === g) h = (b - r) / d + 2; else h = (r - g) / d + 4;
+  h = (h * 60 + 360) % 360;
+  return [h, max];
+}
+
+function selectPaints() {
+  let list = store.state.paints.slice();
+  if (setup.scope === 'brand') list = list.filter(p => p.brand === setup.brand);
+  else if (setup.scope === 'type') list = list.filter(p => p.paintType === setup.type);
+  else if (setup.scope === 'lowout') list = list.filter(p => p.stock === 'low' || p.stock === 'out');
+  const byName = (a, b) => (a.brand || '').localeCompare(b.brand || '') || (a.name || '').localeCompare(b.name || '');
+  if (setup.order === 'hue') {
+    list.sort((a, b) => { const ha = hue(a.hex), hb = hue(b.hex); return ha[0] - hb[0] || hb[1] - ha[1] || byName(a, b); });
+  } else list.sort(byName);
+  return list;
+}
+
+function typeLabel(v) {
+  const t = PAINT_TYPES.find(x => x.value === v);
+  return t ? t.label : (v || '');
+}
+
+function ensureRoot() {
+  if (root) return;
+  root = document.createElement('div');
+  root.id = 'rack-audit';
+  root.setAttribute('role', 'dialog');
+  root.setAttribute('aria-modal', 'true');
+  root.setAttribute('aria-label', 'Rack Audit');
+  document.body.appendChild(root);
+  document.body.classList.add('ra-open');
+}
+
+function openRackAudit() {
+  if (root) return;
+  ensureRoot();
+  screen = 'setup';
+  st = null;
+  keyHandler = onKey;
+  document.addEventListener('keydown', keyHandler);
+  render();
+}
+
+function closeAudit() {
+  if (screen === 'card' && st) saveProgress();
+  flushPersist();
+  document.removeEventListener('keydown', keyHandler);
+  keyHandler = null;
+  root.remove();
+  root = null;
+  document.body.classList.remove('ra-open');
+  st = null; summary = null;
+  store.notify();
+}
+
+function currentPaint() {
+  // Skip paints deleted meanwhile
+  while (st.index < st.ids.length && !store.getPaint(st.ids[st.index])) st.index++;
+  return st.index < st.ids.length ? store.getPaint(st.ids[st.index]) : null;
+}
+
+function setStock(stock) {
+  const p = currentPaint();
+  if (!p) return;
+  if (p.stock !== stock) {
+    if (!(p.id in st.changes)) st.changes[p.id] = p.stock;
+    p.stock = stock;
+    dirty = true;
+    schedulePersist();
+  }
+  advance();
+}
+function advance() {
+  st.index++;
+  currentPaint();
+  if (st.index >= st.ids.length) { finish(); return; }
+  saveProgress();
+  render();
+}
+function back() {
+  let i = st.index - 1;
+  while (i >= 0 && !store.getPaint(st.ids[i])) i--;
+  if (i < 0) return;
+  st.index = i;
+  saveProgress();
+  render();
+}
+
+function finish() {
+  const rows = [];
+  let newlyOut = 0;
+  Object.keys(st.changes).forEach(id => {
+    const p = store.getPaint(id);
+    if (!p || p.stock === st.changes[id]) return;
+    rows.push({ id, name: p.name, brand: p.brand, from: st.changes[id], to: p.stock });
+    if (p.stock === 'out') newlyOut++;
+  });
+  const checked = Math.min(st.index, st.ids.length);
+  summary = { checked, rows, newlyOut, original: { ...st.changes } };
+  clearProgress();
+  flushPersist();
+  screen = 'summary';
+  render();
+}
+
+async function undoAll() {
+  let n = 0;
+  Object.keys(summary.original).forEach(id => {
+    const p = store.getPaint(id);
+    if (p && p.stock !== summary.original[id]) { p.stock = summary.original[id]; n++; }
+  });
+  dirty = false;
+  clearTimeout(persistTimer);
+  await store.persist();
+  store.notify();
+  summary.rows = [];
+  summary.newlyOut = 0;
+  summary.undone = n;
+  render();
+  toast(`Restored ${n} paint${n === 1 ? '' : 's'}`, 'info');
+}
+
+// ---------- rendering ----------
+function render() {
+  if (!root) return;
+  if (screen === 'setup') renderSetup();
+  else if (screen === 'card') renderCard();
+  else renderSummary();
+}
+
+function topBar(title, right) {
+  return `<div class="ra-top">
+    <div class="ra-title">${esc(title)}</div>
+    ${right || ''}
+    <button type="button" class="ra-close" data-ra-close aria-label="Close">✕</button>
+  </div>`;
+}
+
+function renderSetup() {
+  const brands = store.getAllBrands();
+  if (!setup.brand || !brands.includes(setup.brand)) setup.brand = brands[0] || '';
+  if (!setup.type) setup.type = (PAINT_TYPES[0] || {}).value || '';
+  const count = selectPaints().length;
+  const saved = loadSaved();
+  const scopes = [['all', 'All paints'], ['brand', 'One brand'], ['type', 'One finish'], ['lowout', 'Only Low and Out']];
+  root.innerHTML = `
+    ${topBar('Rack Audit')}
+    <div class="ra-body">
+      <p class="ra-lead">Go through your paints one by one and mark what you really have on the shelf.</p>
+      ${saved ? `<div class="card ra-resume">
+        <div><strong>Unfinished audit</strong><div class="ra-muted">Started ${esc(new Date(saved.startedAt).toLocaleDateString())}</div></div>
+        <button type="button" class="btn btn-primary" data-ra-resume>Resume (${saved.index} of ${saved.ids.length})</button>
+      </div>` : ''}
+      <div class="field-label">Which paints</div>
+      <div class="ra-chips">
+        ${scopes.map(([v, l]) => `<button type="button" class="chip ${setup.scope === v ? 'active' : ''}" data-ra-scope="${v}">${esc(l)}</button>`).join('')}
+      </div>
+      ${setup.scope === 'brand' ? `<select class="select ra-sel" id="ra-brand">${brands.map(b => `<option value="${esc(b)}" ${b === setup.brand ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select>` : ''}
+      ${setup.scope === 'type' ? `<select class="select ra-sel" id="ra-type">${PAINT_TYPES.map(t => `<option value="${esc(t.value)}" ${t.value === setup.type ? 'selected' : ''}>${esc(t.label)}</option>`).join('')}</select>` : ''}
+      <div class="field-label">Order</div>
+      <div class="ra-chips">
+        <button type="button" class="chip ${setup.order === 'name' ? 'active' : ''}" data-ra-order="name">Brand &amp; name</button>
+        <button type="button" class="chip ${setup.order === 'hue' ? 'active' : ''}" data-ra-order="hue">By color</button>
+      </div>
+      <div class="ra-count"><span class="mono">${count}</span> paint${count === 1 ? '' : 's'} to check</div>
+    </div>
+    <div class="ra-foot"><button type="button" class="btn btn-primary ra-wide" data-ra-start ${count ? '' : 'disabled'}>Start audit</button></div>`;
+  root.querySelector('[data-ra-close]').onclick = closeAudit;
+  root.querySelectorAll('[data-ra-scope]').forEach(b => b.onclick = () => { setup.scope = b.dataset.raScope; render(); });
+  root.querySelectorAll('[data-ra-order]').forEach(b => b.onclick = () => { setup.order = b.dataset.raOrder; render(); });
+  const bs = root.querySelector('#ra-brand'); if (bs) bs.onchange = () => { setup.brand = bs.value; render(); };
+  const ts = root.querySelector('#ra-type'); if (ts) ts.onchange = () => { setup.type = ts.value; render(); };
+  root.querySelector('[data-ra-start]').onclick = () => {
+    const ids = selectPaints().map(p => p.id);
+    if (!ids.length) return;
+    st = { ids, index: 0, startedAt: Date.now(), changes: {} };
+    saveProgress();
+    screen = 'card';
+    render();
+  };
+  const r = root.querySelector('[data-ra-resume]');
+  if (r) r.onclick = () => { st = saved; screen = 'card'; render(); };
+}
+
+function renderCard() {
+  const p = currentPaint();
+  if (!p) { finish(); return; }
+  const total = st.ids.length;
+  const pct = Math.round((st.index / total) * 100);
+  const opts = [['in_stock', 'In stock', '1'], ['low', 'Low', '2'], ['out', 'Out', '3']];
+  root.innerHTML = `
+    ${topBar('Rack Audit', `<div class="ra-counter mono" aria-live="polite">${st.index + 1} / ${total}</div>`)}
+    <div class="ra-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${st.index}"><div style="width:${pct}%"></div></div>
+    <div class="ra-stage">
+      <div class="card ra-card" id="ra-card">
+        <div class="ra-hint" id="ra-hint"></div>
+        <div class="ra-swatch" style="background:${esc(p.hex || '#888')}"></div>
+        <div class="ra-info">
+          <div class="ra-name">${esc(p.name)}</div>
+          <div class="ra-sub">${esc(p.brand)}${p.setName ? ' · ' + esc(p.setName) : ''}</div>
+          <div class="ra-meta">
+            <span class="pill-tag">${esc(typeLabel(p.paintType))}</span>
+            ${p.productNumber ? `<span class="mono ra-pn">#${esc(p.productNumber)}</span>` : ''}
+            <span class="badge stock-${esc(p.stock)}" data-ra-current>${esc(STOCK_LABELS[p.stock] || p.stock)}</span>
+          </div>
+        </div>
+      </div>
+      <div class="ra-swipe-tip">Swipe right: In stock · left: Out · up: Low</div>
+    </div>
+    <div class="ra-foot">
+      <div class="ra-btns">
+        ${opts.map(([v, l, k]) => `<button type="button" class="ra-stock ra-s-${v} ${p.stock === v ? 'current' : ''}" data-ra-set="${v}" aria-keyshortcuts="${k}">${l}</button>`).join('')}
+      </div>
+      <div class="ra-nav">
+        <button type="button" class="btn btn-ghost btn-sm" data-ra-back ${st.index === 0 ? 'disabled' : ''}>← Back</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-ra-finish>Finish now</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-ra-skip>Skip →</button>
+      </div>
+    </div>`;
+  root.querySelector('[data-ra-close]').onclick = closeAudit;
+  root.querySelectorAll('[data-ra-set]').forEach(b => b.onclick = () => setStock(b.dataset.raSet));
+  root.querySelector('[data-ra-skip]').onclick = advance;
+  root.querySelector('[data-ra-back]').onclick = back;
+  root.querySelector('[data-ra-finish]').onclick = finish;
+  bindSwipe(root.querySelector('#ra-card'));
+}
+
+function bindSwipe(card) {
+  const hint = card.querySelector('#ra-hint');
+  let sx = 0, sy = 0, dx = 0, dy = 0, active = false, pid = null;
+  const dirOf = () => {
+    if (Math.abs(dx) >= Math.abs(dy)) return dx > 0 ? 'in_stock' : 'out';
+    return dy < 0 ? 'low' : null;
+  };
+  const labels = { in_stock: 'In stock', low: 'Low', out: 'Out' };
+  card.addEventListener('pointerdown', e => {
+    if (e.button > 0) return;
+    active = true; pid = e.pointerId; sx = e.clientX; sy = e.clientY; dx = dy = 0;
+    try { card.setPointerCapture(pid); } catch (err) { /* ignore */ }
+    card.style.transition = 'none';
+  });
+  card.addEventListener('pointermove', e => {
+    if (!active || e.pointerId !== pid) return;
+    dx = e.clientX - sx; dy = e.clientY - sy;
+    card.style.transform = `translate(${dx}px, ${Math.min(dy, 0)}px) rotate(${dx / 25}deg)`;
+    const d = dirOf();
+    const dist = Math.max(Math.abs(dx), -dy);
+    if (d && dist > 20) {
+      hint.textContent = labels[d];
+      hint.className = 'ra-hint show ra-h-' + d;
+      hint.style.opacity = Math.min(1, dist / SWIPE_COMMIT);
+    } else hint.className = 'ra-hint';
+  });
+  const end = e => {
+    if (!active || e.pointerId !== pid) return;
+    active = false;
+    const d = dirOf();
+    const dist = d === 'low' ? -dy : Math.abs(dx);
+    card.style.transition = 'transform 0.18s ease, opacity 0.18s ease';
+    if (d && dist >= SWIPE_COMMIT && e.type === 'pointerup') {
+      const fx = d === 'in_stock' ? 500 : d === 'out' ? -500 : 0;
+      const fy = d === 'low' ? -500 : 0;
+      card.style.transform = `translate(${fx}px, ${fy}px)`;
+      card.style.opacity = '0';
+      setTimeout(() => { if (root && screen === 'card') setStock(d); }, 120);
+    } else {
+      card.style.transform = '';
+      hint.className = 'ra-hint';
+    }
+  };
+  card.addEventListener('pointerup', end);
+  card.addEventListener('pointercancel', end);
+}
+
+function renderSummary() {
+  const s = summary;
+  root.innerHTML = `
+    ${topBar('Audit summary')}
+    <div class="ra-body">
+      <div class="ra-stats">
+        <div class="card ra-stat"><div class="ra-num mono">${s.checked}</div><div class="ra-muted">checked</div></div>
+        <div class="card ra-stat"><div class="ra-num mono">${s.rows.length}</div><div class="ra-muted">changed</div></div>
+      </div>
+      ${s.undone ? `<p class="ra-note">Changes undone. ${s.undone} paint${s.undone === 1 ? '' : 's'} restored.</p>` : ''}
+      ${s.newlyOut ? `<p class="ra-note ra-note-out">🛒 ${s.newlyOut} paint${s.newlyOut === 1 ? ' is' : 's are'} now on your Hobby Store Run.</p>` : ''}
+      ${s.rows.length ? `<div class="field-label">Changes</div>
+      <div class="ra-changes">${s.rows.map(r => `<div class="ra-change">
+        <div class="ra-ch-name"><div>${esc(r.name)}</div><div class="ra-muted">${esc(r.brand)}</div></div>
+        <div class="ra-ch-arrow"><span class="badge stock-${esc(r.from)}">${esc(STOCK_LABELS[r.from] || r.from)}</span> → <span class="badge stock-${esc(r.to)}">${esc(STOCK_LABELS[r.to] || r.to)}</span></div>
+      </div>`).join('')}</div>` : (s.undone ? '' : '<p class="ra-muted">Everything on your shelf matched your rack. Nothing to change.</p>')}
+    </div>
+    <div class="ra-foot ra-foot-row">
+      ${s.rows.length ? '<button type="button" class="btn btn-secondary" data-ra-undo>Undo all changes</button>' : ''}
+      <button type="button" class="btn btn-primary" data-ra-done>Done</button>
+    </div>`;
+  root.querySelector('[data-ra-close]').onclick = closeAudit;
+  root.querySelector('[data-ra-done]').onclick = closeAudit;
+  const u = root.querySelector('[data-ra-undo]'); if (u) u.onclick = undoAll;
+}
+
+function onKey(e) {
+  if (!root) return;
+  if (e.key === 'Escape') { e.preventDefault(); closeAudit(); return; }
+  if (screen !== 'card' || e.ctrlKey || e.metaKey || e.altKey) return;
+  const tag = (e.target && e.target.tagName) || '';
+  if (/INPUT|SELECT|TEXTAREA/.test(tag)) return;
+  if (e.key === '1') setStock('in_stock');
+  else if (e.key === '2') setStock('low');
+  else if (e.key === '3') setStock('out');
+  else if (e.key === 'ArrowRight' || (e.key === ' ' && !/BUTTON/.test(tag))) { e.preventDefault(); advance(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); back(); }
+}
+
+return { openRackAudit };
+})();
+
 // --- Module: src/views/paintsView.js ---
 __modules['src/views/paintsView.js'] = (function () {
 // ==========================================================================
@@ -9900,6 +10351,7 @@ function renderPaintsView() {
         </div>
 
         <div class="toolbar">
+          <button id="btn-rack-audit" type="button" class="btn btn-sm btn-soft">✅ Rack Audit</button>
           <button id="btn-export-paints-csv" type="button" class="btn btn-sm btn-secondary">Export CSV</button>
           <button id="btn-import-paints-csv" type="button" class="btn btn-sm btn-soft">Import CSV</button>
           <button id="btn-new-paint" type="button" class="btn btn-sm btn-primary">+ Custom Paint</button>
@@ -9925,6 +10377,7 @@ function renderPaintsView() {
   });
 
   document.getElementById('btn-new-paint').addEventListener('click', () => openPaintModal());
+  document.getElementById('btn-rack-audit').addEventListener('click', () => __modules['src/views/rackAudit.js'].openRackAudit());
   document.getElementById('btn-import-paints-csv').addEventListener('click', openCsvImportModal);
   document.getElementById('btn-export-paints-csv').addEventListener('click', exportPaintsCsv);
 }
