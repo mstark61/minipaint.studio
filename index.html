@@ -11510,9 +11510,57 @@ function openRackMapModal() {
   let maxDeltaE = 4.0;
   let selectedCell = null; // { row, col }
 
+  let cachedFamily = null;
+  let cachedDups = [];
+  const MAX_RENDER_PAIRS = 150;
+
+  function getDupsForThreshold() {
+    if (cachedFamily !== family) {
+      cachedFamily = family;
+      cachedDups = findRackDuplicates(store.state.paints, { family, maxDeltaE: 8.0 });
+    }
+    return cachedDups.filter(p => p.deltaE <= maxDeltaE);
+  }
+
+  function renderDupsListHtml(dups) {
+    if (!dups.length) {
+      return `
+        <div class="empty-state stack-sm">
+          <p style="font-weight:700;">No near-duplicates at ΔE ≤ ${maxDeltaE.toFixed(1)}!</p>
+          <p style="font-size:12px; color:var(--text-muted);">Your owned rack has clean separation across colors. Raise the slider if you want to inspect looser overlaps.</p>
+        </div>
+      `;
+    }
+    const shown = dups.slice(0, MAX_RENDER_PAIRS);
+    return `
+      <div class="stack-sm" style="max-height:420px; overflow-y:auto;">
+        ${shown.map(pair => `
+          <div class="card" style="padding:10px 12px; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:10px;">
+            <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+              <span class="swatch-dot" style="background:${esc(pair.a.hex)}; width:22px; height:22px;"></span>
+              <div style="min-width:0;">
+                <p class="truncate" style="font-size:12.5px; font-weight:700;">${esc(pair.a.name)}</p>
+                <p class="truncate" style="font-size:11px; color:var(--text-muted);">${esc(pair.a.brand)} · ${esc(pair.a.paintType || 'Base')}</p>
+              </div>
+            </div>
+            <span class="pill-meta mono" style="font-weight:700;">ΔE ${pair.deltaE.toFixed(1)}</span>
+            <div style="display:flex; align-items:center; gap:8px; min-width:0; justify-content:flex-end; text-align:right;">
+              <div style="min-width:0;">
+                <p class="truncate" style="font-size:12.5px; font-weight:700;">${esc(pair.b.name)}</p>
+                <p class="truncate" style="font-size:11px; color:var(--text-muted);">${esc(pair.b.brand)} · ${esc(pair.b.paintType || 'Base')}</p>
+              </div>
+              <span class="swatch-dot" style="background:${esc(pair.b.hex)}; width:22px; height:22px;"></span>
+            </div>
+          </div>
+        `).join('')}
+        ${dups.length > MAX_RENDER_PAIRS ? `<p style="font-size:11.5px; color:var(--text-muted); text-align:center; padding:6px 0;">Showing closest ${MAX_RENDER_PAIRS} of ${dups.length} pairs — lower the ΔE slider to focus on the closest matches.</p>` : ''}
+      </div>
+    `;
+  }
+
   function render() {
     const cov = buildRackCoverageMap(store.state.paints, { family });
-    const dups = findRackDuplicates(store.state.paints, { family, maxDeltaE });
+    const dups = getDupsForThreshold();
 
     let cellDetailHtml = '';
     if (tab === 'coverage' && selectedCell) {
@@ -11579,7 +11627,7 @@ function openRackMapModal() {
               🎨 Coverage Map (${cov.filledCells}/${cov.totalCells})
             </button>
             <button type="button" data-rm-tab="duplicates" class="chip ${tab === 'duplicates' ? 'active' : ''}">
-              👯 Near-Duplicates (${dups.length})
+              👯 Near-Duplicates (<span id="rm-dups-count">${dups.length}</span>)
             </button>
           </div>
           <select id="rm-family-sel" class="select select-sm" style="width:auto; min-width:165px;">
@@ -11635,34 +11683,7 @@ function openRackMapModal() {
             <input id="rm-de-slider" type="range" min="2" max="8" step="0.5" value="${maxDeltaE}" style="width:170px; accent-color:var(--accent);" />
           </div>
 
-          ${dups.length ? `
-            <div class="stack-sm" style="max-height:420px; overflow-y:auto;">
-              ${dups.map(pair => `
-                <div class="card" style="padding:10px 12px; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:10px;">
-                  <div style="display:flex; align-items:center; gap:8px; min-width:0;">
-                    <span class="swatch-dot" style="background:${esc(pair.a.hex)}; width:22px; height:22px;"></span>
-                    <div style="min-width:0;">
-                      <p class="truncate" style="font-size:12.5px; font-weight:700;">${esc(pair.a.name)}</p>
-                      <p class="truncate" style="font-size:11px; color:var(--text-muted);">${esc(pair.a.brand)} · ${esc(pair.a.paintType || 'Base')}</p>
-                    </div>
-                  </div>
-                  <span class="pill-meta mono" style="font-weight:700;">ΔE ${pair.deltaE.toFixed(1)}</span>
-                  <div style="display:flex; align-items:center; gap:8px; min-width:0; justify-content:flex-end; text-align:right;">
-                    <div style="min-width:0;">
-                      <p class="truncate" style="font-size:12.5px; font-weight:700;">${esc(pair.b.name)}</p>
-                      <p class="truncate" style="font-size:11px; color:var(--text-muted);">${esc(pair.b.brand)} · ${esc(pair.b.paintType || 'Base')}</p>
-                    </div>
-                    <span class="swatch-dot" style="background:${esc(pair.b.hex)}; width:22px; height:22px;"></span>
-                  </div>
-                </div>
-              `).join('')}
-            </div>
-          ` : `
-            <div class="empty-state stack-sm">
-              <p style="font-weight:700;">No near-duplicates at ΔE ≤ ${maxDeltaE.toFixed(1)}!</p>
-              <p style="font-size:12px; color:var(--text-muted);">Your owned rack has clean separation across colors. Raise the slider if you want to inspect looser overlaps.</p>
-            </div>
-          `}
+          <div id="rm-dups-list">${renderDupsListHtml(dups)}</div>
         `}
       </div>
     `, { xl: true });
@@ -11673,11 +11694,18 @@ function openRackMapModal() {
     });
     document.getElementById('rm-family-sel')?.addEventListener('change', e => {
       family = e.target.value;
+      cachedFamily = null;
       render();
     });
     document.getElementById('rm-de-slider')?.addEventListener('input', e => {
       maxDeltaE = Number(e.target.value) || 4.0;
-      render();
+      const valEl = document.getElementById('rm-de-val');
+      if (valEl) valEl.textContent = maxDeltaE.toFixed(1);
+      const nextDups = getDupsForThreshold();
+      const cntEl = document.getElementById('rm-dups-count');
+      if (cntEl) cntEl.textContent = String(nextDups.length);
+      const listEl = document.getElementById('rm-dups-list');
+      if (listEl) listEl.innerHTML = renderDupsListHtml(nextDups);
     });
     document.getElementById('rm-clear-cell')?.addEventListener('click', () => {
       selectedCell = null;
