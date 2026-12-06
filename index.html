@@ -1646,6 +1646,91 @@ body.ra-open { overflow: hidden; }
   .sp-main { grid-template-columns: minmax(0, 1fr); }
   .sp-figure-big { max-width: 220px; }
 }
+/* ============================
+   Achievements
+   ============================ */
+.ach-header-btn { gap: 5px; font-variant-numeric: tabular-nums; }
+@media (max-width: 480px) { .ach-header-btn { padding: 0 4px; min-width: 0; } }
+.ach-medal {
+  --tier: #d08b4f;
+  flex-shrink: 0;
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 21px; line-height: 1;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--tier) 40%, transparent), color-mix(in srgb, var(--tier) 10%, var(--bg-inset)) 70%);
+  border: 2px solid var(--tier);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tier) 14%, transparent), inset 0 1px 0 rgba(255,255,255,0.18);
+}
+.ach-medal.sm { width: 32px; height: 32px; font-size: 15px; border-width: 1.5px; }
+.ach-tier-bronze { --tier: #d08b4f; }
+.ach-tier-silver { --tier: #cbd5e1; }
+.ach-tier-gold { --tier: #fbbf24; }
+.ach-tier-platinum { --tier: #a5f3fc; }
+.ach-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--tier); display: inline-block; }
+
+.ach-summary {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: 10px 22px;
+  align-items: end;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, rgba(245,158,11,0.12), rgba(56,189,248,0.06));
+  border: 1px solid var(--accent-border);
+}
+.ach-summary-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+.ach-summary-num { font-size: 26px; font-weight: 800; margin-top: 2px; }
+.ach-summary-num span + span { font-size: 13px; font-weight: 500; color: var(--text-muted); }
+.ach-tier-row { display: flex; flex-wrap: wrap; gap: 6px 12px; justify-content: flex-end; font-size: 12px; font-weight: 600; }
+.ach-tier-chip { display: inline-flex; align-items: center; gap: 5px; }
+@media (max-width: 560px) {
+  .ach-summary { grid-template-columns: 1fr 1fr; }
+  .ach-tier-row { grid-column: 1 / -1; justify-content: flex-start; }
+}
+
+.ach-progress { height: 6px; border-radius: 999px; background: var(--bg-inset); overflow: hidden; border: 1px solid var(--border-subtle); }
+.ach-progress.big { height: 9px; }
+.ach-progress > div { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), #fde68a); }
+
+.ach-section-title { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); }
+.ach-section-title span { color: var(--text-muted); font-weight: 600; margin-left: 4px; }
+.ach-filter-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.ach-filter-btn {
+  padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600;
+  background: var(--bg-elevated); color: var(--text-secondary); border: 1px solid var(--border-default); cursor: pointer;
+}
+.ach-filter-btn.active { background: var(--accent-soft); color: var(--accent-text); border-color: var(--accent-border); }
+
+.ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+.ach-card {
+  display: flex; gap: 12px; align-items: flex-start;
+  padding: 12px; border-radius: var(--radius-md);
+  background: var(--bg-elevated); border: 1px solid var(--border-subtle);
+}
+.ach-card.unlocked { border-color: color-mix(in srgb, var(--tier) 45%, var(--border-subtle)); background: linear-gradient(160deg, color-mix(in srgb, var(--tier) 9%, var(--bg-elevated)), var(--bg-elevated) 60%); }
+.ach-card.locked .ach-medal { filter: grayscale(1) brightness(0.65); opacity: 0.7; }
+.ach-card.locked .ach-card-title strong { color: var(--text-secondary); }
+.ach-card-body { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.ach-card-title { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; font-size: 13.5px; }
+.ach-tier-tag { font-size: 10.5px; font-weight: 700; white-space: nowrap; text-transform: uppercase; letter-spacing: 0.03em; }
+.ach-card-desc { font-size: 12px; color: var(--text-muted); }
+.ach-card-meta { font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.ach-card-meta.ach-earned { color: #6ee7b7; font-weight: 600; }
+
+.ach-toast {
+  justify-content: flex-start; gap: 12px; text-align: left; width: 100%; cursor: pointer;
+  border-color: color-mix(in srgb, var(--tier) 60%, transparent);
+  color: var(--text-primary); font: inherit;
+  animation: ach-pop 0.45s cubic-bezier(.2,1.4,.4,1);
+}
+.ach-toast .ach-medal { width: 40px; height: 40px; font-size: 19px; }
+.ach-toast-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.ach-toast-kicker { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--tier); }
+.ach-toast strong { font-size: 14px; }
+.ach-toast-body { font-size: 12px; color: var(--text-secondary); }
+@keyframes ach-pop { from { transform: translateY(-10px) scale(0.92); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ach-toast { animation: none; } }
   </style>
 </head>
 <body>
@@ -1675,6 +1760,10 @@ body.ra-open { overflow: hidden; }
       <div class="header-actions">
         <button id="btn-open-desk-top" type="button" class="btn btn-sm btn-soft hide-xs" title="Hands-Free Desk Focus Mode (Press D)">
           <span>Desk Mode</span>
+        </button>
+        <button id="btn-achievements" type="button" class="btn btn-sm btn-ghost ach-header-btn" title="Achievements" aria-label="Achievements">
+          <span>🏆</span>
+          <span data-ach-count class="hide-xs">0</span>
         </button>
         <button id="btn-open-data" type="button" class="btn btn-sm btn-secondary" title="Linked Local File &amp; JSON Backup">
           <span>⇄</span>
@@ -6327,7 +6416,9 @@ const COLLECTIONS = {
     matrices: ['batchMatrix'],
     lists: ['timeLogs', 'photos', 'subAssemblies']
   },
-  shoppingExtras: { kind: 'extra', noun: 'shopping list item', label: x => `${x.brand || ''} ${x.name || ''}`.trim() }
+  shoppingExtras: { kind: 'extra', noun: 'shopping list item', label: x => `${x.brand || ''} ${x.name || ''}`.trim() },
+  // Unlocked achievements: never deleted, and the earliest unlock time wins
+  achievements: { kind: 'achievement', noun: 'achievement', label: a => a.name || a.id, earliest: ['unlockedAt'] }
 };
 
 const FIELD_LABELS = {
@@ -6688,6 +6779,7 @@ function mergeEntity(b, i, coll, cfg, bt, it, tOut) {
   const sets = new Set(cfg.sets || []);
   const matrices = new Set(cfg.matrices || []);
   const lists = new Set(cfg.lists || []);
+  const earliest = new Set(cfg.earliest || []);
   const out = { ...b };
   const changedFields = [];
   // Legacy fallback for fields neither side has stamped: trust the newer job
@@ -6700,6 +6792,12 @@ function mergeEntity(b, i, coll, cfg, bt, it, tOut) {
       continue;
     }
     const key = `${base}.${f}`;
+    if (earliest.has(f)) {
+      const vals = [b[f], i[f]].map(Number).filter(v => Number.isFinite(v) && v > 0);
+      const v = vals.length ? Math.min(...vals) : b[f];
+      if (v !== b[f]) { out[f] = v; changedFields.push(f); }
+      continue;
+    }
     if (sets.has(f) || matrices.has(f)) {
       const legacy = !Object.keys(bt).some(k => k.startsWith(key)) && !Object.keys(it).some(k => k.startsWith(key));
       out[f] = mergeElementSet(b[f], i[f], key, bt, it, matrices.has(f), tOut, legacy ? null : () => changedFields.push(f));
@@ -6746,7 +6844,7 @@ function mergeSyncStates(baseRaw, incomingRaw, opts = {}) {
 
   const changes = [];
   const stats = {
-    foldersAdded: 0, paintsAdded: 0, recipesAdded: 0, jobsAdded: 0, extrasAdded: 0,
+    foldersAdded: 0, paintsAdded: 0, recipesAdded: 0, jobsAdded: 0, extrasAdded: 0, achievementsAdded: 0,
     jobsMerged: 0, updated: 0, removed: 0, total: 0
   };
 
@@ -6791,7 +6889,7 @@ function mergeSyncStates(baseRaw, incomingRaw, opts = {}) {
         if (result.some(j => Number(j.queueOrder) === Number(added.queueOrder))) added.queueOrder = maxQ + 1;
       }
       result.push(added);
-      const statKey = { folders: 'foldersAdded', paints: 'paintsAdded', recipes: 'recipesAdded', jobs: 'jobsAdded', shoppingExtras: 'extrasAdded' }[coll];
+      const statKey = { folders: 'foldersAdded', paints: 'paintsAdded', recipes: 'recipesAdded', jobs: 'jobsAdded', shoppingExtras: 'extrasAdded', achievements: 'achievementsAdded' }[coll];
       stats[statKey]++;
       changes.push({ type: 'added', coll, kind: cfg.kind, noun: cfg.noun, id, label: label(added) });
     }
@@ -6840,6 +6938,20 @@ function inferPaintType(paint) {
   if (hay.includes('air')) return 'Air';
   if (hay.includes('layer')) return 'Layer';
   return 'Base';
+}
+
+// Unlocked achievements ({ id, name, unlockedAt, retro? }), one per id
+function normalizeAchievements(list) {
+  const out = new Map();
+  for (const a of Array.isArray(list) ? list : []) {
+    if (!a || !a.id) continue;
+    const id = String(a.id);
+    const rec = { id, name: String(a.name || id), unlockedAt: Number(a.unlockedAt) || Date.now() };
+    if (a.retro) rec.retro = true;
+    const prev = out.get(id);
+    if (!prev || rec.unlockedAt < prev.unlockedAt) out.set(id, rec);
+  }
+  return [...out.values()];
 }
 
 function migrateStateToV2(raw) {
@@ -6944,6 +7056,7 @@ function migrateStateToV2(raw) {
     jobs,
     shoppingExtras: Array.isArray(raw.shoppingExtras) ? raw.shoppingExtras : [],
     activeTimer: raw.activeTimer && raw.activeTimer.jobId ? raw.activeTimer : null,
+    achievements: normalizeAchievements(raw.achievements),
     syncMeta: normalizeMeta(raw.syncMeta),
     updatedAt: Number(raw.updatedAt) || Date.now()
   };
@@ -15116,6 +15229,602 @@ function openFoldersModal() {
   return { renderCatalogView, openNewJobModal, openJobModal, openPhotoStudioModal, openFoldersModal };
 })();
 
+// --- Module: src/views/achievementsView.js ---
+__modules['src/views/achievementsView.js'] = (function () {
+// ==========================================================================
+// Achievements: video-game style trophies earned from the hobby data the app
+// already keeps (jobs, recipes, paint rack, time logs, photos, collections).
+// Every check is derived from that data, so past work unlocks retroactively.
+// Unlocks are recorded in state.achievements ({ id, name, unlockedAt }) so
+// they stay earned even if the data changes later, and they merge across
+// devices like any other synced collection (earliest unlock time wins).
+// ==========================================================================
+const { store, esc, showModal, toast, TECHNIQUES } = __modules['src/state/store.js'];
+
+const TIERS = {
+  bronze:   { label: 'Bronze',   points: 10,  color: '#d08b4f' },
+  silver:   { label: 'Silver',   points: 25,  color: '#cbd5e1' },
+  gold:     { label: 'Gold',     points: 50,  color: '#fbbf24' },
+  platinum: { label: 'Platinum', points: 100, color: '#a5f3fc' }
+};
+
+const CATEGORIES = [
+  { id: 'painting', label: 'Minis Painted' },
+  { id: 'jobs',     label: 'Paint Jobs' },
+  { id: 'color',    label: 'Color & Paints' },
+  { id: 'recipes',  label: 'Recipes & Mixes' },
+  { id: 'rack',     label: 'Paint Rack' },
+  { id: 'time',     label: 'Time at the Desk' },
+  { id: 'streak',   label: 'Streaks' },
+  { id: 'photos',   label: 'Photos' },
+  { id: 'army',     label: 'Armies & Points' }
+];
+
+// value(ctx) returns the current progress number; unlocked when value >= target.
+// unit formats progress text (default: plain count).
+const ACHIEVEMENTS = [
+  // Minis painted (models in Done jobs)
+  { id: 'paint_1',   cat: 'painting', tier: 'bronze',   icon: '🖌️', name: 'Fresh Paint',        desc: 'Finish your first mini.',                     target: 1,   value: c => c.modelsDone },
+  { id: 'paint_10',  cat: 'painting', tier: 'bronze',   icon: '🛡️', name: 'Squad Goals',        desc: 'Finish 10 minis.',                           target: 10,  value: c => c.modelsDone },
+  { id: 'paint_25',  cat: 'painting', tier: 'silver',   icon: '🎖️', name: 'Company Commander',  desc: 'Finish 25 minis.',                           target: 25,  value: c => c.modelsDone },
+  { id: 'paint_50',  cat: 'painting', tier: 'silver',   icon: '⚔️', name: 'Warband',            desc: 'Finish 50 minis.',                           target: 50,  value: c => c.modelsDone },
+  { id: 'paint_100', cat: 'painting', tier: 'gold',     icon: '💯', name: 'Centurion',          desc: 'Finish 100 minis.',                          target: 100, value: c => c.modelsDone },
+  { id: 'paint_250', cat: 'painting', tier: 'gold',     icon: '🏛️', name: 'Legion',             desc: 'Finish 250 minis.',                          target: 250, value: c => c.modelsDone },
+  { id: 'paint_500', cat: 'painting', tier: 'platinum', icon: '👑', name: 'Grand Army',         desc: 'Finish 500 minis.',                          target: 500, value: c => c.modelsDone },
+
+  // Paint jobs
+  { id: 'job_single', cat: 'jobs', tier: 'bronze', icon: '🦸', name: 'Hero of the Hour',   desc: 'Finish a single-model job.',                          target: 1, value: c => c.doneSingle },
+  { id: 'job_unit',   cat: 'jobs', tier: 'bronze', icon: '👥', name: 'Full Squad',         desc: 'Finish a squad job.',                                 target: 1, value: c => c.doneUnit },
+  { id: 'job_batch',  cat: 'jobs', tier: 'silver', icon: '🏭', name: 'Assembly Line',      desc: 'Finish a batch job of 10 or more models.',            target: 1, value: c => c.doneBigBatch },
+  { id: 'job_book',   cat: 'jobs', tier: 'silver', icon: '📖', name: 'By the Book',        desc: 'Finish a job with every step of its recipe checked off.', target: 1, value: c => c.doneByTheBook },
+  { id: 'job_subs',   cat: 'jobs', tier: 'bronze', icon: '🧩', name: 'Sub-Assembly Specialist', desc: 'Check off 10 sub-assemblies.',                 target: 10, value: c => c.subsDone },
+  { id: 'job_speed',  cat: 'jobs', tier: 'silver', icon: '⚡', name: 'Speed Demon',        desc: 'Finish a job with an hour or less of logged time.',  target: 1, value: c => c.doneSpeedy, secret: true },
+  { id: 'job_love',   cat: 'jobs', tier: 'gold',   icon: '❤️', name: 'Labor of Love',      desc: 'Log 10 hours on a single job.',                       target: 600, value: c => c.maxJobMinutes, unit: 'time' },
+
+  // Color & paints on finished jobs
+  { id: 'color_6',        cat: 'color', tier: 'silver', icon: '🌈', name: 'Rainbow Warrior', desc: 'Finish a mini painted with more than 5 colors.',  target: 6,  value: c => c.maxDoneColors },
+  { id: 'color_10',       cat: 'color', tier: 'gold',   icon: '🎨', name: 'Kaleidoscope',    desc: 'Finish a mini painted with 10 or more colors.',   target: 10, value: c => c.maxDoneColors },
+  { id: 'color_min',      cat: 'color', tier: 'bronze', icon: '◻️', name: 'Minimalist',      desc: 'Finish a job using 3 paints or fewer.',          target: 1,  value: c => c.doneMinimal },
+  { id: 'color_metal',    cat: 'color', tier: 'bronze', icon: '🔩', name: 'Heavy Metal',     desc: 'Finish a job that uses a metallic paint.',       target: 1,  value: c => c.doneWithType.Metallic },
+  { id: 'color_shade',    cat: 'color', tier: 'bronze', icon: '🌑', name: 'Shady Business',  desc: 'Finish a job that uses a shade or wash.',        target: 1,  value: c => c.doneWithType.Shade },
+  { id: 'color_contrast', cat: 'color', tier: 'bronze', icon: '💧', name: 'Contrast Convert', desc: 'Finish a job that uses a contrast or speedpaint.', target: 1, value: c => c.doneWithType.Contrast },
+
+  // Recipes & mixes
+  { id: 'rec_1',       cat: 'recipes', tier: 'bronze', icon: '📝', name: 'Recipe Writer',      desc: 'Save your first recipe.',                          target: 1,  value: c => c.recipeCount },
+  { id: 'rec_10',      cat: 'recipes', tier: 'silver', icon: '📚', name: 'Cookbook',           desc: 'Save 10 recipes.',                                  target: 10, value: c => c.recipeCount },
+  { id: 'rec_25',      cat: 'recipes', tier: 'gold',   icon: '📜', name: 'Grimoire',           desc: 'Save 25 recipes.',                                  target: 25, value: c => c.recipeCount },
+  { id: 'rec_mix',     cat: 'recipes', tier: 'bronze', icon: '🧪', name: 'Mixologist',         desc: 'Add a recipe step that mixes 2 or more paints.',   target: 2,  value: c => c.maxMixSize },
+  { id: 'rec_alch',    cat: 'recipes', tier: 'silver', icon: '⚗️', name: 'Mad Alchemist',      desc: 'Add a recipe step that mixes 3 or more paints.',   target: 3,  value: c => c.maxMixSize },
+  { id: 'rec_deep',    cat: 'recipes', tier: 'silver', icon: '🎓', name: 'Masterclass',        desc: 'Write a recipe with 12 or more steps.',            target: 12, value: c => c.maxRecipeSteps },
+  { id: 'rec_tech6',   cat: 'recipes', tier: 'silver', icon: '🧰', name: 'Technique Collector', desc: 'Use 6 different techniques across your recipes.', target: 6,  value: c => c.techniqueCount },
+  { id: 'rec_tech_all', cat: 'recipes', tier: 'gold',  icon: '🛠️', name: 'Full Toolkit',       desc: 'Use every technique in your recipes.',             target: TECHNIQUES.length, value: c => c.techniqueCount },
+  { id: 'rec_photo',   cat: 'recipes', tier: 'bronze', icon: '📸', name: 'Snapshot Scheme',    desc: 'Build a recipe from a photo.',                     target: 1,  value: c => c.photoRecipes },
+  { id: 'rec_convert', cat: 'recipes', tier: 'bronze', icon: '🔄', name: 'Brand Switcher',     desc: 'Convert a recipe to your own paints.',             target: 1,  value: c => c.convertedRecipes },
+  { id: 'rec_reuse',   cat: 'recipes', tier: 'silver', icon: '🔁', name: 'Tried and True',     desc: 'Apply one recipe to 5 different jobs.',            target: 5,  value: c => c.maxRecipeUses },
+
+  // Paint rack
+  { id: 'rack_25',      cat: 'rack', tier: 'bronze', icon: '🧴', name: 'Starter Rack',   desc: 'Own 25 paints.',                                      target: 25,  value: c => c.paintCount },
+  { id: 'rack_100',     cat: 'rack', tier: 'silver', icon: '🗄️', name: 'Paint Hoarder',  desc: 'Own 100 paints.',                                     target: 100, value: c => c.paintCount },
+  { id: 'rack_250',     cat: 'rack', tier: 'gold',   icon: '🐉', name: "Dragon's Hoard", desc: 'Own 250 paints.',                                     target: 250, value: c => c.paintCount },
+  { id: 'rack_brands',  cat: 'rack', tier: 'silver', icon: '🧭', name: 'Brand Explorer', desc: 'Own paints from 5 different brands.',                 target: 5,   value: c => c.brandCount },
+  { id: 'rack_types',   cat: 'rack', tier: 'silver', icon: '🔬', name: 'Chemist',        desc: 'Own 6 different paint types.',                        target: 6,   value: c => c.paintTypeCount },
+  { id: 'rack_wheel',   cat: 'rack', tier: 'gold',   icon: '🎡', name: 'Full Spectrum',  desc: 'Own a paint in all 12 slices of the color wheel.',    target: 12,  value: c => c.hueSlices },
+  { id: 'rack_stocked', cat: 'rack', tier: 'bronze', icon: '✅', name: 'Well Stocked',   desc: 'Have 20 or more paints with none marked Out.',        target: 1,   value: c => c.wellStocked },
+
+  // Time
+  { id: 'time_first',    cat: 'time', tier: 'bronze',   icon: '⏱️', name: 'First Session',   desc: 'Log your first painting session.',             target: 1,    value: c => c.sessionCount },
+  { id: 'time_10h',      cat: 'time', tier: 'silver',   icon: '⌛', name: 'Dedicated',       desc: 'Log 10 hours of painting.',                     target: 600,  value: c => c.totalMinutes, unit: 'time' },
+  { id: 'time_50h',      cat: 'time', tier: 'gold',     icon: '🕰️', name: 'Devoted',         desc: 'Log 50 hours of painting.',                     target: 3000, value: c => c.totalMinutes, unit: 'time' },
+  { id: 'time_100h',     cat: 'time', tier: 'platinum', icon: '🏅', name: 'Hobby Lifer',     desc: 'Log 100 hours of painting.',                    target: 6000, value: c => c.totalMinutes, unit: 'time' },
+  { id: 'time_marathon', cat: 'time', tier: 'silver',   icon: '🏃', name: 'Marathon',        desc: 'Log a single session of 3 hours or more.',      target: 180,  value: c => c.maxSession, unit: 'time', secret: true },
+  { id: 'time_weekend',  cat: 'time', tier: 'bronze',   icon: '📅', name: 'Weekend Warrior', desc: 'Paint on both Saturday and Sunday of one weekend.', target: 1, value: c => c.weekendWarrior, secret: true },
+
+  // Streaks (all time, complements the 16-week heatmap)
+  { id: 'streak_3',  cat: 'streak', tier: 'bronze',   icon: '🔥', name: 'On a Roll',          desc: 'Paint 3 days in a row.',          target: 3,  value: c => c.longestStreak, unit: 'days' },
+  { id: 'streak_7',  cat: 'streak', tier: 'silver',   icon: '📆', name: 'Week Warrior',       desc: 'Paint 7 days in a row.',          target: 7,  value: c => c.longestStreak, unit: 'days' },
+  { id: 'streak_14', cat: 'streak', tier: 'gold',     icon: '🌟', name: 'Fortnight of Focus', desc: 'Paint 14 days in a row.',         target: 14, value: c => c.longestStreak, unit: 'days' },
+  { id: 'streak_30', cat: 'streak', tier: 'platinum', icon: '☄️', name: 'Unstoppable',        desc: 'Paint 30 days in a row.',         target: 30, value: c => c.longestStreak, unit: 'days' },
+  { id: 'days_50',   cat: 'streak', tier: 'silver',   icon: '🗓️', name: 'Regular',            desc: 'Paint on 50 different days.',     target: 50, value: c => c.activeDays, unit: 'days' },
+
+  // Photos
+  { id: 'photo_1',    cat: 'photos', tier: 'bronze', icon: '📷', name: 'Say Cheese',     desc: 'Add a photo to a job.',                         target: 1,  value: c => c.photoCount },
+  { id: 'photo_ba',   cat: 'photos', tier: 'silver', icon: '🖼️', name: 'Before & After', desc: 'Have WIP and finished photos on the same job.', target: 1,  value: c => c.beforeAfter },
+  { id: 'photo_10',   cat: 'photos', tier: 'gold',   icon: '🏞️', name: 'Gallery Wall',   desc: 'Add 10 finished photos.',                       target: 10, value: c => c.finishedPhotos },
+  { id: 'photo_pins', cat: 'photos', tier: 'bronze', icon: '📍', name: 'Pin Pointer',    desc: 'Drop 3 or more pins on one photo.',             target: 3,  value: c => c.maxPins },
+
+  // Armies & points (complements the folder point milestones)
+  { id: 'army_3',    cat: 'army', tier: 'bronze', icon: '🌍', name: 'Multi-Front War', desc: 'Finish minis in 3 different collections.',          target: 3,    value: c => c.foldersWithDone },
+  { id: 'pts_500',   cat: 'army', tier: 'silver', icon: '🪖', name: 'Battle Ready',    desc: 'Paint 500 points.',                                 target: 500,  value: c => c.pointsDone, unit: 'pts' },
+  { id: 'pts_2000',  cat: 'army', tier: 'gold',   icon: '🚀', name: 'Strike Force',    desc: 'Paint 2,000 points.',                               target: 2000, value: c => c.pointsDone, unit: 'pts' },
+  { id: 'army_goal', cat: 'army', tier: 'gold',   icon: '🎯', name: 'Goal Crusher',    desc: "Reach a collection's points goal.",                 target: 1,    value: c => c.goalsReached },
+  { id: 'army_full', cat: 'army', tier: 'gold',   icon: '🏆', name: 'Fully Painted',   desc: 'Finish every model in a collection of 5 or more.',  target: 1,    value: c => c.fullyPainted }
+];
+
+const DEF_BY_ID = new Map(ACHIEVEMENTS.map(a => [a.id, a]));
+const DEVICE_FLAG_KEY = 'minipaint_achievements_seen_v1';
+
+// --------------------------------------------------------------------------
+// Context: every number the checks need, computed in one pass over the data
+// --------------------------------------------------------------------------
+
+function hexHue(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+  if (!m) return null;
+  const n = parseInt(m[1], 16);
+  const r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  const d = max - min;
+  if (d === 0) return null;
+  const s = d / (1 - Math.abs(2 * l - 1));
+  if (s < 0.2 || l < 0.08 || l > 0.93) return null; // greys, blacks, whites have no real hue
+  let h;
+  if (max === r) h = ((g - b) / d) % 6;
+  else if (max === g) h = (b - r) / d + 2;
+  else h = (r - g) / d + 4;
+  h *= 60;
+  return h < 0 ? h + 360 : h;
+}
+
+function dayIndex(iso) {
+  const t = Date.parse(String(iso).slice(0, 10) + 'T12:00:00Z');
+  return Number.isFinite(t) ? Math.floor(t / 86400000) : null;
+}
+
+function buildContext(state) {
+  const jobs = Array.isArray(state.jobs) ? state.jobs : [];
+  const paints = Array.isArray(state.paints) ? state.paints : [];
+  const recipes = Array.isArray(state.recipes) ? state.recipes : [];
+  const folders = Array.isArray(state.folders) ? state.folders : [];
+  const paintsById = new Map(paints.map(p => [p.id, p]));
+  const recipesById = new Map(recipes.map(r => [r.id, r]));
+  const models = j => Math.max(1, Number(j.modelCount) || 1);
+  const jobMinutes = j => (j.timeLogs || []).reduce((s, tl) => s + (Number(tl.minutes) || 0), 0);
+
+  const recipeSteps = r => (r.sections || []).flatMap(sec => sec.steps || []);
+  const stepPaintIds = st => {
+    const ids = (st.components || []).map(c => c.paintId).filter(Boolean);
+    if (!ids.length && st.paintId) ids.push(st.paintId);
+    return ids;
+  };
+  // Colors on a job: its own paint list plus every paint its recipes call for
+  const jobPaints = j => {
+    const ids = new Set((j.paintIds || []).filter(Boolean));
+    for (const rid of j.appliedRecipeIds || []) {
+      const r = recipesById.get(rid);
+      if (r) for (const st of recipeSteps(r)) for (const id of stepPaintIds(st)) ids.add(id);
+    }
+    return ids;
+  };
+
+  const done = jobs.filter(j => j.status === 'done');
+  const c = {
+    modelsDone: done.reduce((s, j) => s + models(j), 0),
+    doneSingle: done.filter(j => j.jobType === 'single').length,
+    doneUnit: done.filter(j => j.jobType === 'unit').length,
+    doneBigBatch: done.filter(j => j.jobType === 'batch' && models(j) >= 10).length,
+    doneByTheBook: 0,
+    doneSpeedy: 0,
+    subsDone: jobs.reduce((s, j) => s + (j.subAssemblies || []).filter(sa => sa.done).length, 0),
+    maxJobMinutes: jobs.reduce((m, j) => Math.max(m, jobMinutes(j)), 0),
+    maxDoneColors: 0,
+    doneMinimal: 0,
+    doneWithType: { Metallic: 0, Shade: 0, Contrast: 0 },
+    pointsDone: done.reduce((s, j) => s + (Number(j.points) || 0), 0)
+  };
+
+  for (const j of done) {
+    const ids = jobPaints(j);
+    c.maxDoneColors = Math.max(c.maxDoneColors, ids.size);
+    if (ids.size >= 1 && ids.size <= 3) c.doneMinimal++;
+    const types = new Set([...ids].map(id => paintsById.get(id)?.paintType).filter(Boolean));
+    for (const t of Object.keys(c.doneWithType)) if (types.has(t)) c.doneWithType[t]++;
+    const mins = jobMinutes(j);
+    if (mins > 0 && mins <= 60) c.doneSpeedy++;
+    const completed = new Set(j.completedSteps || []);
+    const byTheBook = (j.appliedRecipeIds || []).some(rid => {
+      const r = recipesById.get(rid);
+      const steps = r ? recipeSteps(r) : [];
+      return steps.length > 0 && steps.every(st => completed.has(st.id));
+    });
+    if (byTheBook) c.doneByTheBook++;
+  }
+
+  // Recipes
+  const techniques = new Set();
+  c.recipeCount = recipes.length;
+  c.maxMixSize = 0;
+  c.maxRecipeSteps = 0;
+  c.photoRecipes = 0;
+  c.convertedRecipes = 0;
+  for (const r of recipes) {
+    const steps = recipeSteps(r);
+    c.maxRecipeSteps = Math.max(c.maxRecipeSteps, steps.length);
+    for (const st of steps) {
+      c.maxMixSize = Math.max(c.maxMixSize, new Set(stepPaintIds(st)).size);
+      if (st.technique) techniques.add(st.technique);
+    }
+    if (r.source?.type === 'photo') c.photoRecipes++;
+    if (r.source?.type === 'converted') c.convertedRecipes++;
+  }
+  c.techniqueCount = [...techniques].filter(t => TECHNIQUES.includes(t)).length;
+  const recipeUses = new Map();
+  for (const j of jobs) for (const rid of new Set(j.appliedRecipeIds || [])) recipeUses.set(rid, (recipeUses.get(rid) || 0) + 1);
+  c.maxRecipeUses = Math.max(0, ...recipeUses.values());
+
+  // Paint rack
+  c.paintCount = paints.length;
+  c.brandCount = new Set(paints.map(p => String(p.brand || '').trim().toLowerCase()).filter(Boolean)).size;
+  c.paintTypeCount = new Set(paints.map(p => p.paintType || 'Base')).size;
+  const slices = new Set();
+  for (const p of paints) {
+    const h = hexHue(p.hex);
+    if (h !== null) slices.add(Math.floor(((h + 15) % 360) / 30));
+  }
+  c.hueSlices = slices.size;
+  c.wellStocked = paints.length >= 20 && !paints.some(p => p.stock === 'out') ? 1 : 0;
+
+  // Time, sessions and streaks
+  const dayMinutes = new Map();
+  c.sessionCount = 0;
+  c.totalMinutes = 0;
+  c.maxSession = 0;
+  for (const j of jobs) {
+    for (const tl of j.timeLogs || []) {
+      const m = Number(tl.minutes) || 0;
+      c.sessionCount++;
+      c.totalMinutes += m;
+      c.maxSession = Math.max(c.maxSession, m);
+      if (tl.date && m > 0) dayMinutes.set(String(tl.date).slice(0, 10), (dayMinutes.get(String(tl.date).slice(0, 10)) || 0) + m);
+    }
+  }
+  const days = [...dayMinutes.keys()].map(dayIndex).filter(d => d !== null).sort((a, b) => a - b);
+  const daySet = new Set(days);
+  c.activeDays = daySet.size;
+  c.longestStreak = 0;
+  let run = 0, prev = null;
+  for (const d of [...daySet].sort((a, b) => a - b)) {
+    run = prev !== null && d === prev + 1 ? run + 1 : 1;
+    c.longestStreak = Math.max(c.longestStreak, run);
+    prev = d;
+  }
+  // Day 0 (1970-01-01) was a Thursday, so (d + 4) % 7 === 6 is a Saturday
+  c.weekendWarrior = [...daySet].some(d => (d + 4) % 7 === 6 && daySet.has(d + 1)) ? 1 : 0;
+
+  // Photos
+  const photos = jobs.flatMap(j => j.photos || []);
+  c.photoCount = photos.length;
+  c.finishedPhotos = photos.filter(ph => ph.label === 'finished').length;
+  c.maxPins = photos.reduce((m, ph) => Math.max(m, (ph.pins || []).length), 0);
+  c.beforeAfter = jobs.some(j => {
+    const labels = new Set((j.photos || []).map(ph => ph.label));
+    return labels.has('wip') && labels.has('finished');
+  }) ? 1 : 0;
+
+  // Collections
+  c.foldersWithDone = new Set(done.map(j => j.folderId).filter(Boolean)).size;
+  c.goalsReached = 0;
+  c.fullyPainted = 0;
+  for (const f of folders) {
+    const fJobs = jobs.filter(j => j.folderId === f.id);
+    const fDone = fJobs.filter(j => j.status === 'done');
+    const goal = Number(f.targetPoints) || 0;
+    if (goal > 0 && fDone.reduce((s, j) => s + (Number(j.points) || 0), 0) >= goal) c.goalsReached++;
+    const total = fJobs.reduce((s, j) => s + models(j), 0);
+    if (total >= 5 && fDone.length === fJobs.length) c.fullyPainted++;
+  }
+  return c;
+}
+
+// --------------------------------------------------------------------------
+// Evaluation
+// --------------------------------------------------------------------------
+
+function computeAchievements(state = store.state) {
+  const ctx = buildContext(state);
+  const records = new Map((state.achievements || []).map(r => [r.id, r]));
+  const list = ACHIEVEMENTS.map(def => {
+    const raw = Number(def.value(ctx)) || 0;
+    const rec = records.get(def.id);
+    const met = raw >= def.target;
+    return {
+      def,
+      value: Math.min(raw, def.target),
+      met,
+      unlocked: Boolean(rec) || met,
+      record: rec || null,
+      pct: def.target > 0 ? Math.min(1, raw / def.target) : 0
+    };
+  });
+  const unlocked = list.filter(a => a.unlocked);
+  const score = unlocked.reduce((s, a) => s + TIERS[a.def.tier].points, 0);
+  const maxScore = ACHIEVEMENTS.reduce((s, a) => s + TIERS[a.tier].points, 0);
+  return { list, unlockedCount: unlocked.length, total: ACHIEVEMENTS.length, score, maxScore, ctx };
+}
+
+function hasSeenAchievements() {
+  try { return localStorage.getItem(DEVICE_FLAG_KEY) === '1'; } catch { return true; }
+}
+function markSeenAchievements() {
+  try { localStorage.setItem(DEVICE_FLAG_KEY, '1'); } catch { /* private mode */ }
+}
+
+// Record newly met achievements in the state. Returns the new definitions.
+function recordNewUnlocks({ retro = false } = {}) {
+  const state = store.state;
+  if (!state) return [];
+  if (!Array.isArray(state.achievements)) state.achievements = [];
+  const have = new Set(state.achievements.map(r => r.id));
+  const { list } = computeAchievements(state);
+  const now = Date.now();
+  const fresh = list.filter(a => a.met && !have.has(a.def.id)).map(a => a.def);
+  for (const def of fresh) {
+    state.achievements.push({ id: def.id, name: def.name, unlockedAt: now, ...(retro ? { retro: true } : {}) });
+  }
+  return fresh;
+}
+
+const toastedThisSession = new Set();
+let evalTimer = null;
+let evaluating = false;
+
+async function evaluateAndCelebrate() {
+  if (evaluating) return;
+  evaluating = true;
+  try {
+    const fresh = recordNewUnlocks();
+    if (fresh.length) {
+      await store.persist();
+      const show = fresh.filter(d => !toastedThisSession.has(d.id));
+      show.forEach(d => toastedThisSession.add(d.id));
+      celebrate(show);
+    }
+    refreshAchievementBadges();
+  } finally {
+    evaluating = false;
+  }
+}
+
+function scheduleEvaluation() {
+  clearTimeout(evalTimer);
+  evalTimer = setTimeout(evaluateAndCelebrate, 350);
+}
+
+// Called once after the store has loaded. Anything already earned from past
+// work is recorded quietly with one summary toast, then live unlocks toast.
+async function initAchievements() {
+  const firstTime = !hasSeenAchievements();
+  const fresh = recordNewUnlocks({ retro: true });
+  fresh.forEach(d => toastedThisSession.add(d.id));
+  if (fresh.length) await store.persist();
+  markSeenAchievements();
+  refreshAchievementBadges();
+  if (fresh.length) {
+    if (fresh.length <= 2 && !firstTime) celebrate(fresh);
+    else achievementToast({
+      icon: '🏆',
+      tier: 'gold',
+      title: `${fresh.length} achievement${fresh.length === 1 ? '' : 's'} unlocked`,
+      body: firstTime ? 'Earned from the painting you have already logged. Tap to see them.' : 'Earned from your latest data. Tap to see them.'
+    });
+  }
+  store.subscribe(scheduleEvaluation);
+}
+
+// --------------------------------------------------------------------------
+// Toasts
+// --------------------------------------------------------------------------
+
+function achievementToast({ icon, tier, title, body, kicker = 'Achievement unlocked' }) {
+  const root = document.getElementById('toast-root');
+  if (!root) return;
+  const el = document.createElement('button');
+  el.type = 'button';
+  el.className = `toast-item ach-toast ach-tier-${tier}`;
+  el.setAttribute('data-ach-toast', '');
+  el.innerHTML = `
+    <span class="ach-medal ach-tier-${tier}">${esc(icon)}</span>
+    <span class="ach-toast-text">
+      <span class="ach-toast-kicker">${esc(kicker)}</span>
+      <strong>${esc(title)}</strong>
+      <span class="ach-toast-body">${esc(body)}</span>
+    </span>`;
+  el.addEventListener('click', () => { el.remove(); openAchievementsModal(); });
+  root.appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(-6px)';
+    setTimeout(() => el.remove(), 260);
+  }, 5200);
+}
+
+function celebrate(defs) {
+  if (!defs.length) return;
+  const shown = defs.length > 3 ? defs.slice(0, 2) : defs;
+  shown.forEach((d, i) => setTimeout(() => achievementToast({
+    icon: d.icon,
+    tier: d.tier,
+    title: d.name,
+    body: `${d.desc} +${TIERS[d.tier].points}`,
+    kicker: `${TIERS[d.tier].label} achievement unlocked`
+  }), i * 450));
+  if (defs.length > shown.length) {
+    setTimeout(() => achievementToast({
+      icon: '🏆', tier: 'gold',
+      title: `…and ${defs.length - shown.length} more`,
+      body: 'Tap to see all your achievements.'
+    }), shown.length * 450);
+  }
+}
+
+// --------------------------------------------------------------------------
+// Rendering
+// --------------------------------------------------------------------------
+
+function formatProgress(def, value) {
+  const fmt = v => {
+    if (def.unit === 'time') {
+      const h = v / 60;
+      return h >= 1 ? `${Math.floor(h * 10) / 10}h` : `${Math.round(v)}m`;
+    }
+    return Number(v).toLocaleString();
+  };
+  const suffix = def.unit === 'days' ? ' days' : def.unit === 'pts' ? ' pts' : '';
+  return `${fmt(value)} / ${fmt(def.target)}${suffix}`;
+}
+
+function formatDate(ts) {
+  try { return new Date(ts).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }); } catch { return ''; }
+}
+
+function renderCard(a) {
+  const { def } = a;
+  const hidden = def.secret && !a.unlocked;
+  const tier = TIERS[def.tier];
+  const showBar = !a.unlocked && !hidden && def.target > 1;
+  return `
+    <div class="ach-card ${a.unlocked ? 'unlocked' : 'locked'} ach-tier-${def.tier}" data-ach-id="${esc(def.id)}" data-ach-state="${a.unlocked ? 'unlocked' : 'locked'}">
+      <span class="ach-medal ach-tier-${def.tier}">${hidden ? '❔' : esc(def.icon)}</span>
+      <div class="ach-card-body">
+        <div class="ach-card-title">
+          <strong>${hidden ? 'Secret achievement' : esc(def.name)}</strong>
+          <span class="ach-tier-tag" style="color:${tier.color};">${tier.label} · ${tier.points}</span>
+        </div>
+        <p class="ach-card-desc">${hidden ? 'Keep painting to discover this one.' : esc(def.desc)}</p>
+        ${showBar ? `
+          <div class="ach-progress"><div style="width:${Math.round(a.pct * 100)}%;"></div></div>
+          <p class="ach-card-meta">${esc(formatProgress(def, a.value))}</p>
+        ` : a.unlocked ? `
+          <p class="ach-card-meta ach-earned">✓ ${a.record ? (a.record.retro ? 'Earned from past work' : 'Unlocked ' + esc(formatDate(a.record.unlockedAt))) : 'Unlocked'}</p>
+        ` : ''}
+      </div>
+    </div>`;
+}
+
+let modalFilter = 'all';
+
+function renderModalBody() {
+  const res = computeAchievements();
+  const pct = Math.round((res.unlockedCount / res.total) * 100);
+  const tierCounts = Object.keys(TIERS).map(t => {
+    const all = res.list.filter(a => a.def.tier === t);
+    return { t, have: all.filter(a => a.unlocked).length, total: all.length };
+  });
+  const nextUp = res.list
+    .filter(a => !a.unlocked && !a.def.secret && a.pct > 0)
+    .sort((x, y) => y.pct - x.pct)
+    .slice(0, 3);
+
+  const filters = [
+    { id: 'all', label: `All (${res.total})` },
+    { id: 'unlocked', label: `Unlocked (${res.unlockedCount})` },
+    { id: 'locked', label: `Locked (${res.total - res.unlockedCount})` }
+  ];
+  const visible = res.list.filter(a => modalFilter === 'all' || (modalFilter === 'unlocked' ? a.unlocked : !a.unlocked));
+
+  return `
+    <div class="stack-md" data-achievements>
+      <div class="ach-summary">
+        <div>
+          <p class="ach-summary-label">Unlocked</p>
+          <p class="ach-summary-num"><span data-ach-unlocked>${res.unlockedCount}</span> <span>/ ${res.total}</span></p>
+        </div>
+        <div>
+          <p class="ach-summary-label">Hobby Score</p>
+          <p class="ach-summary-num" style="color:var(--accent-hover);"><span data-ach-score>${res.score}</span> <span>/ ${res.maxScore}</span></p>
+        </div>
+        <div class="ach-tier-row">
+          ${tierCounts.map(x => `<span class="ach-tier-chip" style="color:${TIERS[x.t].color};"><span class="ach-dot ach-tier-${x.t}"></span>${TIERS[x.t].label} ${x.have}/${x.total}</span>`).join('')}
+        </div>
+        <div class="ach-progress big" style="grid-column:1/-1;"><div style="width:${pct}%;"></div></div>
+      </div>
+
+      ${nextUp.length ? `
+        <div class="stack-sm">
+          <h4 class="ach-section-title">Closest to unlocking</h4>
+          <div class="ach-grid">${nextUp.map(renderCard).join('')}</div>
+        </div>` : ''}
+
+      <div class="ach-filter-row">
+        ${filters.map(f => `<button type="button" class="ach-filter-btn ${modalFilter === f.id ? 'active' : ''}" data-ach-filter="${f.id}">${f.label}</button>`).join('')}
+      </div>
+
+      ${CATEGORIES.map(cat => {
+        const items = visible.filter(a => a.def.cat === cat.id);
+        if (!items.length) return '';
+        const have = res.list.filter(a => a.def.cat === cat.id && a.unlocked).length;
+        const all = res.list.filter(a => a.def.cat === cat.id).length;
+        return `
+          <div class="stack-sm" data-ach-cat="${cat.id}">
+            <h4 class="ach-section-title">${esc(cat.label)} <span>${have}/${all}</span></h4>
+            <div class="ach-grid">${items.map(renderCard).join('')}</div>
+          </div>`;
+      }).join('')}
+    </div>`;
+}
+
+function bindModal() {
+  document.querySelectorAll('[data-ach-filter]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      modalFilter = btn.dataset.achFilter;
+      const body = document.getElementById('modal-body');
+      if (body) { body.innerHTML = renderModalBody(); bindModal(); }
+    });
+  });
+}
+
+function openAchievementsModal() {
+  modalFilter = 'all';
+  showModal('🏆 Achievements', renderModalBody(), { xl: true });
+  bindModal();
+}
+
+function refreshAchievementBadges() {
+  const res = computeAchievements();
+  document.querySelectorAll('[data-ach-count]').forEach(el => { el.textContent = `${res.unlockedCount}/${res.total}`; });
+  // Keep an open achievements modal current
+  const open = document.querySelector('#modal-body [data-achievements]');
+  if (open) {
+    const body = document.getElementById('modal-body');
+    const y = body.scrollTop;
+    body.innerHTML = renderModalBody();
+    bindModal();
+    body.scrollTop = y;
+  }
+}
+
+// Compact card for the Stats view
+function renderAchievementsSummaryCard() {
+  const res = computeAchievements();
+  const recent = res.list
+    .filter(a => a.unlocked)
+    .sort((x, y) => (y.record?.unlockedAt || 0) - (x.record?.unlockedAt || 0))
+    .slice(0, 6);
+  const next = res.list.filter(a => !a.unlocked && !a.def.secret).sort((x, y) => y.pct - x.pct)[0];
+  const pct = Math.round((res.unlockedCount / res.total) * 100);
+  return `
+    <div class="card card-pad stack-md" data-ach-summary-card>
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+        <div>
+          <h3 style="font-size:15px; font-weight:700;">🏆 Achievements</h3>
+          <p style="font-size:12px; color:var(--text-muted);">${res.unlockedCount} of ${res.total} unlocked · Hobby Score <strong style="color:var(--accent-hover);">${res.score}</strong></p>
+        </div>
+        <button type="button" class="btn btn-sm btn-soft" data-open-achievements>View all</button>
+      </div>
+      <div class="ach-progress big"><div style="width:${pct}%;"></div></div>
+      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+        ${recent.length ? recent.map(a => `<span class="ach-medal sm ach-tier-${a.def.tier}" title="${esc(a.def.name)}: ${esc(a.def.desc)}">${esc(a.def.icon)}</span>`).join('') : '<span style="font-size:12px; color:var(--text-muted);">Finish a mini or log a session to earn your first achievement.</span>'}
+        ${next ? `<span style="font-size:12px; color:var(--text-secondary); margin-left:auto;">Next up: <strong>${esc(next.def.name)}</strong>${next.def.target > 1 ? ` (${esc(formatProgress(next.def, next.value))})` : ''}</span>` : ''}
+      </div>
+    </div>`;
+}
+
+return {
+  ACHIEVEMENTS, TIERS, CATEGORIES, buildContext, computeAchievements, recordNewUnlocks,
+  initAchievements, openAchievementsModal, refreshAchievementBadges, renderAchievementsSummaryCard
+};
+})();
+
 // --- Module: src/views/statsView.js ---
 __modules['src/views/statsView.js'] = (function () {
 // ==========================================================================
@@ -15126,6 +15835,7 @@ __modules['src/views/statsView.js'] = (function () {
 const { PAINT_TYPES } = __modules['src/data/masterPaints.js'];
 const { store, STATUS_FLOW, STATUS_LABELS, formatMinutes, esc } = __modules['src/state/store.js'];
 const { openFoldersModal } = __modules['src/views/catalogView.js'];
+const { renderAchievementsSummaryCard, openAchievementsModal } = __modules['src/views/achievementsView.js'];
 function renderStatsView() {
   const root = document.getElementById('view-stats');
   if (!root) return;
@@ -15188,6 +15898,8 @@ function renderStatsView() {
           <p style="font-size:11.5px; color:var(--text-secondary); margin-top:2px;">${pointsTotal} pts across all rosters</p>
         </div>
       </div>
+
+      ${renderAchievementsSummaryCard()}
 
       <!-- 16-Week Daily Painting Streak Heatmap -->
       <div class="card card-pad stack-md">
@@ -15319,6 +16031,7 @@ function renderStatsView() {
   `;
 
   document.getElementById('stats-edit-goals')?.addEventListener('click', openFoldersModal);
+  root.querySelector('[data-open-achievements]')?.addEventListener('click', openAchievementsModal);
 }
 
 
@@ -15339,6 +16052,7 @@ const { renderQueueView, moveJobInQueue } = __modules['src/views/queueView.js'];
 const { renderRecipesView, openRecipeModal, openApplyRecipeModal } = __modules['src/views/recipesView.js'];
 const { renderPaintsView, refreshPaintsView, notePaintsViewHidden, openPaintModal, openEquivalenceModal } = __modules['src/views/paintsView.js'];
 const { renderStatsView } = __modules['src/views/statsView.js'];
+const { initAchievements, openAchievementsModal } = __modules['src/views/achievementsView.js'];
 const { openDeskMode, closeDeskMode, renderDeskOverlay, reacquireDeskWakeLock } = __modules['src/views/deskMode.js'];
 function switchTab(tab) {
   store.activeTab = tab;
@@ -15964,6 +16678,7 @@ function bindGlobalEvents() {
 
   document.getElementById('btn-new-job')?.addEventListener('click', openNewJobModal);
   document.getElementById('btn-open-data')?.addEventListener('click', openBackupSyncModal);
+  document.getElementById('btn-achievements')?.addEventListener('click', openAchievementsModal);
   document.getElementById('btn-open-desk-top')?.addEventListener('click', () => openDeskMode());
   document.getElementById('btn-open-desk-mobile')?.addEventListener('click', () => openDeskMode());
 
@@ -16317,6 +17032,7 @@ async function bootstrap() {
   await store.init();
   syncTimerLoop();
   switchTab('catalog');
+  await initAchievements();
   registerPwaServiceWorker();
   startSyncWatchers();
 }

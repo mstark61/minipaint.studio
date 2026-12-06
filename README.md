@@ -50,6 +50,9 @@ Tap **🎚 Blend Ladder**, pick a dark paint and a light one (or let it suggest 
 ## Rack Audit
 
 On the **Paint Rack**, tap **✅ Rack Audit** to go through your paints one at a time and tap (or swipe) **In stock**, **Low** or **Out**. You can stop and resume, and the summary lets you undo everything. Paints marked Out go on your Hobby Store Run.
+## Achievements
+
+Tap the 🏆 in the header (or **View all** on Stats & Momentum) to see 58 video-game style achievements in nine categories: minis painted, paint jobs, colors, recipes, paint rack, time, streaks, photos and armies. Each is Bronze, Silver, Gold or Platinum and adds to your Hobby Score. They are worked out from the data the app already keeps, so past work counts: the first time the app opens with this feature, everything you have already earned unlocks at once. New unlocks pop up as you paint. Once earned, an achievement stays earned, and unlocks sync between devices with Smart Merge (the earliest unlock date wins). A few are secret until you find them.
 
 ## Tests
 
