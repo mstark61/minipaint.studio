@@ -40,7 +40,7 @@ Tap **🎚 Blend Ladder**, pick a dark paint and a light one (or let it suggest 
 
 ## Rack Audit & Rack Map
 
-On the **Paint Rack**, tap **✅ Rack Audit** to go through your paints one at a time and tap (or swipe) **In stock**, **Low** or **Out**. You can stop and resume, and the summary lets you undo everything. Paints marked Out go on your Hobby Store Run.
+On the **Paint Rack**, tap **✅ Rack Audit** to go through your paints one at a time and tap (or swipe) **In stock**, **Low** or **Out**. You can stop and resume, and the summary lets you undo everything. Paints marked Out go on your Shopping List.
 
 Tap **🎨 Rack Map** to see your owned paints plotted on a **Hue × Lightness Coverage Map** (tap any empty gap cell for Master Catalog suggestions you can add straight to your shopping list) and a **Near-Duplicates** tab that flags perceptually close paints within the same finish family using CIEDE2000.
 
