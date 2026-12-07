@@ -34,6 +34,8 @@ jobs:
         run: node --test rack-audit-e2e.test.mjs
       - name: In-browser Blend Ladder tests
         run: node --test paint-tools-e2e.test.mjs
+      - name: In-browser Mix Finder tests
+        run: node --test mix-finder-e2e.test.mjs
       - name: In-browser achievements tests
         run: node --test achievements-e2e.test.mjs
       - name: In-browser feature pack tests

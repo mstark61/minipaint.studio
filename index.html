@@ -1607,6 +1607,70 @@ body.ra-open { overflow: hidden; }
   .bl-slots { grid-template-columns: 1fr; }
 }
 
+/* ---------- Mix Finder ---------- */
+.mf-target-row { display: flex; align-items: center; gap: 12px; }
+.mf-target-swatch {
+  position: relative; width: 76px; height: 76px; flex-shrink: 0; border-radius: var(--radius-md);
+  border: 1px solid var(--border-default); cursor: pointer; overflow: hidden; box-shadow: inset 0 0 0 3px rgba(0,0,0,0.12);
+}
+.mf-target-swatch input[type="color"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+.mf-hex-input { font-family: var(--font-mono); text-transform: uppercase; max-width: 160px; }
+.mf-target-label { font-size: 11.5px; color: var(--text-muted); margin-top: 4px; min-height: 14px; }
+.mf-sources { display: flex; gap: 8px; flex-wrap: wrap; }
+.mf-sources .chip { min-height: 40px; }
+.mf-paint-list { display: flex; flex-direction: column; gap: 4px; max-height: 260px; overflow-y: auto; }
+.mf-paint-hit {
+  display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 10px; width: 100%;
+  background: var(--bg-inset); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+  color: var(--text-primary); text-align: left; cursor: pointer;
+}
+.mf-paint-hit:hover { border-color: var(--accent-border); }
+.mf-hint { font-size: 12px; color: var(--text-muted); }
+.mf-photo-wrap { position: relative; border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--border-default); line-height: 0; }
+.mf-photo-wrap img { width: 100%; max-height: 360px; object-fit: contain; background: var(--bg-inset); cursor: crosshair; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.mf-photo-marker {
+  position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 999px;
+  border: 3px solid #fff; box-shadow: 0 0 0 1.5px rgba(0,0,0,0.6), 0 2px 8px rgba(0,0,0,0.5); pointer-events: none;
+}
+.mf-options { display: flex; gap: 10px 18px; flex-wrap: wrap; align-items: center; }
+.mf-opt-group { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.mf-closest {
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin-bottom: 10px;
+  border: 1px dashed var(--border-default); border-radius: var(--radius-md);
+}
+.mf-results-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.mf-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+.mf-card { border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-elevated); overflow: hidden; display: flex; flex-direction: column; }
+.mf-compare { display: flex; height: 64px; }
+.mf-compare > div { flex: 1; display: flex; align-items: flex-end; padding: 6px; }
+.mf-compare > div:last-child { justify-content: flex-end; }
+.mf-compare span {
+  font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px; letter-spacing: 0.02em;
+  background: rgba(6, 9, 17, 0.72); color: #f1f5f9;
+}
+.mf-card-body { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; }
+.mf-card-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mf-ratio { font-family: var(--font-mono); font-weight: 800; font-size: 15px; color: var(--text-primary); }
+.mf-q { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--bg-inset); color: var(--text-muted); white-space: nowrap; }
+.mf-q[data-tone="emerald"] { background: var(--emerald-soft); color: var(--emerald); }
+.mf-q[data-tone="sky"] { background: var(--sky-soft); color: var(--sky); }
+.mf-q[data-tone="amber"] { background: var(--accent-soft); color: var(--accent-text); }
+.mf-de { font-size: 11px; color: var(--text-muted); font-family: var(--font-mono); margin-left: auto; }
+.mf-bar { display: flex; height: 10px; border-radius: 999px; overflow: hidden; border: 1px solid var(--border-subtle); }
+.mf-rows { display: flex; flex-direction: column; gap: 4px; }
+.mf-row { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+.mf-parts {
+  min-width: 26px; height: 24px; padding: 0 6px; border-radius: 8px; display: grid; place-items: center;
+  font-weight: 800; font-size: 13px; font-family: var(--font-mono); background: var(--accent-soft); color: var(--accent-text);
+}
+.mf-note { font-size: 11.5px; color: var(--accent-text); background: var(--accent-soft); border-radius: 8px; padding: 5px 8px; }
+.mf-save { border-top: 1px solid var(--border-subtle); padding-top: 10px; }
+.mf-caveat { font-size: 11.5px; color: var(--text-muted); line-height: 1.5; }
+@media (max-width: 640px) {
+  .mf-cards { grid-template-columns: 1fr; }
+  .mf-target-swatch { width: 64px; height: 64px; }
+}
+
 /* ============================
    Achievements
    ============================ */
@@ -6071,6 +6135,310 @@ function mixPaintsHex(components) {
 
 
   return { normalizeHex, hexToRgb, rgbToHex, hexToLab, labToHex, deltaE2000, deltaEHex, matchQuality, findClosestPaints, suggestTriadFromPaints, mixPaintsHex };
+})();
+
+// --- Module: src/utils/pigmentMix.js ---
+__modules['src/utils/pigmentMix.js'] = (function () {
+// ==========================================================================
+// Pigment-style paint mixing + "what should I mix?" search
+// - Each paint's hex is turned into a 38-band reflectance curve (380-750 nm)
+//   and mixed with single-constant Kubelka-Munk theory, the way pigments
+//   absorb light, so blue + yellow makes green instead of grey.
+// - Paint weights are tempered by luminance so light paints are not swamped
+//   (dark paints are still strong, as on a real palette).
+// - findMixRecipes() searches owned paints for 2-5 paint mixes in small whole
+//   number ratios and scores them with CIEDE2000.
+// Reflectance basis curves and CIE weights are from spectral.js
+// (https://github.com/rvanwijnen/spectral.js), MIT License,
+// Copyright (c) 2023 Ronald van Wijnen.
+// ==========================================================================
+const { normalizeHex, hexToRgb, rgbToHex, deltaE2000, matchQuality } = __modules['src/utils/color.js'];
+
+const BANDS = 38;
+const SPD_C = [0.96853629,0.96855103,0.96859338,0.96877345,0.96942204,0.97143709,0.97541862,0.98074186,0.98580992,0.98971194,0.99238027,0.99409844,0.995172,0.99576545,0.99593552,0.99564041,0.99464769,0.99229579,0.98638762,0.96829712,0.89228016,0.53740239,0.15360445,0.05705719,0.03126539,0.02205445,0.01802271,0.0161346,0.01520947,0.01475977,0.01454263,0.01444459,0.01439897,0.0143762,0.01436343,0.01435687,0.0143537,0.01435408];
+const SPD_M = [0.51567122,0.5401552,0.62645502,0.75595012,0.92826996,0.97223624,0.98616174,0.98955255,0.98676237,0.97312575,0.91944277,0.32564851,0.13820628,0.05015143,0.02912336,0.02421691,0.02660696,0.03407586,0.04835936,0.0001172,0.00008554,0.85267882,0.93188793,0.94810268,0.94200977,0.91478045,0.87065445,0.78827548,0.65738359,0.59909403,0.56817268,0.54031997,0.52110241,0.51041094,0.50526577,0.5025508,0.50126452,0.50083021];
+const SPD_Y = [0.02055257,0.02059936,0.02062723,0.02073387,0.02114202,0.02233154,0.02556857,0.03330189,0.05185294,0.10087639,0.24000413,0.53589066,0.79874659,0.91186529,0.95399623,0.97137099,0.97939505,0.98345207,0.98553736,0.98648905,0.98674535,0.98657555,0.98611877,0.98559942,0.98507063,0.98460039,0.98425301,0.98403909,0.98388535,0.98376116,0.98368246,0.98365023,0.98361309,0.98357259,0.98353856,0.98351247,0.98350101,0.98350852];
+const SPD_R = [0.03147571,0.03146636,0.03140624,0.03119611,0.03053888,0.02856855,0.02459485,0.0192952,0.01423112,0.01033111,0.00765876,0.00593693,0.00485616,0.00426186,0.00409039,0.00438375,0.00537525,0.00772962,0.0136612,0.03181352,0.10791525,0.46249516,0.84604333,0.94275572,0.96860996,0.97783966,0.98187757,0.98377315,0.98470202,0.98515481,0.98537114,0.98546685,0.98550011,0.98551031,0.98550741,0.98551323,0.98551563,0.98551547];
+const SPD_G = [0.49108579,0.46944057,0.4016578,0.2449042,0.0682688,0.02732883,0.013606,0.01000187,0.01284127,0.02636635,0.07058713,0.70421692,0.85473994,0.95081565,0.9717037,0.97651888,0.97429245,0.97012917,0.9425863,0.99989207,0.99989891,0.13823139,0.06968113,0.05628787,0.06111561,0.08987709,0.13656016,0.22169624,0.32176956,0.36157329,0.4836192,0.46488579,0.47440306,0.4857699,0.49267971,0.49625685,0.49807754,0.49889859];
+const SPD_B = [0.97901834,0.97901649,0.97901118,0.97892146,0.97858555,0.97743705,0.97428075,0.96663223,0.94822893,0.89937713,0.76070164,0.4642044,0.20123039,0.08808402,0.04592894,0.02860373,0.02060067,0.01656701,0.01451549,0.01357964,0.01331243,0.01347661,0.01387181,0.01435472,0.01479836,0.0151525,0.01540513,0.01557233,0.0156571,0.01571025,0.01571916,0.01572133,0.01572502,0.01571717,0.01571905,0.01571059,0.01569728,0.0157002];
+const CIE_CMF_X = [0.00006469,0.00021941,0.00112057,0.00376661,0.01188055,0.02328644,0.03455942,0.03722379,0.03241838,0.02123321,0.01049099,0.00329584,0.00050704,0.00094867,0.00627372,0.01686462,0.02868965,0.04267481,0.05625475,0.0694704,0.08305315,0.0861261,0.09046614,0.08500387,0.07090667,0.05062889,0.03547396,0.02146821,0.01251646,0.00680458,0.00346457,0.00149761,0.0007697,0.00040737,0.00016901,0.00009522,0.00004903,0.00002];
+const CIE_CMF_Y = [0.00000184,0.00000621,0.00003101,0.00010475,0.00035364,0.00095147,0.00228226,0.00420733,0.0066888,0.0098884,0.01524945,0.02141831,0.03342293,0.05131001,0.07040208,0.08783871,0.09424905,0.09795667,0.09415219,0.08678102,0.07885653,0.0635267,0.05374142,0.04264606,0.03161735,0.02088521,0.01386011,0.00810264,0.0046301,0.00249138,0.0012593,0.00054165,0.00027795,0.00014711,0.00006103,0.00003439,0.00001771,0.00000722];
+const CIE_CMF_Z = [0.00030502,0.00103681,0.00531314,0.01795439,0.05707758,0.11365162,0.17335873,0.19620658,0.18608237,0.13995048,0.08917453,0.04789621,0.02814563,0.01613766,0.0077591,0.00429615,0.00200551,0.00086147,0.00036904,0.00019143,0.00014956,0.00009231,0.00006813,0.00002883,0.00001577,0.00000394,0.00000158,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0];
+
+const XYZ_RGB = [
+  [3.24306333, -1.53837619, -0.49893282],
+  [-0.96896309, 1.87542451, 0.04154303],
+  [0.05568392, -0.20417438, 1.05799454]
+];
+// Mixing weight ~ luminance^0.5. Plain Kubelka-Munk lets dark pigments swamp
+// light ones far more than acrylics do (1:1 black/white would be near black);
+// this tempers it so 1:1 black/white lands on a dark mid grey.
+const STRENGTH_EXP = 0.5;
+
+const uncompand = c => { const v = c / 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+const compand = v => { const x = Math.max(0, Math.min(1, v)); return (x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055) * 255; };
+
+function reflectanceOf(hex) {
+  const { r: r8, g: g8, b: b8 } = hexToRgb(normalizeHex(hex));
+  const r = uncompand(r8), g = uncompand(g8), b = uncompand(b8);
+  const w = Math.min(r, g, b);
+  const R0 = r - w, G0 = g - w, B0 = b - w;
+  const c = Math.min(G0, B0), m = Math.min(R0, B0), y = Math.min(R0, G0);
+  const rr = Math.max(0, Math.min(R0 - B0, R0 - G0));
+  const gg = Math.max(0, Math.min(G0 - B0, G0 - R0));
+  const bb = Math.max(0, Math.min(B0 - G0, B0 - R0));
+  const out = new Float64Array(BANDS);
+  for (let i = 0; i < BANDS; i++) {
+    out[i] = Math.max(1e-8, w + c * SPD_C[i] + m * SPD_M[i] + y * SPD_Y[i] + rr * SPD_R[i] + gg * SPD_G[i] + bb * SPD_B[i]);
+  }
+  return out;
+}
+
+const prepCache = new Map();
+/** Pre-computes what the mixer needs for one paint colour. */
+function prepColor(hex) {
+  const h = normalizeHex(hex);
+  let p = prepCache.get(h);
+  if (p) return p;
+  const R = reflectanceOf(h);
+  const ks = new Float64Array(BANDS);
+  let Y = 0;
+  for (let i = 0; i < BANDS; i++) { ks[i] = (1 - R[i]) * (1 - R[i]) / (2 * R[i]); Y += R[i] * CIE_CMF_Y[i]; }
+  p = { hex: h, ks, strength: Math.pow(Math.max(Y, 1e-6), STRENGTH_EXP) };
+  prepCache.set(h, p);
+  return p;
+}
+
+// Linear RGB (0..1, clamped) -> the app's Lab (same maths as color.js hexToLab)
+function linToLab(rl, gl, bl) {
+  const x = (rl * 0.4124564 + gl * 0.3575761 + bl * 0.1804375) / 0.95047;
+  const y = (rl * 0.2126729 + gl * 0.7151522 + bl * 0.0721750);
+  const z = (rl * 0.0193339 + gl * 0.1191920 + bl * 0.9503041) / 1.08883;
+  const f = t => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  const fx = f(x), fy = f(y), fz = f(z);
+  return { L: 116 * fy - 16, a: 500 * (fx - fy), b: 200 * (fy - fz) };
+}
+
+// Mixed K/S curve (already divided by total weight) -> { lin:[r,g,b], lab }
+function ksToColor(ksMix) {
+  let X = 0, Y = 0, Z = 0;
+  for (let i = 0; i < BANDS; i++) {
+    const k = ksMix[i];
+    const R = 1 + k - Math.sqrt(k * k + 2 * k);
+    X += R * CIE_CMF_X[i]; Y += R * CIE_CMF_Y[i]; Z += R * CIE_CMF_Z[i];
+  }
+  const lin = XYZ_RGB.map(row => Math.max(0, Math.min(1, row[0] * X + row[1] * Y + row[2] * Z)));
+  return { lin, lab: linToLab(lin[0], lin[1], lin[2]) };
+}
+
+function linToHex(lin) { return rgbToHex(compand(lin[0]), compand(lin[1]), compand(lin[2])); }
+
+/** Mix paints by parts: [{ hex, parts }] -> hex. A single paint returns itself. */
+function mixPigments(components) {
+  const valid = (components || []).filter(c => c && c.hex && Number(c.parts) > 0);
+  if (!valid.length) return '#64748B';
+  if (valid.length === 1) return normalizeHex(valid[0].hex);
+  const acc = new Float64Array(BANDS);
+  let wSum = 0;
+  for (const c of valid) {
+    const p = prepColor(c.hex);
+    const w = Number(c.parts) * p.strength;
+    wSum += w;
+    for (let i = 0; i < BANDS; i++) acc[i] += w * p.ks[i];
+  }
+  for (let i = 0; i < BANDS; i++) acc[i] /= wSum;
+  return linToHex(ksToColor(acc).lin);
+}
+
+// --------------------------------------------------------------------------
+// Search
+// --------------------------------------------------------------------------
+const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+const hueOf = lab => ((Math.atan2(lab.b, lab.a) * 180 / Math.PI) + 360) % 360;
+const chromaOf = lab => Math.hypot(lab.a, lab.b);
+const hueDiff = (h1, h2) => { const d = Math.abs(h1 - h2) % 360; return d > 180 ? 360 - d : d; };
+
+/** Choose a small, useful set of candidate paints for the target. */
+function pickCandidates(tLab, items, cap) {
+  if (items.length <= cap) return items.slice();
+  const tC = chromaOf(tLab), tH = hueOf(tLab);
+  const chosen = new Set();
+  const add = (arr, n) => { for (const it of arr) { if (n <= 0 || chosen.size >= cap) break; if (!chosen.has(it)) { chosen.add(it); n--; } } };
+  const byDE = items.slice().sort((a, b) => a.dE - b.dE);
+  add(byDE, 10);
+  const neutrals = items.filter(it => it.C < 8);
+  add(neutrals.slice().sort((a, b) => b.lab.L - a.lab.L), 1); // white-ish
+  add(neutrals.slice().sort((a, b) => a.lab.L - b.lab.L), 1); // black-ish
+  add(neutrals.slice().sort((a, b) => Math.abs(a.lab.L - tLab.L) - Math.abs(b.lab.L - tLab.L)), 1); // grey at the target's value
+  if (tC >= 10) {
+    const sameHue = items.filter(it => it.C >= 10 && hueDiff(it.h, tH) <= 45);
+    add(sameHue.filter(it => it.C >= tC * 0.85).sort((a, b) => a.dE - b.dE), 4); // saturation sources
+    add(sameHue.filter(it => it.lab.L > tLab.L + 4).sort((a, b) => a.dE - b.dE), 2); // lighter in family
+    add(sameHue.filter(it => it.lab.L < tLab.L - 4).sort((a, b) => a.dE - b.dE), 2); // darker in family
+    // Hue neighbours on either side, so the mix can steer hue
+    add(items.filter(it => it.C >= 15 && hueDiff(it.h, tH) > 12 && hueDiff(it.h, tH) <= 75 && ((it.h - tH + 360) % 360) < 180).sort((a, b) => a.dE - b.dE), 2);
+    add(items.filter(it => it.C >= 15 && hueDiff(it.h, tH) > 12 && hueDiff(it.h, tH) <= 75 && ((it.h - tH + 360) % 360) >= 180).sort((a, b) => a.dE - b.dE), 2);
+    // A complement can knock back saturation for muted targets
+    if (tC < 35) add(items.filter(it => it.C >= 15 && hueDiff(it.h, tH) >= 130).sort((a, b) => a.dE - b.dE), 1);
+  }
+  add(byDE, cap - chosen.size);
+  return [...chosen];
+}
+
+/**
+ * Find mixes of owned paints that approximate targetHex.
+ * paints: [{ id, name, brand, hex, ... }]
+ * opts: maxPaints (2..5), maxParts (total parts in a mix), limit, beam, candidateCap
+ * Returns { target, closest, recipes:[{ components:[{paint, parts}], hex, deltaE, label, similarity, tone, totalParts, notes:[] }], searched }
+ */
+function findMixRecipes(targetHex, paints, opts = {}) {
+  const maxPaints = Math.max(2, Math.min(5, opts.maxPaints || 4));
+  const maxParts = Math.max(maxPaints, Math.min(16, opts.maxParts || 10));
+  const limit = opts.limit || 5;
+  const beamW = opts.beam || 90;
+  const cap = opts.candidateCap || 22;
+  const target = normalizeHex(targetHex);
+  const t = prepColor(target);
+  const tLab = ksToColor(t.ks).lab;
+  const tC = chromaOf(tLab), tH = hueOf(tLab);
+
+  // De-duplicate identical colours (keep the first, callers pass in-stock first)
+  const seen = new Set();
+  const items = [];
+  for (const p of paints || []) {
+    if (!p || !p.hex) continue;
+    const hex = normalizeHex(p.hex);
+    if (seen.has(hex)) continue;
+    seen.add(hex);
+    const prep = prepColor(hex);
+    const lab = ksToColor(prep.ks).lab;
+    items.push({ paint: p, prep, lab, C: chromaOf(lab), h: hueOf(lab), dE: deltaE2000(tLab, lab), pen: Number(p.__penalty) || 0 });
+  }
+  if (!items.length) return { target, closest: null, recipes: [], searched: 0 };
+  items.sort((a, b) => a.dE - b.dE);
+  const closest = { paint: items[0].paint, hex: items[0].prep.hex, deltaE: Number(items[0].dE.toFixed(1)), ...matchQuality(items[0].dE) };
+  const cands = pickCandidates(tLab, items, cap);
+  const n = cands.length;
+
+  // A strongly coloured paint opposite the target's hue, added to paints that
+  // already have the right hue, is there to dull them (easy to overdo -> mud).
+  const isDuller = (it, components) => {
+    if (tC < 4 || it.C < 20 || hueDiff(it.h, tH) < 110 || components.length < 2) return false;
+    const rest = components.filter(c => c._it !== it);
+    const restLab = ksToColor(prepColor(mixPigments(rest.map(c => ({ hex: c._it.prep.hex, parts: c.parts })))).ks).lab;
+    return chromaOf(restLab) > tC + 4 && hueDiff(hueOf(restLab), tH) <= 35;
+  };
+
+  let evals = 0;
+  const tmp = new Float64Array(BANDS);
+  function evaluate(counts) {
+    let w = 0;
+    tmp.fill(0);
+    for (let j = 0; j < n; j++) {
+      const c = counts[j];
+      if (!c) continue;
+      const p = cands[j].prep;
+      const ww = c * p.strength;
+      w += ww;
+      const ks = p.ks;
+      for (let i = 0; i < BANDS; i++) tmp[i] += ww * ks[i];
+    }
+    for (let i = 0; i < BANDS; i++) tmp[i] /= w;
+    evals++;
+    return ksToColor(tmp);
+  }
+  function scoreOf(counts, dE) {
+    let k = 0, total = 0, pen = 0;
+    for (let j = 0; j < n; j++) {
+      const c = counts[j];
+      if (!c) continue;
+      k++; total += c; pen += cands[j].pen;
+    }
+    // Below ~1.5 ΔE the model can't tell mixes apart, so prefer fewer paints and smaller ratios
+    return Math.max(dE, 1.5) + 1.1 * (k - 1) + 0.05 * total + pen;
+  }
+  const keyOf = counts => {
+    let g = 0;
+    for (const c of counts) if (c) g = gcd(g, c);
+    let s = '';
+    for (let j = 0; j < n; j++) if (counts[j]) s += `${j}:${counts[j] / g},`;
+    return s;
+  };
+  const setKey = counts => counts.map((c, j) => (c ? j : -1)).filter(j => j >= 0).join(',');
+
+  const visited = new Set();
+  const bestBySet = new Map();
+  const record = (counts, col) => {
+    const dE = deltaE2000(tLab, col.lab);
+    const st = { counts, col, dE, score: scoreOf(counts, dE) };
+    const sk = setKey(counts);
+    const prev = bestBySet.get(sk);
+    if (!prev || st.score < prev.score) bestBySet.set(sk, st);
+    return st;
+  };
+
+  let beam = [];
+  for (let j = 0; j < n; j++) {
+    const counts = new Array(n).fill(0); counts[j] = 1;
+    visited.add(keyOf(counts));
+    beam.push(record(counts, { lin: null, lab: cands[j].lab }));
+  }
+  for (let level = 2; level <= maxParts; level++) {
+    const next = [];
+    for (const st of beam) {
+      const k = st.counts.reduce((a, c) => a + (c ? 1 : 0), 0);
+      for (let j = 0; j < n; j++) {
+        if (!st.counts[j] && k >= maxPaints) continue;
+        const counts = st.counts.slice(); counts[j]++;
+        const key = keyOf(counts);
+        if (visited.has(key)) continue;
+        visited.add(key);
+        next.push(record(counts, evaluate(counts)));
+      }
+    }
+    if (!next.length) break;
+    next.sort((a, b) => a.dE - b.dE);
+    beam = next.slice(0, beamW);
+  }
+
+  // Pick a varied shortlist: mixes only (2+ paints), best score first,
+  // skipping ones that just add a paint to a shortlisted mix for little gain.
+  const all = [...bestBySet.values()].filter(st => st.counts.filter(Boolean).length >= 2).sort((a, b) => a.score - b.score);
+  const picked = [];
+  for (const st of all) {
+    if (picked.length >= limit) break;
+    const ids = st.counts.map((c, j) => (c ? j : -1)).filter(j => j >= 0);
+    const redundant = picked.some(p => {
+      const pIds = p.counts.map((c, j) => (c ? j : -1)).filter(j => j >= 0);
+      const sub = pIds.every(j => ids.includes(j)) || ids.every(j => pIds.includes(j));
+      return sub && Math.abs(p.dE - st.dE) < 1.2;
+    });
+    if (redundant) continue;
+    picked.push(st);
+  }
+  picked.sort((a, b) => a.score - b.score);
+
+  const recipes = picked.map(st => {
+    let g = 0;
+    for (const c of st.counts) if (c) g = gcd(g, c);
+    const components = [];
+    st.counts.forEach((c, j) => { if (c) components.push({ paint: cands[j].paint, parts: c / g, _it: cands[j] }); });
+    components.sort((a, b) => b.parts - a.parts || a._it.lab.L - b._it.lab.L);
+    const totalParts = components.reduce((a, c) => a + c.parts, 0);
+    const notes = [];
+    for (const c of components) {
+      if (c.parts / totalParts <= 0.2 && c._it.lab.L < 30) notes.push(`${c.paint.name} is strong: add it last, a little at a time.`);
+      if (isDuller(c._it, components)) notes.push(`${c.paint.name} is there to dull the color. Mix it in gradually so it doesn't go muddy.`);
+    }
+    const dE = Number(st.dE.toFixed(1));
+    const clean = components.map(({ paint, parts }) => ({ paint, parts }));
+    return { components: clean, hex: linToHex(st.col.lin || [0, 0, 0]), deltaE: dE, totalParts, notes: [...new Set(notes)], ...matchQuality(st.dE) };
+  });
+
+  return { target, closest, recipes, searched: evals, candidates: n };
+}
+
+return { mixPigments, findMixRecipes, prepColor };
 })();
 
 // --- Module: src/utils/image.js ---
@@ -10951,6 +11319,464 @@ function openBlendLadder(opts = {}) {
   return { openBlendLadder, buildBlendLadder };
 })();
 
+// --- Module: src/views/mixFinder.js ---
+__modules['src/views/mixFinder.js'] = (function () {
+// ==========================================================================
+// Mix Finder: pick a target colour (picker, hex, a catalog paint, a photo or
+// the screen eyedropper) and get 2-5 paint mixes from the paints you own,
+// with simple part ratios, a predicted swatch and a match score.
+// Mixing model + search live in src/utils/pigmentMix.js.
+// ==========================================================================
+const { normalizeHex } = __modules['src/utils/color.js'];
+const { findMixRecipes } = __modules['src/utils/pigmentMix.js'];
+const { sampleImageHexAtNormalizedPoint } = __modules['src/utils/image.js'];
+const { MASTER_PAINTS } = __modules['src/data/masterPaints.js'];
+const RT = __modules['src/state/recipeTools.js'];
+const { store, esc, toast, showModal, closeModal } = __modules['src/state/store.js'];
+
+const PREFS_KEY = 'minipaint_mix_finder_v1';
+const DEFAULTS = { hex: '#7A8B5C', label: '', maxPaints: 4, fine: true };
+
+function loadPrefs() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+    return { ...DEFAULTS, ...(raw && typeof raw === 'object' ? raw : {}) };
+  } catch { return { ...DEFAULTS }; }
+}
+function savePrefs(p) {
+  try { localStorage.setItem(PREFS_KEY, JSON.stringify({ hex: p.hex, label: p.label, maxPaints: p.maxPaints, fine: p.fine })); } catch { /* storage blocked */ }
+}
+
+const validHex = v => /^#?[0-9a-f]{6}$/i.test(String(v || '').trim()) || /^#?[0-9a-f]{3}$/i.test(String(v || '').trim());
+
+/** Owned base/layer-style paints to mix from (in-stock first so duplicates keep the in-stock one). */
+function mixablePaints(includeLow) {
+  return RT.ownedPaints(includeLow)
+    .filter(p => p.hex && RT.familyPenalty('opaque', p.paintType) !== null)
+    .map(p => ({ ...p, __penalty: RT.familyPenalty('opaque', p.paintType) * 0.5 }))
+    .sort((a, b) => (a.stock === 'low') - (b.stock === 'low'));
+}
+
+function ratioText(components) {
+  return components.map(c => c.parts).join(' : ');
+}
+
+/** Search the user's rack and the master catalog by name/brand. */
+function searchPaints(query) {
+  const tokens = String(query || '').toLowerCase().split(/\s+/).filter(Boolean);
+  if (!tokens.length) return [];
+  const hit = p => { const s = `${p.brand} ${p.name} ${p.productNumber || ''}`.toLowerCase(); return tokens.every(t => s.includes(t)); };
+  const out = [];
+  const keys = new Set();
+  for (const p of store.state.paints) {
+    if (!p.hex || !hit(p)) continue;
+    keys.add(`${p.brand}::${p.name}`.toLowerCase());
+    out.push({ p, owned: RT.isOwned(p, true) });
+    if (out.length >= 40) break;
+  }
+  for (const p of MASTER_PAINTS) {
+    if (out.length >= 40) break;
+    if (!p.hex || !hit(p) || keys.has(`${p.brand}::${p.name}`.toLowerCase())) continue;
+    out.push({ p, owned: false });
+  }
+  return out;
+}
+
+function openMixFinder(opts = {}) {
+  const prefs = loadPrefs();
+  const matchPrefs = RT.loadMatchPrefs();
+  const s = {
+    hex: normalizeHex(opts.targetHex || prefs.hex),
+    label: opts.targetHex ? (opts.label || '') : (prefs.label || ''),
+    maxPaints: prefs.maxPaints,
+    fine: prefs.fine,
+    includeLow: matchPrefs.includeLow !== false,
+    source: '',        // '', 'paint', 'photo'
+    query: '',
+    photoUrl: '',
+    marker: null,      // { x, y } normalized
+    result: null,
+    saveIdx: -1,
+    dest: 'new',
+    name: '',
+    folderId: store.state.folders[0]?.id || '',
+    targetRecipeId: store.state.recipes[0]?.id || '',
+    partName: 'Mixed color'
+  };
+  let searchTimer = 0;
+
+  const root = () => document.getElementById('mf-root');
+
+  function shell() {
+    const body = document.getElementById('modal-body');
+    if (!body) return;
+    const hasEyeDropper = typeof window.EyeDropper === 'function';
+    body.innerHTML = `
+      <div id="mf-root" class="stack-md">
+        <p style="font-size:12.5px; color:var(--text-muted);">Pick the color you want to end up with. The finder tries mixes of the paints you own and suggests the ratios that should get closest.</p>
+        <div class="card card-pad stack-sm mf-target">
+          <div class="mf-target-row">
+            <label class="mf-target-swatch" id="mf-swatch" style="background:${esc(s.hex)};" title="Open the color picker">
+              <input type="color" id="mf-color" value="${esc(s.hex.toLowerCase())}" aria-label="Target color" />
+            </label>
+            <div style="min-width:0; flex:1;">
+              <label class="field-label" for="mf-hex" style="margin-bottom:4px;">Target color</label>
+              <input id="mf-hex" class="input mf-hex-input" value="${esc(s.hex)}" maxlength="7" autocomplete="off" spellcheck="false" inputmode="text" />
+              <div id="mf-target-label" class="mf-target-label"></div>
+            </div>
+          </div>
+          <div class="mf-sources">
+            <button type="button" class="chip" data-mf-source="paint">🎨 From a paint</button>
+            <button type="button" class="chip" data-mf-source="photo">📷 From a photo</button>
+            ${hasEyeDropper ? '<button type="button" class="chip" id="mf-eyedropper">💧 Eyedropper</button>' : ''}
+          </div>
+          <div id="mf-source-panel"></div>
+        </div>
+        <div class="mf-options">
+          <div class="mf-opt-group">
+            <span class="field-label" style="margin:0;">Up to</span>
+            ${[2, 3, 4, 5].map(n => `<button type="button" class="chip" data-mf-max="${n}">${n}</button>`).join('')}
+            <span style="font-size:12px; color:var(--text-muted);">paints</span>
+          </div>
+          <div class="mf-opt-group">
+            <span class="field-label" style="margin:0;">Ratios</span>
+            <button type="button" class="chip" data-mf-fine="0">Simple</button>
+            <button type="button" class="chip" data-mf-fine="1">Finer</button>
+          </div>
+        </div>
+        <div id="mf-results" aria-live="polite"></div>
+        <p class="mf-caveat">Predictions come from a pigment mixing model and the paints' listed colors, so treat a recipe as a starting point. Mix a small test on your wet palette, let it dry, and nudge it. Count parts as drops or equal brush loads.</p>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" class="btn btn-secondary" id="mf-close">${opts.onBack ? 'Back' : 'Close'}</button>
+        </div>
+      </div>`;
+
+    const colorIn = body.querySelector('#mf-color');
+    colorIn.addEventListener('input', e => setTarget(e.target.value, '', { fromPicker: true }));
+    colorIn.addEventListener('change', e => setTarget(e.target.value, '', { fromPicker: true }));
+    const hexIn = body.querySelector('#mf-hex');
+    hexIn.addEventListener('input', e => {
+      const v = e.target.value.trim();
+      if (validHex(v)) setTarget(v.startsWith('#') ? v : `#${v}`, '', { fromHex: true });
+    });
+    hexIn.addEventListener('blur', () => { hexIn.value = s.hex; });
+    body.querySelectorAll('[data-mf-source]').forEach(b => b.addEventListener('click', () => {
+      s.source = s.source === b.dataset.mfSource ? '' : b.dataset.mfSource;
+      renderSource();
+      if (s.source === 'paint') body.querySelector('#mf-paint-q')?.focus();
+      if (s.source === 'photo' && !s.photoUrl) body.querySelector('#mf-photo-in')?.click();
+    }));
+    body.querySelector('#mf-eyedropper')?.addEventListener('click', async () => {
+      try {
+        const res = await new window.EyeDropper().open();
+        if (res?.sRGBHex) setTarget(res.sRGBHex, 'Picked from screen');
+      } catch { /* cancelled */ }
+    });
+    body.querySelectorAll('[data-mf-max]').forEach(b => b.addEventListener('click', () => {
+      s.maxPaints = Number(b.dataset.mfMax); savePrefs(s); renderOptions(); scheduleSearch(0);
+    }));
+    body.querySelectorAll('[data-mf-fine]').forEach(b => b.addEventListener('click', () => {
+      s.fine = b.dataset.mfFine === '1'; savePrefs(s); renderOptions(); scheduleSearch(0);
+    }));
+    body.querySelector('#mf-close').addEventListener('click', () => { if (opts.onBack) opts.onBack(); else closeModal(); });
+
+    renderTarget();
+    renderSource();
+    renderOptions();
+    scheduleSearch(0);
+  }
+
+  function setTarget(hex, label, how = {}) {
+    if (!validHex(hex)) return;
+    s.hex = normalizeHex(hex.startsWith('#') ? hex : `#${hex}`);
+    s.label = label || '';
+    s.saveIdx = -1;
+    if (!how.fromPhoto) s.marker = null;
+    savePrefs(s);
+    renderTarget(how);
+    if (s.source === 'photo') renderMarker();
+    scheduleSearch(how.fromPicker ? 120 : 30);
+  }
+
+  function renderTarget(how = {}) {
+    const r = root();
+    if (!r) return;
+    r.querySelector('#mf-swatch').style.background = s.hex;
+    if (!how.fromPicker) r.querySelector('#mf-color').value = s.hex.toLowerCase();
+    if (!how.fromHex && document.activeElement !== r.querySelector('#mf-hex')) r.querySelector('#mf-hex').value = s.hex;
+    r.querySelector('#mf-target-label').textContent = s.label;
+  }
+
+  function renderOptions() {
+    const r = root();
+    if (!r) return;
+    r.querySelectorAll('[data-mf-max]').forEach(b => b.classList.toggle('active', Number(b.dataset.mfMax) === s.maxPaints));
+    r.querySelectorAll('[data-mf-fine]').forEach(b => b.classList.toggle('active', (b.dataset.mfFine === '1') === s.fine));
+  }
+
+  // ---------------- Target sources ----------------
+  function renderSource() {
+    const r = root();
+    if (!r) return;
+    r.querySelectorAll('[data-mf-source]').forEach(b => b.classList.toggle('active', b.dataset.mfSource === s.source));
+    const panel = r.querySelector('#mf-source-panel');
+    if (s.source === 'paint') {
+      panel.innerHTML = `
+        <div class="stack-sm">
+          <input id="mf-paint-q" type="search" class="input" placeholder="Search any paint, e.g. Kantor Blue" value="${esc(s.query)}" autocomplete="off" />
+          <div id="mf-paint-list" class="mf-paint-list"></div>
+        </div>`;
+      const q = panel.querySelector('#mf-paint-q');
+      q.addEventListener('input', e => { s.query = e.target.value; renderPaintList(); });
+      renderPaintList();
+    } else if (s.source === 'photo') {
+      panel.innerHTML = `
+        <div class="stack-sm">
+          <input id="mf-photo-in" type="file" accept="image/*" class="hidden" />
+          ${s.photoUrl ? `
+            <div class="mf-photo-wrap" id="mf-photo-wrap">
+              <img id="mf-photo" src="${esc(s.photoUrl)}" alt="Your photo: tap a spot to use its color" draggable="false" />
+              <span class="mf-photo-marker hidden" id="mf-photo-marker"></span>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span style="font-size:12px; color:var(--text-muted); flex:1;">Tap the photo to sample a color (it averages a small area).</span>
+              <button type="button" class="btn btn-sm btn-ghost" id="mf-photo-change">Change photo</button>
+            </div>` : `
+            <button type="button" class="btn btn-secondary" id="mf-photo-pick" style="min-height:44px;">Choose a photo</button>`}
+        </div>`;
+      const fileIn = panel.querySelector('#mf-photo-in');
+      fileIn.addEventListener('change', () => {
+        const f = fileIn.files && fileIn.files[0];
+        if (!f) return;
+        if (s.photoUrl) URL.revokeObjectURL(s.photoUrl);
+        s.photoUrl = URL.createObjectURL(f);
+        s.marker = null;
+        renderSource();
+      });
+      panel.querySelector('#mf-photo-pick')?.addEventListener('click', () => fileIn.click());
+      panel.querySelector('#mf-photo-change')?.addEventListener('click', () => fileIn.click());
+      const img = panel.querySelector('#mf-photo');
+      if (img) {
+        const pick = ev => {
+          const rect = img.getBoundingClientRect();
+          const pt = ev.touches ? ev.touches[0] : ev;
+          const x = (pt.clientX - rect.left) / rect.width, y = (pt.clientY - rect.top) / rect.height;
+          if (x < 0 || x > 1 || y < 0 || y > 1) return;
+          const radius = Math.max(2, Math.round((img.naturalWidth || 600) / 160));
+          const hex = sampleImageHexAtNormalizedPoint(img, x, y, radius);
+          s.marker = { x, y };
+          setTarget(hex, 'Sampled from your photo', { fromPhoto: true });
+        };
+        img.addEventListener('click', pick);
+        if (img.complete) renderMarker(); else img.addEventListener('load', renderMarker, { once: true });
+      }
+    } else {
+      panel.innerHTML = '';
+    }
+  }
+
+  function renderMarker() {
+    const m = root()?.querySelector('#mf-photo-marker');
+    if (!m) return;
+    if (!s.marker) { m.classList.add('hidden'); return; }
+    m.classList.remove('hidden');
+    m.style.left = `${s.marker.x * 100}%`;
+    m.style.top = `${s.marker.y * 100}%`;
+    m.style.background = s.hex;
+  }
+
+  function renderPaintList() {
+    const list = root()?.querySelector('#mf-paint-list');
+    if (!list) return;
+    const hits = searchPaints(s.query);
+    if (!s.query.trim()) { list.innerHTML = '<div class="mf-hint">Type a paint name to use its color as the target. Handy for matching a paint you don\'t own.</div>'; return; }
+    if (!hits.length) { list.innerHTML = '<div class="mf-hint">No paints match that search.</div>'; return; }
+    list.innerHTML = hits.map(({ p, owned }, i) => `
+      <button type="button" class="mf-paint-hit" data-mf-hit="${i}">
+        <span class="swatch-dot" style="background:${esc(normalizeHex(p.hex))}; width:22px; height:22px; flex-shrink:0;"></span>
+        <span class="truncate" style="flex:1; min-width:0; font-size:12.5px;"><strong>${esc(p.name)}</strong> <span style="color:var(--text-muted);">${esc(p.brand)}</span></span>
+        ${owned ? '<span class="pill-meta">Owned</span>' : ''}
+      </button>`).join('');
+    list.querySelectorAll('[data-mf-hit]').forEach(b => b.addEventListener('click', () => {
+      const { p } = hits[Number(b.dataset.mfHit)];
+      setTarget(p.hex, `${p.name} (${p.brand})`);
+      s.source = '';
+      renderSource();
+    }));
+  }
+
+  // ---------------- Search + results ----------------
+  function scheduleSearch(delay) {
+    clearTimeout(searchTimer);
+    const res = root()?.querySelector('#mf-results');
+    if (res && !res.firstElementChild) res.innerHTML = '<div class="mf-hint" style="padding:18px; text-align:center;">Finding mixes…</div>';
+    searchTimer = setTimeout(runSearch, delay);
+  }
+
+  function runSearch() {
+    if (!root()) return;
+    const paints = mixablePaints(s.includeLow);
+    s.result = paints.length >= 2
+      ? findMixRecipes(s.hex, paints, { maxPaints: s.maxPaints, maxParts: s.fine ? 12 : 6, limit: 5 })
+      : null;
+    s.ownedCount = paints.length;
+    renderResults();
+  }
+
+  function renderResults() {
+    const r = root();
+    if (!r) return;
+    const box = r.querySelector('#mf-results');
+    const res = s.result;
+    if (!res) {
+      box.innerHTML = `<div class="empty-state" style="padding:22px;"><p style="font-size:13px; color:var(--text-muted);">Add at least two base or layer paints to your rack (marked in stock) and the finder can start mixing.</p></div>`;
+      return;
+    }
+    const c = res.closest;
+    const closestHtml = c ? `
+      <div class="mf-closest">
+        <span class="swatch-dot" style="background:${esc(c.hex)}; width:22px; height:22px; flex-shrink:0;"></span>
+        <span style="flex:1; min-width:0; font-size:12.5px;">${c.deltaE <= 2.6 ? '<strong style="color:var(--emerald);">You already own a near-exact match:</strong>' : 'Closest single paint you own:'} <strong>${esc(c.paint.name)}</strong> <span style="color:var(--text-muted);">(${esc(c.paint.brand || '')})</span></span>
+        <span class="mf-q" data-tone="${esc(c.tone)}">${c.similarity}%</span>
+      </div>` : '';
+    if (!res.recipes.length) {
+      box.innerHTML = closestHtml + '<div class="mf-hint" style="padding:14px;">No useful mixes found from your paints.</div>';
+      return;
+    }
+    box.innerHTML = `
+      ${closestHtml}
+      <div class="mf-results-head">
+        <span class="field-label" style="margin:0;">Try these mixes</span>
+        <span style="font-size:11.5px; color:var(--text-muted);">from ${s.ownedCount} paints you own</span>
+      </div>
+      <div class="mf-cards">
+        ${res.recipes.map((rec, i) => cardHtml(rec, i)).join('')}
+      </div>`;
+    box.querySelectorAll('[data-mf-save]').forEach(b => b.addEventListener('click', () => {
+      const i = Number(b.dataset.mfSave);
+      s.saveIdx = s.saveIdx === i ? -1 : i;
+      if (s.saveIdx >= 0) s.name = defaultName();
+      renderResults();
+      root()?.querySelector('#mf-save-name')?.focus();
+    }));
+    bindSaveForm(box);
+  }
+
+  function defaultName() {
+    return `Mix: ${s.label ? s.label.replace(/\s*\(.*\)$/, '') : s.hex}`;
+  }
+
+  function cardHtml(rec, i) {
+    const total = rec.totalParts;
+    return `
+      <div class="mf-card" data-mf-card="${i}">
+        <div class="mf-compare" aria-label="Target versus predicted mix">
+          <div style="background:${esc(s.hex)};"><span>Target</span></div>
+          <div style="background:${esc(rec.hex)};"><span>Mix</span></div>
+        </div>
+        <div class="mf-card-body">
+          <div class="mf-card-head">
+            <span class="mf-ratio">${esc(ratioText(rec.components))}</span>
+            <span class="mf-q" data-tone="${esc(rec.tone)}">${esc(rec.label)} · ${rec.similarity}%</span>
+            <span class="mf-de" title="CIEDE2000 color difference: under 2 is hard to see, over 10 is clearly different">ΔE ${rec.deltaE}</span>
+          </div>
+          <div class="mf-bar" aria-hidden="true">
+            ${rec.components.map(c => `<span style="flex:${c.parts}; background:${esc(normalizeHex(c.paint.hex))};"></span>`).join('')}
+          </div>
+          <div class="mf-rows">
+            ${rec.components.map(c => `
+              <div class="mf-row">
+                <span class="mf-parts">${c.parts}</span>
+                <span class="swatch-dot" style="background:${esc(normalizeHex(c.paint.hex))}; width:18px; height:18px; flex-shrink:0;"></span>
+                <span class="truncate" style="flex:1; min-width:0; font-size:12.5px;"><strong>${esc(c.paint.name)}</strong> <span style="color:var(--text-muted);">${esc(c.paint.brand || '')}</span></span>
+                <span style="font-size:11px; color:var(--text-muted);">${c.parts === 1 ? 'part' : 'parts'}</span>
+              </div>`).join('')}
+          </div>
+          <div style="font-size:11.5px; color:var(--text-muted);">${rec.components.length} paints · ${total} parts in total</div>
+          ${rec.notes.map(n => `<div class="mf-note">${esc(n)}</div>`).join('')}
+          <div style="display:flex; justify-content:flex-end;">
+            <button type="button" class="btn btn-sm ${s.saveIdx === i ? 'btn-secondary' : 'btn-soft'}" data-mf-save="${i}">${s.saveIdx === i ? 'Cancel' : '💾 Save as recipe'}</button>
+          </div>
+          ${s.saveIdx === i ? saveFormHtml() : ''}
+        </div>
+      </div>`;
+  }
+
+  function saveFormHtml() {
+    return `
+      <div class="mf-save stack-sm">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="chip ${s.dest === 'new' ? 'active' : ''}" data-mf-dest="new">New recipe</button>
+          <button type="button" class="chip ${s.dest === 'add' ? 'active' : ''}" data-mf-dest="add" ${store.state.recipes.length ? '' : 'disabled'}>Add to a recipe</button>
+        </div>
+        ${s.dest === 'new' ? `
+          <div class="bl-form">
+            <div><label class="field-label" for="mf-save-name">Recipe name</label><input id="mf-save-name" class="input" value="${esc(s.name)}" /></div>
+            <div><label class="field-label" for="mf-save-folder">Folder</label><select id="mf-save-folder" class="select">${store.state.folders.map(f => `<option value="${esc(f.id)}" ${f.id === s.folderId ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}</select></div>
+          </div>` : `
+          <div class="bl-form">
+            <div><label class="field-label" for="mf-save-target">Recipe</label><select id="mf-save-target" class="select">${store.state.recipes.map(r => `<option value="${esc(r.id)}" ${r.id === s.targetRecipeId ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></div>
+            <div><label class="field-label" for="mf-save-part">Part name</label><input id="mf-save-part" class="input" value="${esc(s.partName)}" /></div>
+          </div>`}
+        <div style="display:flex; justify-content:flex-end;">
+          <button type="button" class="btn btn-primary btn-sm" id="mf-save-go">Save</button>
+        </div>
+      </div>`;
+  }
+
+  function bindSaveForm(box) {
+    box.querySelectorAll('[data-mf-dest]').forEach(b => b.addEventListener('click', () => { s.dest = b.dataset.mfDest; renderResults(); }));
+    box.querySelector('#mf-save-name')?.addEventListener('input', e => { s.name = e.target.value; });
+    box.querySelector('#mf-save-folder')?.addEventListener('change', e => { s.folderId = e.target.value; });
+    box.querySelector('#mf-save-target')?.addEventListener('change', e => { s.targetRecipeId = e.target.value; });
+    box.querySelector('#mf-save-part')?.addEventListener('input', e => { s.partName = e.target.value; });
+    box.querySelector('#mf-save-go')?.addEventListener('click', save);
+  }
+
+  async function save() {
+    const rec = s.result?.recipes?.[s.saveIdx];
+    if (!rec) return;
+    const note = `Mix ${ratioText(rec.components)} to hit ${s.hex}${s.label ? ` (${s.label})` : ''}. Predicted ${rec.similarity}% match (ΔE ${rec.deltaE}); test on the palette first.`;
+    const section = {
+      partName: (s.dest === 'add' ? s.partName : 'Mixed color').trim() || 'Mixed color',
+      steps: [{
+        technique: 'Basecoat',
+        medium: 'Wet Palette',
+        note,
+        paints: rec.components.map(c => ({ paintId: c.paint.id, parts: c.parts }))
+      }]
+    };
+    const spec = {
+      name: (s.name || '').trim() || defaultName(),
+      notes: 'Built with the Mix Finder.',
+      tags: ['mix-finder'],
+      source: { type: 'mix', targetHex: s.hex, at: new Date().toISOString() },
+      sections: [section]
+    };
+    const { recipe } = RT.buildRecipeFromSpec(spec, { folderId: s.folderId });
+    let savedId = recipe.id;
+    if (s.dest === 'add') {
+      const target = store.state.recipes.find(r => r.id === s.targetRecipeId);
+      if (!target) return toast('Pick a recipe to add the mix to', 'error');
+      target.sections = [...(target.sections || []), ...recipe.sections];
+      savedId = target.id;
+    } else {
+      store.state.recipes.push(recipe);
+    }
+    await store.persist();
+    if (opts.onSaved) opts.onSaved(savedId);
+    closeModal();
+    store.notify();
+    toast(s.dest === 'add' ? `Added the mix to "${store.state.recipes.find(r => r.id === savedId)?.name}"` : `Saved "${recipe.name}"`, 'success');
+  }
+
+  showModal('🎯 Mix Finder', '<div></div>', { xl: true });
+  shell();
+}
+
+return { openMixFinder, searchPaints };
+})();
+
 // --- Module: src/views/sessionPrep.js ---
 __modules['src/views/sessionPrep.js'] = (function () {
 // ==========================================================================
@@ -15097,6 +15923,7 @@ function renderRecipesView() {
           <button id="btn-paste-recipe" type="button" class="btn btn-sm btn-soft" title="Paste plain-language paint notes or tutorial text to build a recipe">Text</button>
           <button id="btn-photo-recipe" type="button" class="btn btn-sm btn-soft" title="Build a recipe from a photo of a painted miniature">📷 From Photo</button>
           <button id="btn-blend-ladder" type="button" class="btn btn-sm btn-soft" title="Mix two paints into an even shadow-to-highlight ladder">🎚 Blend Ladder</button>
+          <button id="btn-mix-finder" type="button" class="btn btn-sm btn-soft" title="Pick a target color and get paint mixes from your rack">🎯 Mix Finder</button>
           <button id="btn-preset-recipes" type="button" class="btn btn-sm btn-soft">📚 Preset Schemes (${PRESET_RECIPES.length})</button>
           <label class="btn btn-sm btn-secondary" style="cursor:pointer;" title="Import portable single-recipe JSON">
             <span>⬆ Import Scheme</span>
@@ -15192,6 +16019,9 @@ function renderRecipesView() {
 
   document.getElementById('btn-preset-recipes').addEventListener('click', openPresetRecipesModal);
   document.getElementById('btn-blend-ladder').addEventListener('click', () => __modules['src/views/schemeTools.js'].openBlendLadder({
+    onSaved: id => { studioSelectedId = id; }
+  }));
+  document.getElementById('btn-mix-finder').addEventListener('click', () => __modules['src/views/mixFinder.js'].openMixFinder({
     onSaved: id => { studioSelectedId = id; }
   }));
   document.getElementById('btn-photo-recipe').addEventListener('click', () => openPhotoRecipeWizard({

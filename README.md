@@ -38,6 +38,10 @@ Everything runs in your browser. Photos are never uploaded anywhere.
 
 Tap **🎚 Blend Ladder**, pick a dark paint and a light one (or let it suggest one), and optionally a middle paint. It builds a 3 to 7 step ladder using simple wet-palette ratios like 2:1, spaced evenly in color, and tells you when a paint you already own matches a mixed step. Save it as a new recipe or add it to an existing one.
 
+## Mix Finder
+
+Tap **🎯 Mix Finder** in Recipes and set a target color: use the color picker, type a hex code, search any paint in the catalog (handy for paints you don't own), tap a spot on a photo, or use the screen eyedropper on desktop Chrome/Edge. It tries mixes of 2 to 5 of your in-stock base and layer paints in small part ratios (like 3 : 1 : 1) and shows the best few with the target and predicted mix side by side, a match score (CIEDE2000 ΔE), and tips such as "add the black last". Mixing is predicted with a pigment model (spectral reflectance + Kubelka-Munk, data from spectral.js, MIT) rather than averaging RGB, so blue and yellow make green. It's a starting point: test a small mix on your palette. Save any result as a recipe step.
+
 ## Rack Audit & Rack Map
 
 On the **Paint Rack**, tap **✅ Rack Audit** to go through your paints one at a time and tap (or swipe) **In stock**, **Low** or **Out**. You can stop and resume, and the summary lets you undo everything. Paints marked Out go on your Shopping List.
@@ -74,6 +78,7 @@ npm install && npx playwright install chromium
 node --test sync-e2e.test.mjs                    # two simulated devices in a real browser
 node --test photo-recipe-e2e.test.mjs            # photo recipes and conversions in a real browser
 node --test paint-tools-e2e.test.mjs rack-audit-e2e.test.mjs   # Blend Ladder, Rack Audit
+node --test mix-finder-e2e.test.mjs                             # Mix Finder
 node --test feature-pack-e2e.test.mjs            # Pull Paints, Rack Map, Photo Analyzer, Backlog, QR/Print
 ```
 
