@@ -1830,6 +1830,99 @@ body.ra-open { overflow: hidden; }
 .bulk-recipe-opt.is-on { border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.1); color: var(--accent-text); }
 .bulk-recipe-name { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
 .bulk-recipe-dots { display: inline-flex; gap: 3px; flex-shrink: 0; }
+
+/* Inline Status Select Pill (Home cards, Queue rows, Focus top bar) */
+.status-select-pill {
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 22px 4px 10px;
+  line-height: 1.2;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%23cbd5e1' d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  max-width: 155px;
+  transition: filter 0.12s ease, transform 0.1s ease;
+}
+.status-select-pill:hover { filter: brightness(1.15); }
+.status-select-pill option { background: #111827; color: #f1f5f9; }
+.status-pill-group { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.status-adv-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; border-radius: 999px;
+  background: var(--bg-elevated); border: 1px solid var(--border-subtle);
+  color: var(--text-secondary); font-size: 12px; font-weight: 700;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+.status-adv-btn:hover { background: var(--emerald-soft); border-color: var(--emerald-border); color: #6ee7b7; }
+
+/* Home Bulk Select Mode */
+.card.bulk-selected {
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35);
+}
+.bulk-select-bar {
+  position: sticky;
+  top: 66px;
+  z-index: 25;
+  background: rgba(15, 23, 42, 0.96);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  border-radius: var(--radius-lg);
+  padding: 10px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+.bulk-select-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.card-select-chk {
+  width: 20px; height: 20px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0;
+}
+
+/* Focus Mode Drying Timer & All-Done Banner */
+.dry-timer-row {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 8px; padding-top: 10px; margin-top: 10px; border-top: 1px solid var(--border-subtle);
+}
+.dry-timer-active {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 4px 10px; border-radius: 999px;
+  background: rgba(56, 189, 248, 0.15); border: 1px solid rgba(56, 189, 248, 0.4);
+  color: #7dd3fc; font-size: 12.5px; font-weight: 700;
+}
+.desk-done-banner {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 12px 14px; border-radius: var(--radius-lg);
+  background: rgba(6, 95, 70, 0.25); border: 1px solid rgba(16, 185, 129, 0.45);
+}
+
+/* Quick-Add Master Catalog Divider & Paste Recipe Preview */
+.qa-group-hdr {
+  padding: 5px 10px; font-size: 10px; font-weight: 800; text-transform: uppercase;
+  letter-spacing: 0.06em; color: var(--text-muted); background: var(--bg-inset);
+  border-top: 1px solid var(--border-subtle);
+}
+.parse-sec-card {
+  background: var(--bg-inset); border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px;
+}
+.parse-step-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 8px; border-radius: var(--radius-md); background: var(--bg-surface);
+  border: 1px solid var(--border-subtle); font-size: 12.5px;
+}
+.parse-match-badge {
+  font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; white-space: nowrap;
+}
+.parse-match-rack { background: rgba(6, 95, 70, 0.3); color: #6ee7b7; }
+.parse-match-master { background: rgba(14, 116, 144, 0.3); color: #7dd3fc; }
+.parse-match-none { background: rgba(159, 18, 57, 0.28); color: #fda4af; }
   </style>
 </head>
 <body>
@@ -7912,7 +8005,10 @@ const store = {
     stepIdx: 0,
     photoFilter: 'original',
     wakeLockActive: false,
-    voiceActive: false
+    voiceActive: false,
+    autoAdvance: true,
+    dryEndsAt: null,
+    dryLabel: ''
   },
 
   undoStack: [],
@@ -10422,10 +10518,79 @@ __modules['src/views/deskMode.js'] = (function () {
 const { findClosestPaints } = __modules['src/utils/color.js'];
 const { compressImageFile, loadImage, renderFilteredPhotoToCanvas } = __modules['src/utils/image.js'];
 const { uid } = __modules['src/db/storage.js'];
-const { store, STATUS_LABELS, formatHMS, formatMinutes, esc, toast } = __modules['src/state/store.js'];
+const { store, STATUS_FLOW, STATUS_LABELS, STOCK_LABELS, formatHMS, formatMinutes, esc, toast } = __modules['src/state/store.js'];
 const { startTimerForJob, stopAndLogTimer } = __modules['src/state/timer.js'];
 let wakeLockSentinel = null;
 let speechRecognizer = null;
+let dryTimerInterval = null;
+
+function formatMMSS(ms) {
+  const totalSec = Math.max(0, Math.ceil(ms / 1000));
+  const m = String(Math.floor(totalSec / 60)).padStart(2, '0');
+  const s = String(totalSec % 60).padStart(2, '0');
+  return `${m}:${s}`;
+}
+
+function playDryChime() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    [660, 880].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.08, ctx.currentTime + i * 0.16);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.16 + 0.3);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + i * 0.16);
+      osc.stop(ctx.currentTime + i * 0.16 + 0.32);
+    });
+  } catch { /* ignore audio block */ }
+}
+
+function syncDryTimerLoop() {
+  if (dryTimerInterval) {
+    clearInterval(dryTimerInterval);
+    dryTimerInterval = null;
+  }
+  const ds = store.deskState;
+  if (!ds.dryEndsAt) return;
+  const tick = () => {
+    const rem = ds.dryEndsAt - Date.now();
+    if (rem <= 0) {
+      const lbl = ds.dryLabel || 'Dry timer';
+      ds.dryEndsAt = null;
+      ds.dryLabel = '';
+      clearInterval(dryTimerInterval);
+      dryTimerInterval = null;
+      playDryChime();
+      toast(`${lbl} finished — ready for next coat!`, 'success');
+      if (ds.open) renderDeskOverlay();
+      return;
+    }
+    const el = document.getElementById('desk-dry-clock');
+    if (el) el.textContent = formatMMSS(rem);
+  };
+  tick();
+  dryTimerInterval = setInterval(tick, 500);
+}
+
+function startDryTimer(minutes) {
+  store.deskState.dryEndsAt = Date.now() + minutes * 60 * 1000;
+  store.deskState.dryLabel = `${minutes}m dry timer`;
+  syncDryTimerLoop();
+  renderDeskOverlay();
+}
+
+function cancelDryTimer() {
+  store.deskState.dryEndsAt = null;
+  store.deskState.dryLabel = '';
+  syncDryTimerLoop();
+  renderDeskOverlay();
+}
 
 async function acquireWakeLock() {
   if (!('wakeLock' in navigator)) {
@@ -10596,10 +10761,28 @@ async function closeDeskMode() {
   }
 }
 
+function advanceDeskToNextIncomplete(job) {
+  const ds = store.deskState;
+  if (!ds.autoAdvance) return;
+  const steps = store.getFlattenedJobSteps(job);
+  if (!steps.length) return;
+  const doneSet = new Set(job.completedSteps || []);
+  // Prefer next incomplete step after current index, else wrap around
+  for (let i = ds.stepIdx + 1; i < steps.length; i++) {
+    if (!doneSet.has(steps[i].stepKey)) {
+      ds.stepIdx = i;
+      return;
+    }
+  }
+  const firstUnchecked = steps.findIndex(s => !doneSet.has(s.stepKey));
+  if (firstUnchecked >= 0) ds.stepIdx = firstUnchecked;
+}
+
 async function toggleDeskStepComplete(job, stepKey) {
   job.completedSteps = job.completedSteps || [];
   job.batchMatrix = job.batchMatrix || {};
   const count = Math.max(1, job.modelCount || 1);
+  let markedDone = false;
 
   if (job.completedSteps.includes(stepKey)) {
     job.completedSteps = job.completedSteps.filter(k => k !== stepKey);
@@ -10607,7 +10790,9 @@ async function toggleDeskStepComplete(job, stepKey) {
   } else {
     job.completedSteps.push(stepKey);
     job.batchMatrix[stepKey] = Array.from({ length: count }, (_, i) => i);
+    markedDone = true;
   }
+  if (markedDone) advanceDeskToNextIncomplete(job);
   job.updatedAt = Date.now();
   await store.persist();
   store.notify();
@@ -10625,11 +10810,16 @@ async function toggleDeskBatchModel(job, stepKey, modelIdx) {
   const arr = [...cur].sort((a, b) => a - b);
   job.batchMatrix[stepKey] = arr;
 
+  let completedNow = false;
   if (arr.length >= count) {
-    if (!job.completedSteps.includes(stepKey)) job.completedSteps.push(stepKey);
+    if (!job.completedSteps.includes(stepKey)) {
+      job.completedSteps.push(stepKey);
+      completedNow = true;
+    }
   } else {
     job.completedSteps = job.completedSteps.filter(k => k !== stepKey);
   }
+  if (completedNow) advanceDeskToNextIncomplete(job);
 
   job.updatedAt = Date.now();
   await store.persist();
@@ -10683,16 +10873,21 @@ async function renderDeskOverlay() {
 
   const doneStepsCount = steps.filter(s => (job.completedSteps || []).includes(s.stepKey)).length;
   const pct = steps.length ? Math.round((doneStepsCount / steps.length) * 100) : 0;
+  const allStepsDone = steps.length > 0 && doneStepsCount === steps.length;
   const activePhoto = (job.photos || [])[0] || null;
+  const dryRem = ds.dryEndsAt ? Math.max(0, ds.dryEndsAt - Date.now()) : 0;
 
   root.innerHTML = `
     <div class="desk-overlay">
       <!-- Top Bar -->
       <div class="desk-topbar">
-        <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+        <div style="display:flex; align-items:center; gap:8px; min-width:0; flex-wrap:wrap;">
           <span class="badge status-wip" style="padding:4px 10px; font-size:12px;">FOCUS</span>
-          <select id="desk-job-select" class="select select-sm" style="width:auto; max-width:260px; font-weight:700;">
+          <select id="desk-job-select" class="select select-sm" style="width:auto; max-width:240px; font-weight:700;">
             ${store.state.jobs.map(j => `<option value="${esc(j.id)}" ${j.id === job.id ? 'selected' : ''}>${esc(j.title)} (${STATUS_LABELS[j.status]})</option>`).join('')}
+          </select>
+          <select id="desk-status-select" class="status-select-pill status-${job.status}" aria-label="Job stage" title="Change job stage">
+            ${STATUS_FLOW.map(s => `<option value="${s}" ${job.status === s ? 'selected' : ''}>${STATUS_LABELS[s]}</option>`).join('')}
           </select>
         </div>
 
@@ -10712,6 +10907,16 @@ async function renderDeskOverlay() {
       <div class="desk-grid">
         <!-- Left Column: Active Step & Batch Progress -->
         <div class="desk-col stack-md">
+          ${allStepsDone && job.status !== 'done' ? `
+            <div class="desk-done-banner">
+              <div>
+                <p style="font-size:13.5px; font-weight:800; color:#6ee7b7;">All ${steps.length} recipe steps complete!</p>
+                <p style="font-size:12px; color:var(--text-secondary);">Ready to mark "${esc(job.title)}" as Complete?</p>
+              </div>
+              <button id="desk-mark-job-done" type="button" class="btn btn-sm btn-emerald">✓ Mark Complete</button>
+            </div>
+          ` : ''}
+
           ${current ? `
             <div class="desk-step-hero stack-md">
               <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
@@ -10721,9 +10926,15 @@ async function renderDeskOverlay() {
                   </p>
                   <p style="font-size:12px; color:var(--text-muted);">Step ${ds.stepIdx + 1} of ${steps.length} (${pct}% scheme complete)</p>
                 </div>
-                <span class="badge ${(job.completedSteps || []).includes(current.stepKey) ? 'status-done' : 'status-unbuilt'}" style="font-size:12px; padding:4px 12px;">
-                  ${(job.completedSteps || []).includes(current.stepKey) ? '✓ Completed' : 'In Progress'}
-                </span>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <label style="display:inline-flex; align-items:center; gap:5px; font-size:11.5px; color:var(--text-secondary); cursor:pointer;" title="Automatically jump to the next incomplete step when you mark a step done">
+                    <input id="desk-auto-advance" type="checkbox" ${ds.autoAdvance ? 'checked' : ''} style="accent-color:var(--accent); width:14px; height:14px;" />
+                    <span>Auto-next</span>
+                  </label>
+                  <span class="badge ${(job.completedSteps || []).includes(current.stepKey) ? 'status-done' : 'status-unbuilt'}" style="font-size:12px; padding:4px 12px;">
+                    ${(job.completedSteps || []).includes(current.stepKey) ? '✓ Completed' : 'In Progress'}
+                  </span>
+                </div>
               </div>
 
               <div style="display:flex; align-items:center; gap:16px;">
@@ -10740,21 +10951,27 @@ async function renderDeskOverlay() {
 
               ${current.info.isMix ? `
                 <div class="panel-inset stack-sm">
-                  <p style="font-size:11.5px; font-weight:700; color:var(--text-secondary); text-transform:uppercase;">Mix Formula Breakdown</p>
+                  <p style="font-size:11.5px; font-weight:700; color:var(--text-secondary); text-transform:uppercase;">Mix Formula Breakdown · Tap stock to flag Low/Out</p>
                   <div style="display:flex; flex-wrap:wrap; gap:8px;">
                     ${current.info.detailed.map(d => `
                       <div style="display:flex; align-items:center; gap:8px; padding:6px 10px; border-radius:8px; background:var(--bg-surface); border:1px solid var(--border-subtle);">
                         <span class="swatch-dot" style="background:${esc(d.paint.hex)};"></span>
                         <span style="font-size:13px;"><strong>${d.parts} pt</strong> ${esc(d.paint.name)} <span style="color:var(--text-muted); font-size:11px;">(${esc(d.paint.brand)})</span></span>
+                        <button type="button" data-desk-cycle-stock="${esc(d.paint.id)}" class="badge stock-${d.paint.stock}" title="Tap to cycle stock (In Stock → Low → Out)" style="cursor:pointer;">${STOCK_LABELS[d.paint.stock]}</button>
                       </div>
                     `).join('')}
                   </div>
                 </div>
               ` : current.info.detailed[0]?.paint ? `
-                <p style="font-size:13px; color:var(--text-secondary);">
-                  Brand: <strong>${esc(current.info.detailed[0].paint.brand)}</strong>
-                  ${current.info.detailed[0].paint.productNumber ? ` · SKU <span class="mono">${esc(current.info.detailed[0].paint.productNumber)}</span>` : ''}
-                </p>
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                  <p style="font-size:13px; color:var(--text-secondary);">
+                    Brand: <strong>${esc(current.info.detailed[0].paint.brand)}</strong>
+                    ${current.info.detailed[0].paint.productNumber ? ` · SKU <span class="mono">${esc(current.info.detailed[0].paint.productNumber)}</span>` : ''}
+                  </p>
+                  <button type="button" data-desk-cycle-stock="${esc(current.info.detailed[0].paint.id)}" class="badge stock-${current.info.detailed[0].paint.stock}" title="Tap to cycle bottle stock (In Stock → Low → Out)" style="cursor:pointer;">
+                    Bottle: ${STOCK_LABELS[current.info.detailed[0].paint.stock]}
+                  </button>
+                </div>
               ` : ''}
 
               ${current.step.note ? `
@@ -10840,18 +11057,36 @@ async function renderDeskOverlay() {
 
         <!-- Right Column: Live Timer + Reference & Value Inspector -->
         <div class="desk-col stack-md">
-          <div class="card card-pad" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px;">
-            <div>
-              <p style="font-size:11.5px; color:var(--text-muted); text-transform:uppercase; font-weight:700;">Live Session Timer · Total Logged: ${formatMinutes(store.jobTotalMinutes(job))}</p>
-              <p id="desk-live-clock" class="mono" style="font-size:32px; font-weight:800; letter-spacing:0.03em; margin-top:2px;">
-                ${isTiming ? formatHMS(Date.now() - store.state.activeTimer.startedAt) : '00:00:00'}
-              </p>
+          <div class="card card-pad">
+            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px;">
+              <div>
+                <p style="font-size:11.5px; color:var(--text-muted); text-transform:uppercase; font-weight:700;">Live Session Timer · Total Logged: ${formatMinutes(store.jobTotalMinutes(job))}</p>
+                <p id="desk-live-clock" class="mono" style="font-size:32px; font-weight:800; letter-spacing:0.03em; margin-top:2px;">
+                  ${isTiming ? formatHMS(Date.now() - store.state.activeTimer.startedAt) : '00:00:00'}
+                </p>
+              </div>
+              <div style="display:flex; gap:8px;">
+                ${isTiming
+                  ? `<button id="desk-timer-stop" type="button" class="btn btn-lg btn-primary">Pause & Log</button>`
+                  : `<button id="desk-timer-start" type="button" class="btn btn-lg btn-primary">▶ Start Timer</button>`
+                }
+              </div>
             </div>
-            <div style="display:flex; gap:8px;">
-              ${isTiming
-                ? `<button id="desk-timer-stop" type="button" class="btn btn-lg btn-primary">Pause & Log</button>`
-                : `<button id="desk-timer-start" type="button" class="btn btn-lg btn-primary">▶ Start Timer</button>`
-              }
+            <div class="dry-timer-row">
+              <span style="font-size:11.5px; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Dry Timer (Wash / Varnish)</span>
+              ${dryRem > 0 ? `
+                <div class="dry-timer-active">
+                  <span>⏳</span>
+                  <span id="desk-dry-clock" class="mono">${formatMMSS(dryRem)}</span>
+                  <button id="desk-dry-cancel" type="button" class="btn btn-sm btn-ghost" style="min-height:22px; padding:0 6px; font-size:11px; color:inherit;">✕</button>
+                </div>
+              ` : `
+                <div style="display:flex; gap:6px;">
+                  <button type="button" data-desk-dry="5" class="btn btn-sm btn-secondary" style="min-height:28px; padding:0 10px;">5m</button>
+                  <button type="button" data-desk-dry="10" class="btn btn-sm btn-secondary" style="min-height:28px; padding:0 10px;">10m</button>
+                  <button type="button" data-desk-dry="15" class="btn btn-sm btn-secondary" style="min-height:28px; padding:0 10px;">15m</button>
+                </div>
+              `}
             </div>
           </div>
 
@@ -10925,6 +11160,52 @@ async function renderDeskOverlay() {
   document.getElementById('desk-job-select')?.addEventListener('change', e => {
     openDeskMode(e.target.value);
   });
+
+  document.getElementById('desk-status-select')?.addEventListener('change', async e => {
+    const nextStatus = e.target.value;
+    if (!STATUS_FLOW.includes(nextStatus)) return;
+    job.status = nextStatus;
+    if (nextStatus === 'done') job.completedAt = job.completedAt || new Date().toISOString().slice(0, 10);
+    else delete job.completedAt;
+    job.updatedAt = Date.now();
+    await store.persist();
+    store.notify();
+    renderDeskOverlay();
+    toast(`${job.title} → ${STATUS_LABELS[nextStatus]}`, 'success');
+  });
+
+  document.getElementById('desk-mark-job-done')?.addEventListener('click', async () => {
+    job.status = 'done';
+    job.completedAt = job.completedAt || new Date().toISOString().slice(0, 10);
+    job.updatedAt = Date.now();
+    await store.persist();
+    store.notify();
+    renderDeskOverlay();
+    toast(`${job.title} → ${STATUS_LABELS.done}`, 'success');
+  });
+
+  document.getElementById('desk-auto-advance')?.addEventListener('change', e => {
+    ds.autoAdvance = e.target.checked;
+  });
+
+  root.querySelectorAll('[data-desk-cycle-stock]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const p = store.getPaint(btn.dataset.deskCycleStock);
+      if (!p) return;
+      const order = ['in_stock', 'low', 'out'];
+      p.stock = order[(order.indexOf(p.stock) + 1) % order.length];
+      await store.persist();
+      store.notify();
+      renderDeskOverlay();
+      toast(`${p.name} marked ${STOCK_LABELS[p.stock]}`, p.stock === 'out' ? 'info' : 'success');
+    });
+  });
+
+  root.querySelectorAll('[data-desk-dry]').forEach(btn => {
+    btn.addEventListener('click', () => startDryTimer(Number(btn.dataset.deskDry)));
+  });
+  document.getElementById('desk-dry-cancel')?.addEventListener('click', cancelDryTimer);
+  if (ds.dryEndsAt) syncDryTimerLoop();
 
   document.getElementById('desk-wakelock-btn')?.addEventListener('click', async () => {
     if (ds.wakeLockActive) await releaseWakeLock();
@@ -13569,6 +13850,332 @@ async function checkIncomingSharedRecipe({ onImported } = {}) {
 return { encodeQrMatrix, generateQrSvg, encodeRecipeToHash, decodeRecipeFromHash, buildPrintableRecipeHtml, printRecipeCard, openShareRecipeModal, checkIncomingSharedRecipe };
 })();
 
+// --- Module: src/utils/recipeParser.js ---
+__modules['src/utils/recipeParser.js'] = (function () {
+// ==========================================================================
+// Zero-Backend Plain-Language Recipe Parser & Smart Technique Inference:
+// Parses pasted tutorial notes (YouTube/Reddit/Discord) into structured
+// sections, steps, mix ratios, techniques, notes, and fuzzy-matched paints
+// against the user's Paint Rack first, then the Master Catalog.
+// ==========================================================================
+
+const SAMPLE_TEXT_RECIPE = `Armor: Macragge Blue -> wash Nuln Oil -> Calgar Blue -> edge highlight Fenrisian Grey
+Gold Trim: Retributor Armour -> recess shade Reikland Fleshshade -> 1:1 Liberator Gold + Stormhost Silver
+Leather: Rhinox Hide -> drybrush Gorthor Brown (light pass)`;
+
+const TECHNIQUE_PATTERNS = [
+  { re: /\b(?:recess\s*shade|pin\s*wash|panel\s*line|recess\s*wash)\b/i, tech: 'Recess Shade' },
+  { re: /\b(?:all[\s-]*over\s*wash|wash(?:ed)?|shade(?:d)?)\b/i, tech: 'All-Over Wash' },
+  { re: /\b(?:edge\s*highlight(?:s|ed|ing)?|edge)\b/i, tech: 'Edge Highlight' },
+  { re: /\b(?:dry\s*brush(?:ed|ing)?|overbrush(?:ed|ing)?)\b/i, tech: 'Drybrush' },
+  { re: /\b(?:contrast|speed\s*paint|xpress|slapchop)\b/i, tech: 'Contrast / Speedpaint' },
+  { re: /\b(?:glaze(?:d|s|ing)?|filter)\b/i, tech: 'Glaze' },
+  { re: /\b(?:air\s*brush(?:ed|ing)?|zenithal)\b/i, tech: 'Airbrush' },
+  { re: /\b(?:wet\s*blend(?:ed|ing)?|blend(?:ed|ing)?)\b/i, tech: 'Wet Blend' },
+  { re: /\b(?:stippl(?:e|ed|ing)|sponge(?:d|ing)?)\b/i, tech: 'Stipple / Sponge' },
+  { re: /\b(?:weather(?:ed|ing)?|enamel|oil\s*wash|streaking|pigment)\b/i, tech: 'Weathering / Enamel' },
+  { re: /\b(?:base\s*coat(?:ed|ing)?|base|prime(?:d|r)?|undercoat)\b/i, tech: 'Basecoat' },
+  { re: /\b(?:layer(?:ed|ing)?|highlight(?:s|ed|ing)?|midtone)\b/i, tech: 'Layer' }
+];
+
+const BRAND_PREFIX_RE = /^(?:citadel|gw|games\s+workshop|vallejo|vmc|vgc|vma|ak(?:\s+interactive)?|pro\s*acryl|monument|army\s+painter|ap|fanatic|warpaints?|two\s+thin\s+coats|ttc|scale\s*75|s75|p3|reaper|tamiya|golden(?:\s+soflat)?)\s*[-:–]?\s+/i;
+
+function normalizeText(str) {
+  return String(str || '')
+    .toLowerCase()
+    .replace(/['’`]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+function inferTechniqueFromPaint(paint, stepIndex = 0, explicitHint = '') {
+  if (explicitHint) {
+    for (const { re, tech } of TECHNIQUE_PATTERNS) {
+      if (re.test(explicitHint)) return tech;
+    }
+  }
+  const pType = String(paint?.paintType || '').toLowerCase();
+  if (pType === 'shade') return 'All-Over Wash';
+  if (pType === 'contrast') return 'Contrast / Speedpaint';
+  if (pType === 'dry') return 'Drybrush';
+  if (pType === 'air') return 'Airbrush';
+  if (pType === 'technical' || pType === 'pigment') return 'Weathering / Enamel';
+  if (stepIndex === 0) return 'Basecoat';
+  return 'Layer';
+}
+
+function scorePaintCandidate(queryNorm, queryTokens, candidate) {
+  const nameNorm = normalizeText(candidate.name);
+  if (!nameNorm) return 0;
+  if (nameNorm === queryNorm) return 100;
+
+  const fullNorm = normalizeText(`${candidate.brand || ''} ${candidate.name}`);
+  if (fullNorm === queryNorm) return 99;
+
+  const skuNorm = normalizeText(candidate.productNumber || '');
+  if (skuNorm && skuNorm.length >= 3 && skuNorm === queryNorm) return 98;
+
+  if (nameNorm.startsWith(queryNorm) && queryNorm.length >= 4 && queryNorm.length / nameNorm.length >= 0.5) {
+    return 86 + Math.min(8, Math.round((queryNorm.length / nameNorm.length) * 8));
+  }
+  if (queryNorm.includes(nameNorm) && nameNorm.length >= 5 && nameNorm.length / queryNorm.length >= 0.65) {
+    return 84 + Math.min(8, Math.round((nameNorm.length / queryNorm.length) * 8));
+  }
+  if (nameNorm.includes(queryNorm) && queryNorm.length >= 4 && queryNorm.length / nameNorm.length >= 0.5) {
+    return 78 + Math.min(8, Math.round((queryNorm.length / nameNorm.length) * 8));
+  }
+
+  const candTokens = nameNorm.split(' ').filter(Boolean);
+  if (!queryTokens.length || !candTokens.length) return 0;
+
+  let matched = 0;
+  let partial = 0;
+  for (const qt of queryTokens) {
+    if (candTokens.includes(qt)) {
+      matched += 1;
+    } else if (qt.length >= 4 && candTokens.some(ct => ct.startsWith(qt) || qt.startsWith(ct))) {
+      partial += 0.7;
+    }
+  }
+  const overlap = matched + partial;
+  if (overlap <= 0) return 0;
+
+  const precision = overlap / queryTokens.length;
+  const recall = overlap / candTokens.length;
+  const f1 = (2 * precision * recall) / (precision + recall);
+  return Math.round(f1 * 82);
+}
+
+function matchPaintName(rawQuery, ownedPaints = [], masterPaints = []) {
+  const cleaned = String(rawQuery || '').trim().replace(BRAND_PREFIX_RE, '').trim();
+  const queryNorm = normalizeText(cleaned || rawQuery);
+  if (!queryNorm || queryNorm.length < 2) {
+    return { source: 'none', paint: null, masterPaint: null, confidence: 0, query: rawQuery };
+  }
+  const queryTokens = queryNorm.split(' ').filter(Boolean);
+
+  let bestRack = null;
+  let bestRackScore = 0;
+  for (const p of ownedPaints) {
+    const s = scorePaintCandidate(queryNorm, queryTokens, p);
+    if (s > bestRackScore) {
+      bestRackScore = s;
+      bestRack = p;
+    }
+  }
+
+  let bestMaster = null;
+  let bestMasterScore = 0;
+  for (const m of masterPaints) {
+    const s = scorePaintCandidate(queryNorm, queryTokens, m);
+    if (s > bestMasterScore) {
+      bestMasterScore = s;
+      bestMaster = m;
+    }
+  }
+
+  // Prefer owned rack paint unless Master Catalog is a much stronger match
+  if (bestRack && bestRackScore >= 60 && bestRackScore + 8 >= bestMasterScore) {
+    return { source: 'rack', paint: bestRack, masterPaint: null, confidence: bestRackScore, query: cleaned || rawQuery };
+  }
+  if (bestMaster && bestMasterScore >= 60) {
+    return { source: 'master', paint: null, masterPaint: bestMaster, confidence: bestMasterScore, query: cleaned || rawQuery };
+  }
+  return { source: 'none', paint: null, masterPaint: null, confidence: Math.max(bestRackScore, bestMasterScore), query: cleaned || rawQuery };
+}
+
+function extractNoteAndMedium(text) {
+  let note = '';
+  let medium = '';
+  const parens = [];
+  const stripped = text.replace(/\(([^)]+)\)/g, (_, inner) => {
+    parens.push(inner.trim());
+    return ' ';
+  });
+  for (const p of parens) {
+    if (/\b(?:thin|lahmian|medium|water|flow|glaze\s+medium|contrast\s+medium|\d+\s*:\s*\d+)\b/i.test(p)) {
+      medium = medium ? `${medium}; ${p}` : p;
+    } else {
+      note = note ? `${note}; ${p}` : p;
+    }
+  }
+  return { text: stripped.replace(/\s+/g, ' ').trim(), note, medium };
+}
+
+function stripLeadingTechnique(text) {
+  let explicitTech = '';
+  let rest = text.trim();
+  // Remove leading bullets / numbering ("1.", "-", "*", "•")
+  rest = rest.replace(/^(?:\d+[.)]\s*|[-*•]\s*)/, '').trim();
+
+  // Check for "Technique: Paint" or "Technique with Paint" or leading technique word
+  for (const { re, tech } of TECHNIQUE_PATTERNS) {
+    const leadRe = new RegExp(`^(?:${re.source})(?:\\s+(?:with|using|of|in))?(?:\\s*[:\\-–]\\s*|\\s+)`, 'i');
+    if (leadRe.test(rest)) {
+      const candidate = rest.replace(leadRe, '').trim();
+      if (candidate.length >= 2) {
+        explicitTech = tech;
+        rest = candidate;
+        break;
+      }
+    }
+  }
+  if (!explicitTech) {
+    // Also detect technique anywhere in the raw chunk (e.g. "Nuln Oil wash")
+    for (const { re, tech } of TECHNIQUE_PATTERNS) {
+      if (re.test(rest)) {
+        explicitTech = tech;
+        // Strip trailing technique word if it was appended like "Nuln Oil wash"
+        const trailRe = new RegExp(`\\s+(?:${re.source})$`, 'i');
+        const trimmed = rest.replace(trailRe, '').trim();
+        if (trimmed.length >= 2) rest = trimmed;
+        break;
+      }
+    }
+  }
+  return { explicitTech, paintText: rest };
+}
+
+function parseStepChunk(rawChunk, stepIndex, ownedPaints, masterPaints) {
+  const { text: withoutParens, note, medium } = extractNoteAndMedium(rawChunk);
+  const { explicitTech, paintText } = stripLeadingTechnique(withoutParens);
+
+  // Detect mix ratios: "2:1 Paint A + Paint B", "1:1 Paint A / Paint B", "50/50 Paint A + Paint B", or "Paint A + Paint B"
+  let ratioNums = null;
+  let body = paintText;
+
+  const ratioMatch = body.match(/^(\d+)\s*[:/]\s*(\d+)(?:\s*[:/]\s*(\d+))?\s+(.+)$/);
+  if (ratioMatch) {
+    const a = Number(ratioMatch[1]);
+    const b = Number(ratioMatch[2]);
+    const c = ratioMatch[3] ? Number(ratioMatch[3]) : null;
+    if (a === 50 && b === 50 && c === null) {
+      ratioNums = [1, 1];
+    } else {
+      ratioNums = c !== null ? [Math.max(1, a), Math.max(1, b), Math.max(1, c)] : [Math.max(1, a), Math.max(1, b)];
+    }
+    body = ratioMatch[4].trim();
+  }
+
+  let compParts = [];
+  if (/\s*\+\s*|\s+and\s+|\s*\/\s*/i.test(body)) {
+    const pieces = body.split(/\s*\+\s*|\s+and\s+|\s*\/\s*/i).map(s => s.trim()).filter(Boolean);
+    if (pieces.length >= 2) {
+      compParts = pieces.map((piece, idx) => {
+        const partPrefix = piece.match(/^(\d+)\s*(?:pt|pts|parts?)?\s+(.+)$/i);
+        const parts = partPrefix ? Math.max(1, Number(partPrefix[1])) : (ratioNums?.[idx] || 1);
+        const name = partPrefix ? partPrefix[2].trim() : piece;
+        return { parts, match: matchPaintName(name, ownedPaints, masterPaints) };
+      });
+    }
+  }
+
+  if (!compParts.length) {
+    compParts = [{ parts: 1, match: matchPaintName(body, ownedPaints, masterPaints) }];
+  }
+
+  const primaryPaint = compParts[0]?.match?.paint || compParts[0]?.match?.masterPaint || null;
+  const technique = inferTechniqueFromPaint(primaryPaint, stepIndex, explicitTech || note);
+
+  return {
+    raw: rawChunk.trim(),
+    technique,
+    medium,
+    note,
+    components: compParts
+  };
+}
+
+function splitStepsInLine(text) {
+  const cleaned = text.trim();
+  if (!cleaned) return [];
+  if (/\s*(?:->|=>|→|>)\s*/.test(cleaned)) {
+    return cleaned.split(/\s*(?:->|=>|→|>)\s*/).map(s => s.trim()).filter(Boolean);
+  }
+  if (cleaned.includes(',')) {
+    return cleaned.split(/\s*,\s*/).map(s => s.trim()).filter(Boolean);
+  }
+  return [cleaned];
+}
+
+function parsePlainTextRecipe(text, ownedPaints = [], masterPaints = []) {
+  const lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+  const sections = [];
+  let currentSec = null;
+
+  const ensureSection = name => {
+    const sec = { partName: (name || 'Main Scheme').trim(), steps: [] };
+    sections.push(sec);
+    currentSec = sec;
+    return sec;
+  };
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) continue;
+
+    // Markdown heading ("## Armor" or "# Gold Trim")
+    const mdHeading = line.match(/^#{1,4}\s+(.+)$/);
+    if (mdHeading) {
+      ensureSection(mdHeading[1].replace(/:$/, ''));
+      continue;
+    }
+
+    // Standalone header ending in ":" ("Armor:" or "Gold Trim:")
+    if (/^[A-Za-z0-9 &/()'-]{2,45}:$/.test(line) && !/^\d+:\d+/.test(line)) {
+      ensureSection(line.slice(0, -1));
+      continue;
+    }
+
+    // Inline "Section: step1 -> step2" (make sure it's not a mix ratio like "2:1 Red + Blue")
+    const colonIdx = line.indexOf(':');
+    if (colonIdx > 1 && colonIdx < 40) {
+      const before = line.slice(0, colonIdx).trim();
+      const after = line.slice(colonIdx + 1).trim();
+      const isRatio = /^\d+$/.test(before) && /^\d+/.test(after);
+      const isLeadTech = TECHNIQUE_PATTERNS.some(({ re }) => new RegExp(`^(?:${re.source})$`, 'i').test(before.replace(/^(?:\d+[.)]\s*|[-*•]\s*)/, '')));
+      if (!isRatio && !isLeadTech && after.length > 0 && !/^[-*•\d]/.test(before)) {
+        const sec = ensureSection(before);
+        const chunks = splitStepsInLine(after);
+        for (const chunk of chunks) {
+          sec.steps.push(parseStepChunk(chunk, sec.steps.length, ownedPaints, masterPaints));
+        }
+        continue;
+      }
+    }
+
+    if (!currentSec) ensureSection('Main Scheme');
+    const chunks = splitStepsInLine(line);
+    for (const chunk of chunks) {
+      currentSec.steps.push(parseStepChunk(chunk, currentSec.steps.length, ownedPaints, masterPaints));
+    }
+  }
+
+  const nonEmptySections = sections.filter(s => s.steps.length > 0);
+  let totalSteps = 0;
+  let rackMatches = 0;
+  let masterMatches = 0;
+  let unmatched = 0;
+  for (const sec of nonEmptySections) {
+    for (const st of sec.steps) {
+      totalSteps++;
+      for (const comp of st.components) {
+        if (comp.match.source === 'rack') rackMatches++;
+        else if (comp.match.source === 'master') masterMatches++;
+        else unmatched++;
+      }
+    }
+  }
+
+  return {
+    sections: nonEmptySections,
+    stats: { totalSteps, rackMatches, masterMatches, unmatched }
+  };
+}
+
+return { SAMPLE_TEXT_RECIPE, inferTechniqueFromPaint, matchPaintName, parsePlainTextRecipe };
+})();
+
 // --- Module: src/views/recipesView.js ---
 __modules['src/views/recipesView.js'] = (function () {
 // ==========================================================================
@@ -13582,7 +14189,10 @@ const { uid } = __modules['src/db/storage.js'];
 const { store, STATUS_LABELS, TECHNIQUES, esc, toast, showModal, closeModal, downloadFile } = __modules['src/state/store.js'];
 const { buildRecipeFromSpec, openConvertModal } = __modules['src/state/recipeTools.js'];
 const { openPhotoRecipeWizard } = __modules['src/views/photoRecipe.js'];
+const { SAMPLE_TEXT_RECIPE, inferTechniqueFromPaint, parsePlainTextRecipe } = __modules['src/utils/recipeParser.js'];
 let studioSelectedId = null;
+let pendingQaFocusIdx = null;
+let pendingFocusRecName = false;
 const studioCollapsedSecs = new Set();
 const pickerPrefs = { brand: 'all', paintType: 'all', inStockOnly: false };
 
@@ -13765,6 +14375,7 @@ function renderRecipesView() {
           </select>
         </div>
         <div class="toolbar">
+          <button id="btn-paste-recipe" type="button" class="btn btn-sm btn-soft" title="Paste plain-language paint notes or tutorial text to build a recipe">📋 Paste Text</button>
           <button id="btn-photo-recipe" type="button" class="btn btn-sm btn-soft" title="Build a recipe from a photo of a painted miniature">📷 From Photo</button>
           <button id="btn-blend-ladder" type="button" class="btn btn-sm btn-soft" title="Mix two paints into an even shadow-to-highlight ladder">🎚 Blend Ladder</button>
           <button id="btn-preset-recipes" type="button" class="btn btn-sm btn-soft">📚 Preset Schemes (${PRESET_RECIPES.length})</button>
@@ -13816,7 +14427,7 @@ function renderRecipesView() {
       ` : `
         <div class="empty-state stack-sm">
           <p style="font-weight:600;">No paint recipes match your filter</p>
-          <p style="font-size:12.5px; color:var(--text-muted);">Build multi-part schemes with custom mix ratios (e.g. 2:1 highlight mixes) and apply them to any job in one tap.</p>
+          <p style="font-size:12.5px; color:var(--text-muted);">Build multi-part schemes with custom mix ratios, or tap <strong>📋 Paste Text</strong> to turn plain notes into a recipe.</p>
         </div>
       `}
     </div>
@@ -13836,7 +14447,30 @@ function renderRecipesView() {
     renderRecipesView();
   });
 
-  document.getElementById('btn-new-recipe').addEventListener('click', () => openRecipeModal());
+  document.getElementById('btn-paste-recipe').addEventListener('click', () => openPasteTextRecipeModal(activeRec?.id || null));
+
+  document.getElementById('btn-new-recipe').addEventListener('click', async () => {
+    const folderId =
+      (store.recipesFilters.folder !== 'all' && store.state.folders.some(f => f.id === store.recipesFilters.folder))
+        ? store.recipesFilters.folder
+        : (store.state.folders[0]?.id || '');
+    const fresh = {
+      id: uid('rec'),
+      name: 'New Paint Recipe',
+      folderId,
+      tags: [],
+      notes: '',
+      sections: [{ id: uid('sec'), partName: 'Main Armor / Body', steps: [] }]
+    };
+    store.state.recipes.unshift(fresh);
+    store.recipesFilters.search = '';
+    studioSelectedId = fresh.id;
+    pendingFocusRecName = true;
+    await store.persist();
+    store.notify();
+    toast('Created new recipe — type paints below to add steps fast!', 'success');
+  });
+
   document.getElementById('btn-preset-recipes').addEventListener('click', openPresetRecipesModal);
   document.getElementById('btn-blend-ladder').addEventListener('click', () => __modules['src/views/schemeTools.js'].openBlendLadder({
     onSaved: id => { studioSelectedId = id; }
@@ -13860,6 +14494,17 @@ function renderRecipesView() {
 
   if (activeRec) {
     bindStudioEditorEvents(activeRec);
+  }
+
+  if (pendingFocusRecName) {
+    pendingFocusRecName = false;
+    const nameEl = document.getElementById('studio-rec-name');
+    if (nameEl) { nameEl.focus(); nameEl.select(); }
+  } else if (pendingQaFocusIdx !== null) {
+    const idx = pendingQaFocusIdx;
+    pendingQaFocusIdx = null;
+    const qaEl = document.querySelector(`[data-qa-input="${idx}"]`);
+    if (qaEl) qaEl.focus();
   }
 }
 
@@ -13919,11 +14564,12 @@ function renderStudioEditorHtml(rec) {
 
     <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
       <span style="font-size:11.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-secondary);">Parts / Areas &amp; Swatch Progression</span>
-      <div style="display:flex; align-items:center; gap:6px;">
+      <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
         ${(rec.sections || []).length ? (() => {
           const allCollapsed = rec.sections.every(s => studioCollapsedSecs.has(s.id));
           return `<button id="studio-toggle-all-secs" type="button" class="btn btn-sm btn-secondary">${allCollapsed ? '▾ Expand All' : '▸ Collapse All'}</button>`;
         })() : ''}
+        <button id="studio-copy-sec" type="button" class="btn btn-sm btn-soft" title="Copy a part/area from another saved recipe">📋 Copy Part</button>
         <button id="studio-add-sec" type="button" class="btn btn-sm btn-primary">+ Add Part / Area</button>
       </div>
     </div>
@@ -13962,11 +14608,12 @@ function renderStudioEditorHtml(rec) {
             ` : ''}
 
             ${!isCollapsed ? `
-              <!-- Quick-Add Owned Paint Bar -->
+              <!-- Quick-Add Paint Bar (Rack + Master Catalog) -->
               <div class="quick-add-wrap" data-qa-wrap="${sIdx}">
-                <input type="text" data-qa-input="${sIdx}" placeholder="Quick-add owned paint (type name or brand)..." class="input input-sm" style="flex:1; min-width:180px;" autocomplete="off" />
-                <select data-qa-tech="${sIdx}" class="select select-sm" style="width:auto; min-width:115px;">
-                  ${TECHNIQUES.map(t => `<option value="${esc(t)}" ${t === 'Layer' ? 'selected' : ''}>${esc(t)}</option>`).join('')}
+                <input type="text" data-qa-input="${sIdx}" placeholder="Quick-add paint (Rack or Master Catalog)..." class="input input-sm" style="flex:1; min-width:180px;" autocomplete="off" />
+                <select data-qa-tech="${sIdx}" class="select select-sm" style="width:auto; min-width:115px;" title="Auto infers Basecoat / Wash / Contrast / Drybrush from paint type">
+                  <option value="auto" selected>Auto (smart)</option>
+                  ${TECHNIQUES.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('')}
                 </select>
                 <button type="button" data-qa-btn="${sIdx}" class="btn btn-sm btn-soft">+ Add</button>
                 <div class="quick-add-results hidden" data-qa-results="${sIdx}"></div>
@@ -14090,32 +14737,63 @@ function bindStudioEditorEvents(rec) {
     renderRecipesView();
   });
 
+  document.getElementById('studio-copy-sec')?.addEventListener('click', () => openCopyPartModal(rec));
+
   document.getElementById('studio-add-sec').addEventListener('click', async () => {
     rec.sections = rec.sections || [];
     rec.sections.push({ id: uid('sec'), partName: 'New Part / Area', steps: [] });
+    pendingQaFocusIdx = rec.sections.length - 1;
     await saveStudio(true);
     const secs = document.querySelectorAll('#studio-sections > .panel-inset');
     const newest = secs[secs.length - 1];
     newest?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
 
-  // Quick-Add Typeahead per Section
+  // Quick-Add Typeahead per Section (Rack + Master Catalog + Smart Technique + Focus Keep)
   pane.querySelectorAll('[data-qa-input]').forEach(inp => {
     const sIdx = Number(inp.dataset.qaInput);
     const resBox = pane.querySelector(`[data-qa-results="${sIdx}"]`);
     const techSel = pane.querySelector(`[data-qa-tech="${sIdx}"]`);
 
+    function ensureMasterPaintInRack(masterIdx) {
+      const m = MASTER_PAINTS[masterIdx];
+      if (!m) return null;
+      const existing = store.state.paints.find(
+        p => p.brand.toLowerCase() === m.brand.toLowerCase() && p.name.toLowerCase() === m.name.toLowerCase()
+      );
+      if (existing) return existing.id;
+      const newPaint = {
+        id: uid('pnt'),
+        brand: m.brand,
+        name: m.name,
+        productNumber: m.productNumber || '',
+        setName: m.setName || '',
+        paintType: m.paintType || 'Base',
+        hex: normalizeHex(m.hex),
+        stock: 'out'
+      };
+      store.state.paints.push(newPaint);
+      toast(`Added "${m.name}" to Rack (marked Out / Shopping List)`, 'info');
+      return newPaint.id;
+    }
+
     function addQuickStep(paintId) {
       if (!paintId) return;
       rec.sections[sIdx].steps = rec.sections[sIdx].steps || [];
+      const paint = store.getPaint(paintId);
+      const chosenTech = techSel?.value || 'auto';
+      const technique = chosenTech === 'auto'
+        ? inferTechniqueFromPaint(paint, rec.sections[sIdx].steps.length, '')
+        : chosenTech;
       rec.sections[sIdx].steps.push({
         id: uid('st'),
         paintId,
         components: [{ paintId, parts: 1 }],
-        technique: techSel?.value || 'Layer',
+        technique,
         medium: '',
         note: ''
       });
+      pendingQaFocusIdx = sIdx;
       saveStudio(true);
     }
 
@@ -14135,16 +14813,27 @@ function bindStudioEditorEvents(rec) {
         resBox.innerHTML = '';
         return;
       }
-      const matches = store.state.paints
+      const rackMatches = store.state.paints
         .filter(p => `${p.brand} ${p.name} ${p.productNumber || ''}`.toLowerCase().includes(q))
-        .slice(0, 8);
-      if (!matches.length) {
-        resBox.innerHTML = `<div style="padding:8px 10px; font-size:12px; color:var(--text-muted);">No matching paint in your Paint Rack</div>`;
+        .slice(0, 6);
+      const ownedKeys = new Set(store.state.paints.map(p => `${p.brand.toLowerCase()}||${p.name.toLowerCase()}`));
+      const masterMatches = [];
+      for (let i = 0; i < MASTER_PAINTS.length && masterMatches.length < 5; i++) {
+        const m = MASTER_PAINTS[i];
+        if (ownedKeys.has(`${m.brand.toLowerCase()}||${m.name.toLowerCase()}`)) continue;
+        if (`${m.brand} ${m.name} ${m.productNumber || ''}`.toLowerCase().includes(q)) {
+          masterMatches.push({ m, idx: i });
+        }
+      }
+
+      if (!rackMatches.length && !masterMatches.length) {
+        resBox.innerHTML = `<div style="padding:8px 10px; font-size:12px; color:var(--text-muted);">No matching paint in Rack or Master Catalog</div>`;
         positionQuickResults();
         resBox.classList.remove('hidden');
         return;
       }
-      resBox.innerHTML = matches.map(p => `
+
+      const rackHtml = rackMatches.map(p => `
         <button type="button" data-qa-pick="${esc(p.id)}" class="paint-picker-item">
           <div style="display:flex; align-items:center; gap:8px; min-width:0;">
             <span class="swatch-dot" style="background:${esc(normalizeHex(p.hex))}; width:14px; height:14px; flex-shrink:0;"></span>
@@ -14154,30 +14843,56 @@ function bindStudioEditorEvents(rec) {
           <span style="font-size:11px; color:var(--accent-text);">+ Add</span>
         </button>
       `).join('');
+
+      const masterHtml = masterMatches.length ? `
+        <div class="qa-group-hdr">Master Catalog (adds to Rack as Out / Needed)</div>
+        ${masterMatches.map(({ m, idx }) => `
+          <button type="button" data-qa-pick-master="${idx}" class="paint-picker-item">
+            <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+              <span class="swatch-dot" style="background:${esc(normalizeHex(m.hex))}; width:14px; height:14px; flex-shrink:0;"></span>
+              <span style="font-size:12px; font-weight:700;">${esc(m.name)}</span>
+              <span style="font-size:11px; color:var(--text-muted);">${esc(m.brand)}</span>
+            </div>
+            <span style="font-size:11px; color:#7dd3fc;">+ Rack &amp; Step</span>
+          </button>
+        `).join('')}
+      ` : '';
+
+      resBox.innerHTML = rackHtml + masterHtml;
       positionQuickResults();
       resBox.classList.remove('hidden');
+    }
+
+    function pickButtonEl(btn) {
+      if (!btn) return;
+      if (btn.dataset.qaPick) {
+        addQuickStep(btn.dataset.qaPick);
+      } else if (btn.dataset.qaPickMaster !== undefined) {
+        const pid = ensureMasterPaintInRack(Number(btn.dataset.qaPickMaster));
+        if (pid) addQuickStep(pid);
+      }
     }
 
     inp.addEventListener('input', updateQuickResults);
     inp.addEventListener('keydown', e => {
       if (e.key === 'Enter') {
         e.preventDefault();
-        const first = resBox.querySelector('[data-qa-pick]');
-        if (first) addQuickStep(first.dataset.qaPick);
+        const first = resBox.querySelector('[data-qa-pick], [data-qa-pick-master]');
+        if (first) pickButtonEl(first);
       } else if (e.key === 'Escape') {
         resBox.classList.add('hidden');
       }
     });
     resBox.addEventListener('click', e => {
-      const btn = e.target.closest('[data-qa-pick]');
-      if (btn) addQuickStep(btn.dataset.qaPick);
+      const btn = e.target.closest('[data-qa-pick], [data-qa-pick-master]');
+      if (btn) pickButtonEl(btn);
     });
     const addBtn = pane.querySelector(`[data-qa-btn="${sIdx}"]`);
     if (addBtn) {
       addBtn.addEventListener('click', () => {
-        const first = resBox.querySelector('[data-qa-pick]');
+        const first = resBox.querySelector('[data-qa-pick], [data-qa-pick-master]');
         if (first) {
-          addQuickStep(first.dataset.qaPick);
+          pickButtonEl(first);
         } else {
           openInventoryPaintPicker('', paintId => {
             if (paintId) addQuickStep(paintId);
@@ -14288,6 +15003,312 @@ function bindStudioEditorEvents(rec) {
         }
         saveStudio(true);
       });
+    }
+  });
+}
+
+function openCopyPartModal(targetRec) {
+  const allParts = [];
+  for (const r of store.state.recipes) {
+    if (r.id === targetRec.id) continue;
+    for (const sec of (r.sections || [])) {
+      if (!(sec.steps || []).length) continue;
+      const swatches = (sec.steps || [])
+        .map(st => store.resolveStepInfo(st).swatchHex)
+        .filter(Boolean)
+        .slice(0, 6);
+      allParts.push({ recName: r.name, sec, swatches });
+    }
+  }
+
+  let search = '';
+  function renderList() {
+    const listEl = document.getElementById('cp-list');
+    if (!listEl) return;
+    const q = search.trim().toLowerCase();
+    const filtered = allParts.filter(p => !q || `${p.partName || p.sec.partName} ${p.recName}`.toLowerCase().includes(q));
+    if (!filtered.length) {
+      listEl.innerHTML = `<div class="empty-state" style="padding:20px;"><p style="font-size:12.5px; color:var(--text-muted);">${allParts.length ? 'No matching parts found.' : 'Create another recipe with steps first to copy parts between schemes.'}</p></div>`;
+      return;
+    }
+    listEl.innerHTML = filtered.map((item, i) => `
+      <div class="card" style="padding:10px 12px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+        <div style="min-width:0;">
+          <p style="font-size:11px; color:var(--accent-text); font-weight:600;">${esc(item.recName)}</p>
+          <p style="font-size:13.5px; font-weight:700;">${esc(item.sec.partName)}</p>
+          <div style="display:flex; align-items:center; gap:4px; margin-top:4px;">
+            ${item.swatches.map(hex => `<span class="swatch-dot" style="background:${esc(hex)}; width:12px; height:12px;"></span>`).join('')}
+            <span style="font-size:11px; color:var(--text-muted); margin-left:4px;">${item.sec.steps.length} step(s)</span>
+          </div>
+        </div>
+        <button type="button" data-cp-add="${allParts.indexOf(item)}" class="btn btn-sm btn-soft" style="flex-shrink:0;">+ Copy Part</button>
+      </div>
+    `).join('');
+
+    listEl.querySelectorAll('[data-cp-add]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const item = allParts[Number(btn.dataset.cpAdd)];
+        if (!item) return;
+        const cloned = JSON.parse(JSON.stringify(item.sec));
+        cloned.id = uid('sec');
+        (cloned.steps || []).forEach(st => { st.id = uid('st'); });
+        targetRec.sections = targetRec.sections || [];
+        targetRec.sections.push(cloned);
+        await store.persist();
+        store.notify();
+        btn.textContent = '✓ Copied';
+        btn.classList.remove('btn-soft');
+        btn.classList.add('btn-emerald');
+        toast(`Copied "${cloned.partName}" into "${targetRec.name}"`, 'success');
+      });
+    });
+  }
+
+  showModal(`Copy Part into "${targetRec.name}"`, `
+    <div class="stack-md">
+      <div class="search-wrap" style="max-width:none;">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input id="cp-search" type="search" placeholder="Filter parts (e.g., Leather, Gold, Skin, Base)..." class="input input-sm" />
+      </div>
+      <div id="cp-list" class="stack-sm" style="max-height:380px; overflow-y:auto;"></div>
+      <div style="display:flex; justify-content:flex-end;">
+        <button id="cp-done" type="button" class="btn btn-sm btn-secondary">Done</button>
+      </div>
+    </div>
+  `);
+
+  document.getElementById('cp-search')?.addEventListener('input', e => {
+    search = e.target.value;
+    renderList();
+  });
+  document.getElementById('cp-done')?.addEventListener('click', closeModal);
+  renderList();
+}
+
+function openPasteTextRecipeModal(targetRecId = null) {
+  const targetRec = targetRecId ? store.state.recipes.find(r => r.id === targetRecId) : null;
+  const defaultFolderId =
+    (store.recipesFilters.folder !== 'all' && store.state.folders.some(f => f.id === store.recipesFilters.folder))
+      ? store.recipesFilters.folder
+      : (store.state.folders[0]?.id || '');
+
+  showModal('Paste Plain-Language Recipe', `
+    <div class="stack-md">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+        <p style="font-size:12.5px; color:var(--text-secondary);">
+          Paste notes from YouTube, Reddit, or type naturally — e.g. <span class="mono" style="font-size:11.5px;">Armor: Macragge Blue -&gt; wash Nuln Oil -&gt; Calgar Blue</span>. Runs 100% locally.
+        </p>
+        <button id="pt-example-btn" type="button" class="btn btn-sm btn-ghost" style="color:var(--accent-text);">Try Example</button>
+      </div>
+
+      <div class="form-grid-2">
+        <div>
+          <label class="field-label">Save Destination</label>
+          <select id="pt-mode" class="select select-sm">
+            <option value="new">Create New Recipe</option>
+            ${targetRec ? `<option value="append">Append Parts to "${esc(targetRec.name)}"</option>` : ''}
+          </select>
+        </div>
+        <div>
+          <label class="field-label">Master Catalog Paints Not in Rack</label>
+          <select id="pt-missing-stock" class="select select-sm">
+            <option value="out">Add to Rack as Out (Shopping List)</option>
+            <option value="in_stock">Add to Rack as In Stock</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="pt-new-meta" class="form-grid-2">
+        <div>
+          <label class="field-label">Recipe Name</label>
+          <input id="pt-name" value="" placeholder="e.g., Ultramarines Parade Armor" class="input input-sm" />
+        </div>
+        <div>
+          <label class="field-label">Folder</label>
+          <select id="pt-folder" class="select select-sm">
+            ${store.state.folders.map(f => `<option value="${esc(f.id)}" ${f.id === defaultFolderId ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label class="field-label">Plain-Language Paint Steps</label>
+        <textarea id="pt-input" rows="5" class="textarea" placeholder="${esc(SAMPLE_TEXT_RECIPE)}"></textarea>
+      </div>
+
+      <div id="pt-preview" class="stack-sm" style="max-height:260px; overflow-y:auto;"></div>
+
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding-top:6px; border-top:1px solid var(--border-subtle); flex-wrap:wrap;">
+        <span id="pt-summary" style="font-size:12px; color:var(--text-muted);">Paste or type paint steps above to preview.</span>
+        <div style="display:flex; gap:8px;">
+          <button id="pt-cancel" type="button" class="btn btn-sm btn-secondary">Cancel</button>
+          <button id="pt-save" type="button" class="btn btn-sm btn-primary" disabled>Save Recipe</button>
+        </div>
+      </div>
+    </div>
+  `, { xl: true });
+
+  const inputEl = document.getElementById('pt-input');
+  const modeEl = document.getElementById('pt-mode');
+  const newMetaEl = document.getElementById('pt-new-meta');
+  const previewEl = document.getElementById('pt-preview');
+  const summaryEl = document.getElementById('pt-summary');
+  const saveBtn = document.getElementById('pt-save');
+  let lastParsed = null;
+
+  function renderPreview() {
+    const parsed = parsePlainTextRecipe(inputEl.value, store.state.paints, MASTER_PAINTS);
+    lastParsed = parsed;
+    const hasSteps = parsed.sections.length > 0 && parsed.stats.totalSteps > 0;
+    saveBtn.disabled = !hasSteps;
+
+    if (!hasSteps) {
+      previewEl.innerHTML = '';
+      summaryEl.textContent = 'Paste or type paint steps above to preview.';
+      return;
+    }
+
+    const { totalSteps, rackMatches, masterMatches, unmatched } = parsed.stats;
+    summaryEl.innerHTML = `<strong>${parsed.sections.length}</strong> part(s) · <strong>${totalSteps}</strong> step(s) · <span style="color:#6ee7b7;">${rackMatches} in Rack</span>${masterMatches ? ` · <span style="color:#7dd3fc;">${masterMatches} from Master Catalog</span>` : ''}${unmatched ? ` · <span style="color:#fda4af;">${unmatched} unmatched</span>` : ''}`;
+
+    previewEl.innerHTML = parsed.sections.map(sec => `
+      <div class="parse-sec-card">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <strong style="font-size:13px; color:var(--accent-text);">${esc(sec.partName)}</strong>
+          <span class="pill-meta">${sec.steps.length} step(s)</span>
+        </div>
+        ${sec.steps.map(st => {
+          const isMix = st.components.length > 1;
+          const label = isMix
+            ? st.components.map(c => `${c.parts}pt ${c.match.paint?.name || c.match.masterPaint?.name || c.match.query}`).join(' + ')
+            : (st.components[0].match.paint?.name || st.components[0].match.masterPaint?.name || st.components[0].match.query);
+          const hex = st.components[0].match.paint?.hex || st.components[0].match.masterPaint?.hex || '#64748b';
+          const sources = st.components.map(c => c.match.source);
+          const badgeClass = sources.every(s => s === 'rack')
+            ? 'parse-match-rack'
+            : sources.includes('none')
+              ? 'parse-match-none'
+              : 'parse-match-master';
+          const badgeText = sources.every(s => s === 'rack')
+            ? 'In Rack'
+            : sources.includes('none')
+              ? 'Unmatched'
+              : 'Master Catalog';
+          return `
+            <div class="parse-step-row">
+              <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+                <span class="swatch-dot" style="background:${esc(normalizeHex(hex))}; width:14px; height:14px; flex-shrink:0;"></span>
+                <span class="truncate"><strong>${esc(label)}</strong></span>
+                <span class="badge status-primed" style="font-size:10px;">${esc(st.technique)}</span>
+                ${st.medium ? `<span style="font-size:11px; color:var(--text-muted);">💧 ${esc(st.medium)}</span>` : ''}
+                ${st.note ? `<span style="font-size:11px; color:var(--text-muted);">(${esc(st.note)})</span>` : ''}
+              </div>
+              <span class="parse-match-badge ${badgeClass}">${badgeText}</span>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `).join('');
+  }
+
+  modeEl.addEventListener('change', () => {
+    const isNew = modeEl.value === 'new';
+    newMetaEl.classList.toggle('hidden', !isNew);
+    saveBtn.textContent = isNew ? 'Save Recipe' : 'Append Parts';
+  });
+
+  document.getElementById('pt-example-btn').addEventListener('click', () => {
+    inputEl.value = SAMPLE_TEXT_RECIPE;
+    const nameEl = document.getElementById('pt-name');
+    if (nameEl && !nameEl.value.trim()) nameEl.value = 'Ultramarines Quick Scheme';
+    renderPreview();
+  });
+
+  inputEl.addEventListener('input', renderPreview);
+  document.getElementById('pt-cancel').addEventListener('click', closeModal);
+
+  saveBtn.addEventListener('click', async () => {
+    if (!lastParsed || !lastParsed.sections.length) return;
+    const missingStock = document.getElementById('pt-missing-stock').value;
+    let addedPaints = 0;
+
+    function resolveOrCreatePaintId(match) {
+      if (match.source === 'rack' && match.paint) return match.paint.id;
+      if (match.source === 'master' && match.masterPaint) {
+        const m = match.masterPaint;
+        const existing = store.state.paints.find(
+          p => p.brand.toLowerCase() === m.brand.toLowerCase() && p.name.toLowerCase() === m.name.toLowerCase()
+        );
+        if (existing) return existing.id;
+        const newPaint = {
+          id: uid('pnt'),
+          brand: m.brand,
+          name: m.name,
+          productNumber: m.productNumber || '',
+          setName: m.setName || '',
+          paintType: m.paintType || 'Base',
+          hex: normalizeHex(m.hex),
+          stock: missingStock
+        };
+        store.state.paints.push(newPaint);
+        addedPaints++;
+        return newPaint.id;
+      }
+      return '';
+    }
+
+    const builtSections = lastParsed.sections.map(sec => ({
+      id: uid('sec'),
+      partName: sec.partName,
+      steps: sec.steps.map(st => {
+        const comps = [];
+        const unmatchedNames = [];
+        for (const c of st.components) {
+          const pid = resolveOrCreatePaintId(c.match);
+          if (pid) comps.push({ paintId: pid, parts: c.parts || 1 });
+          else unmatchedNames.push(c.match.query);
+        }
+        const primary = comps[0]?.paintId || '';
+        const noteParts = [];
+        if (unmatchedNames.length) noteParts.push(`Unmatched: ${unmatchedNames.join(' + ')}`);
+        if (st.note) noteParts.push(st.note);
+        return {
+          id: uid('st'),
+          paintId: primary,
+          components: comps,
+          technique: st.technique || 'Layer',
+          medium: st.medium || '',
+          note: noteParts.join(' · ')
+        };
+      })
+    }));
+
+    if (modeEl.value === 'append' && targetRec) {
+      targetRec.sections = targetRec.sections || [];
+      targetRec.sections.push(...builtSections);
+      studioSelectedId = targetRec.id;
+      await store.persist();
+      store.notify();
+      closeModal();
+      toast(`Appended ${builtSections.length} part(s) to "${targetRec.name}"${addedPaints ? ` (+${addedPaints} paint(s) added to Rack)` : ''}`, 'success');
+    } else {
+      const nameVal = document.getElementById('pt-name').value.trim() || `${builtSections[0].partName} Scheme`;
+      const folderId = document.getElementById('pt-folder').value;
+      const newRec = {
+        id: uid('rec'),
+        name: nameVal,
+        folderId,
+        tags: [],
+        notes: '',
+        sections: builtSections
+      };
+      store.state.recipes.unshift(newRec);
+      store.recipesFilters.search = '';
+      studioSelectedId = newRec.id;
+      await store.persist();
+      store.notify();
+      closeModal();
+      toast(`Created "${newRec.name}" (${lastParsed.stats.totalSteps} steps)${addedPaints ? ` · +${addedPaints} paint(s) added to Rack` : ''}`, 'success');
     }
   });
 }
@@ -15051,16 +16072,18 @@ function renderQueueView() {
                   <span style="width:28px; height:28px; border-radius:8px; background:var(--bg-elevated); font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
                     ${idx + 1}
                   </span>
-                  <div style="min-width:0; flex:1; cursor:pointer;" data-open-job="${esc(job.id)}">
+                  <div style="min-width:0; flex:1;">
                     <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
-                      <h4 class="truncate" style="font-size:14px; font-weight:700;">${esc(job.title)}</h4>
-                      <span class="badge status-${job.status}">${STATUS_LABELS[job.status]}</span>
+                      <h4 class="truncate" style="font-size:14px; font-weight:700; cursor:pointer;" data-open-job="${esc(job.id)}">${esc(job.title)}</h4>
+                      <select class="status-select-pill status-${job.status}" data-set-job-status="${esc(job.id)}" aria-label="Status for ${esc(job.title)}" title="Change stage">
+                        ${STATUS_FLOW.map(s => `<option value="${s}" ${job.status === s ? 'selected' : ''}>${STATUS_LABELS[s]}</option>`).join('')}
+                      </select>
                       ${!readiness.ready && job.status !== 'done'
                         ? `<button type="button" data-equiv-paint="${esc(readiness.outPaints[0].id)}" class="badge stock-out" title="Click for In-Stock Substitute">⚠ ${esc(readiness.outPaints[0].name)} Out · ⇄</button>`
                         : ''
                       }
                     </div>
-                    <p class="truncate" style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">
+                    <p class="truncate" style="font-size:11.5px; color:var(--text-muted); margin-top:2px; cursor:pointer;" data-open-job="${esc(job.id)}">
                       ${esc(store.getFolderName(job.folderId))} · ${job.modelCount || 1} model(s)
                       ${job.points > 0 ? ` · ${job.points} pts` : ''}
                       · ⏱ ${formatMinutes(store.jobTotalMinutes(job))}
@@ -15069,10 +16092,14 @@ function renderQueueView() {
                   </div>
                 </div>
 
-                <div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
+                <div style="display:flex; align-items:center; gap:5px; flex-shrink:0; flex-wrap:wrap;">
                   <button type="button" data-launch-desk="${esc(job.id)}" class="btn btn-sm btn-ghost hide-xs" title="Focus">Focus</button>
                   ${canAdvance
                     ? `<button type="button" data-advance-job="${esc(job.id)}" class="btn btn-sm btn-emerald">→ ${STATUS_LABELS[nextStatus]}</button>`
+                    : ''
+                  }
+                  ${idx > 0
+                    ? `<button type="button" data-move-job-top="${esc(job.id)}" title="Move to Top (Up Next)" class="btn btn-sm btn-soft" style="padding:0 8px;">⤒</button>`
                     : ''
                   }
                   <button type="button" data-move-job="${esc(job.id)}" data-dir="-1" title="Move Up" class="btn btn-sm btn-secondary" style="padding:0 9px;">↑</button>
@@ -15151,6 +16178,18 @@ async function moveJobInQueue(jobId, dir) {
   store.notify();
 }
 
+async function moveJobToTopInQueue(jobId) {
+  const sorted = store.state.jobs.filter(j => isJobInQueue(j)).sort((a, b) => a.queueOrder - b.queueOrder);
+  const idx = sorted.findIndex(j => j.id === jobId);
+  if (idx <= 0) return;
+  const [moved] = sorted.splice(idx, 1);
+  sorted.unshift(moved);
+  sorted.forEach((j, i) => { j.queueOrder = i + 1; });
+  await store.persist();
+  store.notify();
+  toast(`Moved "${moved.title}" to top of queue`, 'success');
+}
+
 async function reorderJobBeforeTarget(sourceId, targetId) {
   const sorted = store.state.jobs.filter(j => isJobInQueue(j)).sort((a, b) => a.queueOrder - b.queueOrder);
   const fromIdx = sorted.findIndex(j => j.id === sourceId);
@@ -15164,7 +16203,7 @@ async function reorderJobBeforeTarget(sourceId, targetId) {
 }
 
 
-  return { renderQueueView, moveJobInQueue, setJobInQueue, toggleJobInQueue, isJobInQueue, openAddToQueueModal };
+  return { renderQueueView, moveJobInQueue, moveJobToTopInQueue, setJobInQueue, toggleJobInQueue, isJobInQueue, openAddToQueueModal };
 })();
 
 // --- Module: src/views/bulkJobs.js ---
@@ -16065,12 +17104,23 @@ const { applyRecipeToJob } = __modules['src/views/recipesView.js'];
 const { openDeskMode } = __modules['src/views/deskMode.js'];
 const { openEquivalenceModal } = __modules['src/views/paintsView.js'];
 const { openMassAddModal, openCsvModal } = __modules['src/views/bulkJobs.js'];
+let bulkSelectMode = false;
+const bulkSelectedIds = new Set();
+let lastUsedFolderId = '';
+let lastUsedRecipeId = '';
+
 function renderCatalogView() {
   const root = document.getElementById('view-catalog');
   if (!root) return;
 
   const cf = store.catalogFilters;
   const q = cf.search.trim().toLowerCase();
+
+  // Prune any deleted job IDs from bulk selection
+  const validIds = new Set(store.state.jobs.map(j => j.id));
+  for (const id of [...bulkSelectedIds]) {
+    if (!validIds.has(id)) bulkSelectedIds.delete(id);
+  }
 
   const filtered = store.state.jobs
     .filter(j => {
@@ -16088,6 +17138,9 @@ function renderCatalogView() {
       return true;
     })
     .sort((a, b) => a.queueOrder - b.queueOrder);
+
+  const selectedCount = bulkSelectedIds.size;
+  const allVisibleSelected = filtered.length > 0 && filtered.every(j => bulkSelectedIds.has(j.id));
 
   root.innerHTML = `
     <div class="stack-md">
@@ -16108,6 +17161,9 @@ function renderCatalogView() {
         </select>
         <button id="btn-manage-folders" type="button" class="btn btn-secondary">Folders & Goals</button>
         <div class="bulk-toolbar-btns">
+          <button id="btn-bulk-select" type="button" class="btn ${bulkSelectMode ? 'btn-primary' : 'btn-secondary'}" title="Select multiple jobs to update status, recipe, folder, or queue at once">
+            ${bulkSelectMode ? '✓ Selecting' : '☑ Select'}
+          </button>
           <button id="btn-mass-add" type="button" class="btn btn-soft" title="Add many jobs at once">⚡ Mass Add</button>
           <button id="btn-jobs-csv" type="button" class="btn btn-secondary" title="Export or import all jobs as a CSV file">CSV</button>
         </div>
@@ -16121,6 +17177,39 @@ function renderCatalogView() {
           return `<button type="button" data-cat-status="${s}" class="chip ${cf.status === s ? 'active' : ''}">${STATUS_LABELS[s]} (${cnt})</button>`;
         }).join('')}
       </div>
+
+      ${bulkSelectMode ? `
+        <div id="bulk-select-bar" class="bulk-select-bar">
+          <div class="bulk-select-controls">
+            <strong style="font-size:13px; color:var(--accent-text);">${selectedCount} selected</strong>
+            <button id="bulk-toggle-all" type="button" class="btn btn-sm btn-secondary">
+              ${allVisibleSelected ? 'Clear Visible' : `Select All (${filtered.length})`}
+            </button>
+          </div>
+          <div class="bulk-select-controls">
+            <select id="bulk-status-sel" class="select select-sm" style="width:auto;" aria-label="Bulk status">
+              ${STATUS_FLOW.map(s => `<option value="${s}">${STATUS_LABELS[s]}</option>`).join('')}
+            </select>
+            <button id="bulk-apply-status" type="button" class="btn btn-sm btn-emerald" ${!selectedCount ? 'disabled' : ''}>Set Status</button>
+
+            ${store.state.recipes.length ? `
+              <select id="bulk-recipe-sel" class="select select-sm" style="width:auto; max-width:170px;" aria-label="Bulk recipe">
+                ${store.state.recipes.map(r => `<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('')}
+              </select>
+              <button id="bulk-apply-recipe" type="button" class="btn btn-sm btn-soft" ${!selectedCount ? 'disabled' : ''}>Attach Recipe</button>
+            ` : ''}
+
+            <select id="bulk-folder-sel" class="select select-sm" style="width:auto; max-width:150px;" aria-label="Bulk folder">
+              ${store.state.folders.map(f => `<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('')}
+            </select>
+            <button id="bulk-apply-folder" type="button" class="btn btn-sm btn-secondary" ${!selectedCount ? 'disabled' : ''}>Move</button>
+
+            <button id="bulk-queue-add" type="button" class="btn btn-sm btn-soft" ${!selectedCount ? 'disabled' : ''}>+ Queue</button>
+            <button id="bulk-queue-rem" type="button" class="btn btn-sm btn-ghost" ${!selectedCount ? 'disabled' : ''}>− Queue</button>
+            <button id="bulk-exit" type="button" class="btn btn-sm btn-secondary">Done</button>
+          </div>
+        </div>
+      ` : ''}
 
       <!-- Job Cards Grid -->
       ${filtered.length ? `
@@ -16151,6 +17240,119 @@ function renderCatalogView() {
   document.getElementById('btn-mass-add').addEventListener('click', openMassAddModal);
   document.getElementById('btn-jobs-csv').addEventListener('click', openCsvModal);
 
+  document.getElementById('btn-bulk-select').addEventListener('click', () => {
+    bulkSelectMode = !bulkSelectMode;
+    if (!bulkSelectMode) bulkSelectedIds.clear();
+    renderCatalogView();
+  });
+
+  if (bulkSelectMode) {
+    document.getElementById('bulk-exit')?.addEventListener('click', () => {
+      bulkSelectMode = false;
+      bulkSelectedIds.clear();
+      renderCatalogView();
+    });
+
+    document.getElementById('bulk-toggle-all')?.addEventListener('click', () => {
+      if (allVisibleSelected) {
+        filtered.forEach(j => bulkSelectedIds.delete(j.id));
+      } else {
+        filtered.forEach(j => bulkSelectedIds.add(j.id));
+      }
+      renderCatalogView();
+    });
+
+    const getSelectedJobs = () => store.state.jobs.filter(j => bulkSelectedIds.has(j.id));
+
+    document.getElementById('bulk-apply-status')?.addEventListener('click', async () => {
+      const targetStatus = document.getElementById('bulk-status-sel')?.value;
+      const targets = getSelectedJobs();
+      if (!targetStatus || !targets.length) return;
+      store.pushUndo(`Bulk set status to ${STATUS_LABELS[targetStatus]}`);
+      const today = new Date().toISOString().slice(0, 10);
+      const now = Date.now();
+      for (const j of targets) {
+        j.status = targetStatus;
+        if (targetStatus === 'done') j.completedAt = j.completedAt || today;
+        else delete j.completedAt;
+        j.updatedAt = now;
+      }
+      await store.persist();
+      store.notify();
+      toast(`Updated ${targets.length} job(s) → ${STATUS_LABELS[targetStatus]}`, 'success', { onUndo: () => store.popUndo() });
+    });
+
+    document.getElementById('bulk-apply-recipe')?.addEventListener('click', async () => {
+      const rid = document.getElementById('bulk-recipe-sel')?.value;
+      const targets = getSelectedJobs();
+      if (!rid || !targets.length) return;
+      const rec = store.state.recipes.find(r => r.id === rid);
+      if (!rec) return;
+      store.pushUndo(`Bulk attach recipe ${rec.name}`);
+      for (const j of targets) {
+        await applyRecipeToJob(rid, j.id);
+      }
+      toast(`Attached "${rec.name}" to ${targets.length} job(s)`, 'success', { onUndo: () => store.popUndo() });
+    });
+
+    document.getElementById('bulk-apply-folder')?.addEventListener('click', async () => {
+      const fid = document.getElementById('bulk-folder-sel')?.value;
+      const targets = getSelectedJobs();
+      if (!fid || !targets.length) return;
+      store.pushUndo('Bulk move folder');
+      const now = Date.now();
+      for (const j of targets) {
+        j.folderId = fid;
+        j.updatedAt = now;
+      }
+      await store.persist();
+      store.notify();
+      toast(`Moved ${targets.length} job(s) to ${store.getFolderName(fid)}`, 'success', { onUndo: () => store.popUndo() });
+    });
+
+    document.getElementById('bulk-queue-add')?.addEventListener('click', async () => {
+      const targets = getSelectedJobs();
+      if (!targets.length) return;
+      store.pushUndo('Bulk add to queue');
+      let maxOrder = store.state.jobs.reduce((m, j) => Math.max(m, Number(j.queueOrder) || 0), 0);
+      const now = Date.now();
+      for (const j of targets) {
+        if (j.inQueue === false) {
+          j.inQueue = true;
+          j.queueOrder = ++maxOrder;
+          j.updatedAt = now;
+        }
+      }
+      await store.persist();
+      store.notify();
+      toast(`Added ${targets.length} job(s) to Queue`, 'success', { onUndo: () => store.popUndo() });
+    });
+
+    document.getElementById('bulk-queue-rem')?.addEventListener('click', async () => {
+      const targets = getSelectedJobs();
+      if (!targets.length) return;
+      store.pushUndo('Bulk remove from queue');
+      const now = Date.now();
+      for (const j of targets) {
+        j.inQueue = false;
+        j.updatedAt = now;
+      }
+      await store.persist();
+      store.notify();
+      toast(`Removed ${targets.length} job(s) from Queue`, 'info', { onUndo: () => store.popUndo() });
+    });
+
+    root.querySelectorAll('[data-bulk-toggle]').forEach(el => {
+      el.addEventListener('click', e => {
+        if (e.target.closest('button, select')) return;
+        const id = el.dataset.bulkToggle;
+        if (bulkSelectedIds.has(id)) bulkSelectedIds.delete(id);
+        else bulkSelectedIds.add(id);
+        renderCatalogView();
+      });
+    });
+  }
+
   root.querySelectorAll('[data-cat-status]').forEach(btn => {
     btn.addEventListener('click', () => {
       store.catalogFilters.status = btn.dataset.catStatus;
@@ -16177,11 +17379,14 @@ function renderJobCardHtml(job) {
   const doneSteps = flatSteps.filter(s => (job.completedSteps || []).includes(s.stepKey)).length;
   const stepPct = flatSteps.length ? Math.round((doneSteps / flatSteps.length) * 100) : null;
   const readiness = store.getJobReadiness(job);
+  const isSelected = bulkSelectMode && bulkSelectedIds.has(job.id);
+  const nextStatus = STATUS_FLOW[Math.min(STATUS_FLOW.length - 1, STATUS_FLOW.indexOf(job.status) + 1)];
+  const canAdvance = job.status !== 'done';
 
   return `
-    <article class="card card-hover" style="display:flex; flex-direction:column;">
+    <article class="card card-hover ${isSelected ? 'bulk-selected' : ''}" style="display:flex; flex-direction:column; ${bulkSelectMode ? 'cursor:pointer;' : ''}" ${bulkSelectMode ? `data-bulk-toggle="${esc(job.id)}"` : ''}>
       ${coverPhoto
-        ? `<div style="height:152px; background:#04060c; position:relative; overflow:hidden; cursor:pointer;" data-open-job="${esc(job.id)}">
+        ? `<div style="height:152px; background:#04060c; position:relative; overflow:hidden; cursor:pointer;" ${bulkSelectMode ? '' : `data-open-job="${esc(job.id)}"`}>
              <img src="${coverPhoto.dataUrl}" alt="${esc(job.title)}" style="width:100%; height:100%; object-fit:cover;" />
              <span class="badge" style="position:absolute; top:8px; right:8px; background:rgba(0,0,0,0.75); color:#f8fafc; text-transform:uppercase; font-size:10px;">${esc(coverPhoto.label)}</span>
              ${(job.photos || []).length > 1 ? `<span class="badge" style="position:absolute; bottom:8px; right:8px; background:rgba(0,0,0,0.75); color:#cbd5e1; font-size:10px;">📷 ${job.photos.length}</span>` : ''}
@@ -16191,11 +17396,28 @@ function renderJobCardHtml(job) {
 
       <div class="card-pad" style="flex:1; display:flex; flex-direction:column; gap:11px;">
         <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
-          <div style="min-width:0; cursor:pointer;" data-open-job="${esc(job.id)}">
-            <p class="truncate" style="font-size:11px; font-weight:600; color:var(--accent-text);">${esc(store.getFolderName(job.folderId))}</p>
-            <h3 style="font-size:15px; font-weight:700; margin-top:2px; line-height:1.3;">${esc(job.title)}</h3>
+          <div style="display:flex; align-items:flex-start; gap:8px; min-width:0; flex:1;">
+            ${bulkSelectMode
+              ? `<input type="checkbox" class="card-select-chk" ${isSelected ? 'checked' : ''} aria-label="Select ${esc(job.title)}" style="margin-top:2px; pointer-events:none;" />`
+              : ''
+            }
+            <div style="min-width:0; cursor:pointer;" ${bulkSelectMode ? '' : `data-open-job="${esc(job.id)}"`}>
+              <p class="truncate" style="font-size:11px; font-weight:600; color:var(--accent-text);">${esc(store.getFolderName(job.folderId))}</p>
+              <h3 style="font-size:15px; font-weight:700; margin-top:2px; line-height:1.3;">${esc(job.title)}</h3>
+            </div>
           </div>
-          <span class="badge status-${job.status}">${STATUS_LABELS[job.status]}</span>
+          ${bulkSelectMode
+            ? `<span class="badge status-${job.status}">${STATUS_LABELS[job.status]}</span>`
+            : `<div class="status-pill-group">
+                 <select class="status-select-pill status-${job.status}" data-set-job-status="${esc(job.id)}" aria-label="Status for ${esc(job.title)}" title="Change stage">
+                   ${STATUS_FLOW.map(s => `<option value="${s}" ${job.status === s ? 'selected' : ''}>${STATUS_LABELS[s]}</option>`).join('')}
+                 </select>
+                 ${canAdvance
+                   ? `<button type="button" data-advance-job="${esc(job.id)}" class="status-adv-btn" title="Advance to ${esc(STATUS_LABELS[nextStatus])}" aria-label="Advance ${esc(job.title)} to ${esc(STATUS_LABELS[nextStatus])}">→</button>`
+                   : ''
+                 }
+               </div>`
+          }
         </div>
 
         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
@@ -16242,6 +17464,12 @@ function renderJobCardHtml(job) {
 // New Paint Job Modal
 // ==========================================================================
 function openNewJobModal() {
+  const defaultFolderId =
+    (store.catalogFilters.folder !== 'all' && store.state.folders.some(f => f.id === store.catalogFilters.folder))
+      ? store.catalogFilters.folder
+      : (store.state.folders.some(f => f.id === lastUsedFolderId) ? lastUsedFolderId : (store.state.folders[0]?.id || ''));
+  const defaultRecipeId = store.state.recipes.some(r => r.id === lastUsedRecipeId) ? lastUsedRecipeId : '';
+
   showModal('New Paint Job', `
     <form id="new-job-form" class="stack-md">
       <div>
@@ -16251,7 +17479,10 @@ function openNewJobModal() {
       <div class="form-grid-3">
         <div>
           <label class="field-label">Models</label>
-          <input name="modelCount" type="number" min="1" value="1" class="input" />
+          <input id="nj-model-count" name="modelCount" type="number" min="1" value="1" class="input" />
+          <div style="display:flex; gap:4px; margin-top:5px;">
+            ${[1, 3, 5, 10].map(n => `<button type="button" data-nj-count="${n}" class="btn btn-sm btn-ghost" style="min-height:24px; padding:0 7px; font-size:11px;">${n}</button>`).join('')}
+          </div>
         </div>
         <div>
           <label class="field-label">Army Points (opt)</label>
@@ -16269,14 +17500,14 @@ function openNewJobModal() {
         <div>
           <label class="field-label">Folder / Collection</label>
           <select name="folderId" class="select">
-            ${store.state.folders.map(f => `<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('')}
+            ${store.state.folders.map(f => `<option value="${esc(f.id)}" ${f.id === defaultFolderId ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}
           </select>
         </div>
         <div>
           <label class="field-label">Attach Recipe (optional)</label>
           <select name="recipeId" class="select">
             <option value="">(None yet)</option>
-            ${store.state.recipes.map(r => `<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('')}
+            ${store.state.recipes.map(r => `<option value="${esc(r.id)}" ${r.id === defaultRecipeId ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}
           </select>
         </div>
       </div>
@@ -16304,18 +17535,29 @@ function openNewJobModal() {
   `);
 
   document.getElementById('cancel-new-job').addEventListener('click', closeModal);
+  document.querySelectorAll('[data-nj-count]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const inp = document.getElementById('nj-model-count');
+      if (inp) inp.value = btn.dataset.njCount;
+    });
+  });
+
   document.getElementById('new-job-form').addEventListener('submit', async e => {
     e.preventDefault();
     const fd = new FormData(e.target);
     const maxOrder = store.state.jobs.reduce((m, j) => Math.max(m, j.queueOrder || 0), 0);
     const recipeId = fd.get('recipeId') || '';
+    const folderId = fd.get('folderId');
+
+    lastUsedFolderId = folderId || '';
+    lastUsedRecipeId = recipeId || '';
 
     const job = {
       id: uid('job'),
       title: String(fd.get('title')).trim(),
       modelCount: Math.max(1, Number(fd.get('modelCount')) || 1),
       points: Math.max(0, Number(fd.get('points')) || 0),
-      folderId: fd.get('folderId'),
+      folderId,
       tags: String(fd.get('tags') || '').split(',').map(s => s.trim()).filter(Boolean),
       status: fd.get('status'),
       inQueue: fd.get('inQueue') === 'on',
@@ -18534,7 +19776,7 @@ const { uid, migrateStateToV2, mergeStates, adoptSyncedState, saveSnapshot, list
 const { store, createSeedState, STATUS_FLOW, STATUS_LABELS, esc, toast, showModal, closeModal, confirmDialog, downloadFile } = __modules['src/state/store.js'];
 const { startTimerForJob, stopAndLogTimer, syncTimerLoop } = __modules['src/state/timer.js'];
 const { renderCatalogView, openNewJobModal, openJobModal } = __modules['src/views/catalogView.js'];
-const { renderQueueView, moveJobInQueue, toggleJobInQueue } = __modules['src/views/queueView.js'];
+const { renderQueueView, moveJobInQueue, moveJobToTopInQueue, toggleJobInQueue } = __modules['src/views/queueView.js'];
 const { renderRecipesView, openRecipeModal, openApplyRecipeModal } = __modules['src/views/recipesView.js'];
 const { renderPaintsView, refreshPaintsView, notePaintsViewHidden, openPaintModal, openEquivalenceModal } = __modules['src/views/paintsView.js'];
 const { renderStatsView } = __modules['src/views/statsView.js'];
@@ -19228,10 +20470,27 @@ function bindGlobalEvents() {
     }
   });
 
+  // Delegated inline status changes (Home cards & Queue rows)
+  document.body.addEventListener('change', async e => {
+    const sel = e.target.closest('[data-set-job-status]');
+    if (!sel) return;
+    const job = store.state.jobs.find(j => j.id === sel.dataset.setJobStatus);
+    const next = sel.value;
+    if (!job || !STATUS_FLOW.includes(next) || job.status === next) return;
+    store.pushUndo(`Changed ${job.title} status`);
+    job.status = next;
+    if (next === 'done') job.completedAt = job.completedAt || new Date().toISOString().slice(0, 10);
+    else delete job.completedAt;
+    job.updatedAt = Date.now();
+    await store.persist();
+    store.notify();
+    toast(`${job.title} → ${STATUS_LABELS[next]}`, 'success', { onUndo: () => store.popUndo() });
+  });
+
   // Delegated actions inside views & modals
   document.body.addEventListener('click', async e => {
     const openJ = e.target.closest('[data-open-job]');
-    if (openJ) return openJobModal(openJ.dataset.openJob);
+    if (openJ && !e.target.closest('select')) return openJobModal(openJ.dataset.openJob);
 
     const deskBtn = e.target.closest('[data-launch-desk]');
     if (deskBtn) return openDeskMode(deskBtn.dataset.launchDesk);
@@ -19241,6 +20500,9 @@ function bindGlobalEvents() {
 
     const stopT = e.target.closest('[data-stop-timer]');
     if (stopT) return stopAndLogTimer();
+
+    const moveTop = e.target.closest('[data-move-job-top]');
+    if (moveTop) return moveJobToTopInQueue(moveTop.dataset.moveJobTop);
 
     const moveJ = e.target.closest('[data-move-job]');
     if (moveJ) return moveJobInQueue(moveJ.dataset.moveJob, Number(moveJ.dataset.dir));
