@@ -50,7 +50,7 @@ MiniPaint Studio tracks miniature painting projects and manages a paint inventor
 
 **Installable PWA**
 - Name: MiniPaint Studio. Short name: MiniPaint. Icons are 192 px, 512 px, 512 px maskable and SVG. The theme is dark (#060911) and any screen orientation works.
-- The service worker (`minipaint-shell-v6`):
+- The service worker (`minipaint-shell-v7`):
   - Loads the page from the network first, with a 3-second timeout before it falls back to the cached copy.
   - Serves icons and the manifest from the cache first.
   - Never caches sync JSON or user files.
@@ -73,7 +73,7 @@ MiniPaint Studio tracks miniature painting projects and manages a paint inventor
 - MP logo and storage/sync status badge. The badge shows the linked file name and messages such as "Synced 5m ago", "Unsynced changes", "Changes to review" or "Tap Sync to reconnect".
 - A live timer pill appears while a timer runs: "Job · HH:MM:SS", with Focus/Desk and Log buttons.
 - A live countdown / Pomodoro pill appears when a fixed-window session or Pomodoro is active, showing time left and quick Skip Break / Clear buttons.
-- Buttons: Focus (Desk Mode), 🏆 Achievements (with an x/100 count), Sync/Backup, and + New Job.
+- Buttons: Focus (Desk Mode), 🏆 Achievements (with an x/124 count), Sync/Backup, and + New Job.
 - The Sync button lights up when something needs your attention.
 - A small shortcut hint is shown: `[/] Search · [N] New · [D] Focus · [T] Timed`.
 
@@ -706,40 +706,43 @@ All recipe tools share an **owned-first matching engine**:
 
 ## 16. Achievements
 
-- **100 achievements in 9 categories**:
+- **124 achievements in 9 categories**:
 
 | Category | Count |
 |---|---|
 | Minis Painted | 10 |
-| Paint Jobs | 14 |
-| Color & Paints | 12 |
-| Recipes & Mixes | 17 |
+| Paint Jobs | 19 |
+| Color & Paints | 17 |
+| Recipes & Mixes | 19 |
 | Paint Rack | 11 |
-| Time at the Desk | 12 |
+| Time at the Desk | 22 |
 | Streaks | 8 |
-| Photos | 7 |
+| Photos | 9 |
 | Armies & Points | 9 |
 
 - **Tiers and points**:
 
 | Tier | Points each | Achievements |
 |---|---|---|
-| Bronze | 10 | 34 |
-| Silver | 25 | 30 |
-| Gold | 50 | 23 |
+| Bronze | 10 | 44 |
+| Silver | 25 | 40 |
+| Gold | 50 | 27 |
 | Platinum | 100 | 13 |
 
-- The **Hobby Score** is the total of your unlocked points, out of a maximum of 3,540.
+- The **Hobby Score** is the total of your unlocked points, out of a maximum of 4,090.
 - Example achievements:
   - Fresh Paint up to Apocalypse (1 to 1,000 minis painted).
   - By the Book (every recipe step checked on a finished job).
   - Rainbow Warrior (6 or more colors on a finished job).
   - Full Toolkit (all 12 techniques used).
   - Snapshot Scheme, Brand Switcher and Smooth Operator (using the photo, convert and Blend Ladder tools).
+  - Time Lord (100 step time samples), Twenty-Minute Hero (5 quick sessions ≤25 min), Pomodoro Master (50 Pomodoro blocks).
+  - Sealed & Protected (varnishing a job), Juggler (2+ jobs in one day), Color Runner (one paint across 5+ jobs).
+  - Close-Up Specialist (pre-analysis photo crop), Color Theorist (all 4 harmonies saved), Palette Alchemist (turning a saved palette into a recipe).
   - Full Spectrum (a paint in all 12 hue slices).
   - Year of Paint (365 active days).
   - Goal Crusher (a folder's points goal reached).
-- **6 secret achievements**: Speed Demon, Display Piece, Marathon, Night Owl Session, Weekend Warrior, Grey No More.
+- **7 secret achievements**: Speed Demon, Display Piece, Marathon, Night Owl Session, Weekend Warrior, Grey No More, Master Juggler.
 - **Unlocking**:
   - Past work counts. The first time you open this feature, everything you've already earned unlocks quietly, with one summary toast.
   - New unlocks show **medal toasts**. If several unlock at once they are spaced out, with "…and N more" for extras.
