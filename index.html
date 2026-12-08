@@ -25936,7 +25936,33 @@ const ACHIEVEMENTS = [
   { id: 'army_goal',         cat: 'army', tier: 'gold',     icon: '🎯', name: 'Goal Crusher',    desc: "Reach a collection's points goal.",                              target: 1,    value: c => c.goalsReached },
   { id: 'army_goals_3',      cat: 'army', tier: 'platinum', icon: '🏆', name: 'Campaign Victor', desc: 'Reach points goals in 3 different collections.',                 target: 3,    value: c => c.goalsReached },
   { id: 'army_full',         cat: 'army', tier: 'gold',     icon: '🥇', name: 'Fully Painted',   desc: 'Finish every model in a collection of 5 or more.',               target: 1,    value: c => c.fullyPainted },
-  { id: 'army_backlog_zero', cat: 'army', tier: 'gold',     icon: '🧹', name: 'Grey No More',    desc: 'Have 10+ painted models with zero models left in your backlog.', target: 1,    value: c => c.backlogZero, secret: true }
+  { id: 'army_backlog_zero', cat: 'army', tier: 'gold',     icon: '🧹', name: 'Grey No More',    desc: 'Have 10+ painted models with zero models left in your backlog.', target: 1,    value: c => c.backlogZero, secret: true },
+
+  // Phase 1-5: Step Profiles, Session Tools, Varnish, Smart Queueing & Color Tools (24 new)
+  { id: 'step_first',    cat: 'time',    tier: 'bronze', icon: '⏱️', name: 'First Timing',         desc: 'Record your first measured step time sample.',                         target: 1,   value: c => c.stepSampleCount },
+  { id: 'step_25',       cat: 'time',    tier: 'silver', icon: '📊', name: 'Data-Driven Painter',  desc: 'Record 25 measured step time samples.',                                target: 25,  value: c => c.stepSampleCount },
+  { id: 'step_100',      cat: 'time',    tier: 'gold',   icon: '⌛', name: 'Time Lord',            desc: 'Record 100 measured step time samples.',                               target: 100, value: c => c.stepSampleCount },
+  { id: 'step_tech_5',   cat: 'time',    tier: 'silver', icon: '🧪', name: 'Technique Profiler',   desc: 'Measure step times across 5 different techniques.',                    target: 5,   value: c => c.sampledTechniques },
+  { id: 'step_batch_10', cat: 'time',    tier: 'silver', icon: '📐', name: 'Batch Benchmarker',    desc: 'Measure a batch step across 10 or more models.',                       target: 10,  value: c => c.maxSampledBatch },
+  { id: 'mini_20',       cat: 'time',    tier: 'bronze', icon: '⚡', name: 'Twenty-Minute Hero',   desc: 'Log 5 quick painting sessions of 25 minutes or less.',                 target: 5,   value: c => c.shortSessions },
+  { id: 'mini_25',       cat: 'time',    tier: 'silver', icon: '🏃', name: 'Micro-Session Master', desc: 'Log 25 quick painting sessions of 25 minutes or less.',                target: 25,  value: c => c.shortSessions },
+  { id: 'pomo_first',    cat: 'time',    tier: 'bronze', icon: '🍅', name: 'First Pomodoro',       desc: 'Complete and log your first Pomodoro work block.',                     target: 1,   value: c => c.pomoSessions },
+  { id: 'pomo_10',       cat: 'time',    tier: 'silver', icon: '🍅', name: 'Pomodoro Rhythm',      desc: 'Complete 10 Pomodoro work blocks.',                                    target: 10,  value: c => c.pomoSessions },
+  { id: 'pomo_50',       cat: 'time',    tier: 'gold',   icon: '🍅', name: 'Pomodoro Master',      desc: 'Complete 50 Pomodoro work blocks.',                                    target: 50,  value: c => c.pomoSessions },
+  { id: 'varnish_1',     cat: 'jobs',    tier: 'bronze', icon: '🛡️', name: 'Sealed & Protected',   desc: 'Reach the Varnished stage on a paint job.',                            target: 1,   value: c => c.varnishedJobs },
+  { id: 'varnish_10',    cat: 'jobs',    tier: 'silver', icon: '✨', name: 'Matte Coat Veteran',   desc: 'Have 10 paint jobs reach the Varnished stage.',                        target: 10,  value: c => c.varnishedJobs },
+  { id: 'dry_override',  cat: 'recipes', tier: 'bronze', icon: '💧', name: 'Dry Time Tuner',       desc: 'Set a custom dry-time override on a recipe step.',                     target: 1,   value: c => c.dryOverrides },
+  { id: 'juggler_2',     cat: 'jobs',    tier: 'bronze', icon: '🤹', name: 'Juggler',              desc: 'Log painting time on 2 or more different jobs in one day.',            target: 2,   value: c => c.maxJobsInOneDay },
+  { id: 'juggler_4',     cat: 'jobs',    tier: 'gold',   icon: '🎪', name: 'Master Juggler',       desc: 'Log painting time on 4 or more different jobs in one day.',            target: 4,   value: c => c.maxJobsInOneDay, secret: true },
+  { id: 'queue_5',       cat: 'jobs',    tier: 'bronze', icon: '📋', name: 'Queue Planner',        desc: 'Line up 5 or more active jobs in your Painting Queue.',                target: 5,   value: c => c.queuedActive },
+  { id: 'color_runner',  cat: 'color',   tier: 'silver', icon: '🎨', name: 'Color Runner',         desc: 'Use the same paint across 5 or more different jobs.',                  target: 5,   value: c => c.maxJobsPerPaint },
+  { id: 'photo_crop',    cat: 'photos',  tier: 'bronze', icon: '✂️', name: 'Close-Up Specialist',  desc: 'Crop a photo before analysis in Recipe or Palette from Photo.',        target: 1,   value: c => c.croppedSources },
+  { id: 'pal_first',     cat: 'color',   tier: 'bronze', icon: '🎨', name: 'Palette Collector',    desc: 'Save your first color palette.',                                       target: 1,   value: c => c.paletteCount },
+  { id: 'pal_5',         cat: 'color',   tier: 'silver', icon: '🌈', name: 'Swatch Archivist',     desc: 'Save 5 color palettes.',                                               target: 5,   value: c => c.paletteCount },
+  { id: 'pal_15',        cat: 'color',   tier: 'gold',   icon: '👑', name: 'Color Curator',        desc: 'Save 15 color palettes.',                                              target: 15,  value: c => c.paletteCount },
+  { id: 'pal_photo',     cat: 'photos',  tier: 'bronze', icon: '📷', name: 'Eye for Color',        desc: 'Save a color palette extracted from a photo.',                         target: 1,   value: c => c.photoPalettes },
+  { id: 'pal_theorist',  cat: 'color',   tier: 'silver', icon: '🎡', name: 'Color Theorist',       desc: 'Save palettes covering all 4 color harmonies.',                        target: 4,   value: c => c.harmonyTypesCount },
+  { id: 'pal_to_recipe', cat: 'recipes', tier: 'silver', icon: '⚗️', name: 'Palette Alchemist',    desc: 'Turn a saved palette into a full paint recipe.',                       target: 1,   value: c => c.paletteRecipes }
 ];
 
 const DEF_BY_ID = new Map(ACHIEVEMENTS.map(a => [a.id, a]));
@@ -26123,6 +26149,61 @@ function buildContext(state) {
     if (total >= 5 && fDone.length === fJobs.length) c.fullyPainted++;
   }
   c.backlogZero = c.modelsDone >= 10 && jobs.length > 0 && jobs.every(j => j.status === 'done') ? 1 : 0;
+
+  // Phase 1-5 metrics: step samples, mini-sessions, Pomodoros, varnish, smart queueing, palettes & crops
+  const allSamples = jobs.flatMap(j => (j.stepSamples || []).filter(s => s && !s.excluded));
+  c.stepSampleCount = allSamples.length;
+  c.sampledTechniques = new Set(allSamples.map(s => s.technique).filter(Boolean)).size;
+  c.maxSampledBatch = allSamples.reduce((m, s) => Math.max(m, Number(s.modelCount) || 1), 0);
+
+  c.shortSessions = 0;
+  c.pomoSessions = 0;
+  const jobsByDay = new Map();
+  for (const j of jobs) {
+    for (const tl of j.timeLogs || []) {
+      const m = Number(tl.minutes) || 0;
+      if (m > 0 && m <= 25) c.shortSessions++;
+      if (tl.source === 'pomodoro' || /pomodoro/i.test(String(tl.note || ''))) c.pomoSessions++;
+      if (tl.date && m > 0) {
+        const dk = String(tl.date).slice(0, 10);
+        if (!jobsByDay.has(dk)) jobsByDay.set(dk, new Set());
+        jobsByDay.get(dk).add(j.id);
+      }
+    }
+  }
+  c.maxJobsInOneDay = [...jobsByDay.values()].reduce((m, s) => Math.max(m, s.size), 0);
+  c.varnishedJobs = jobs.filter(j => j.status === 'varnished').length;
+  c.queuedActive = jobs.filter(j => j.inQueue !== false && j.status !== 'done').length;
+
+  const paintJobCounts = new Map();
+  for (const j of jobs) {
+    for (const pid of jobPaints(j)) paintJobCounts.set(pid, (paintJobCounts.get(pid) || 0) + 1);
+  }
+  c.maxJobsPerPaint = Math.max(0, ...paintJobCounts.values());
+
+  c.dryOverrides = 0;
+  c.paletteRecipes = 0;
+  let croppedCount = 0;
+  for (const r of recipes) {
+    for (const st of recipeSteps(r)) {
+      if (st.dryMinutes != null && st.dryMinutes !== '' && Number.isFinite(Number(st.dryMinutes))) c.dryOverrides++;
+    }
+    if (r.source && r.source.type === 'palette') c.paletteRecipes++;
+    if (r.source && r.source.crop) croppedCount++;
+  }
+  for (const ph of photos) {
+    if (ph && ph.lastCrop) croppedCount++;
+  }
+  const palettes = Array.isArray(state.palettes) ? state.palettes : [];
+  for (const pal of palettes) {
+    if (pal && pal.sourceMeta && pal.sourceMeta.crop) croppedCount++;
+  }
+  c.croppedSources = croppedCount;
+  c.paletteCount = palettes.length;
+  c.photoPalettes = palettes.filter(p => p.source === 'photo').length;
+  const knownHarmonies = new Set(['complementary', 'split-complementary', 'analogous', 'triadic']);
+  c.harmonyTypesCount = new Set(palettes.map(p => p.harmony).filter(h => knownHarmonies.has(h))).size;
+
   return c;
 }
 

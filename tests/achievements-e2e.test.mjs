@@ -163,3 +163,48 @@ test('smart merge unions unlocks from both devices and keeps the earliest time',
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test('Phase 1-5 achievements (124 total, 4,090 max Hobby Score) unlock accurately', async () => {
+  const context = await browser.newContext();
+  const { page, errors } = await boot(context);
+  const res = await page.evaluate(() => {
+    const { ACHIEVEMENTS, computeAchievements } = window.__modules['src/views/achievementsView.js'];
+    const samples = Array.from({ length: 100 }, (_, i) => ({
+      id: 's' + i, stepKey: 'st1', recipeId: 'r1',
+      technique: ['Basecoat', 'Layer', 'Glaze', 'Drybrush', 'Airbrush'][i % 5],
+      paintType: 'Base', totalMin: 10, modelCount: i === 0 ? 10 : 1, perModelMin: 10, excluded: false
+    }));
+    const jobs = [
+      { id: 'j1', title: 'J1', status: 'varnished', modelCount: 5, inQueue: true, paintIds: ['p1'], appliedRecipeIds: [], completedSteps: [], stepSamples: samples, timeLogs: [
+        { id: 't1', minutes: 20, date: '2026-12-07', source: 'pomodoro', note: 'Pomodoro work block' },
+        { id: 't2', minutes: 15, date: '2026-12-07', source: 'timer', note: '' },
+        { id: 't3', minutes: 15, date: '2026-12-07', source: 'timer', note: '' },
+        { id: 't4', minutes: 15, date: '2026-12-07', source: 'timer', note: '' },
+        { id: 't5', minutes: 15, date: '2026-12-07', source: 'timer', note: '' }
+      ], photos: [{ id: 'ph1', label: 'wip', dataUrl: '', lastCrop: { x: 0.1, y: 0.1, w: 0.5, h: 0.5 } }], subAssemblies: [] },
+      { id: 'j2', title: 'J2', status: 'wip', modelCount: 1, inQueue: true, paintIds: ['p1'], appliedRecipeIds: [], completedSteps: [], stepSamples: [], timeLogs: [{ id: 't6', minutes: 15, date: '2026-12-07', source: 'timer', note: '' }], photos: [], subAssemblies: [] },
+      { id: 'j3', title: 'J3', status: 'wip', modelCount: 1, inQueue: true, paintIds: ['p1'], appliedRecipeIds: [], completedSteps: [], stepSamples: [], timeLogs: [], photos: [], subAssemblies: [] },
+      { id: 'j4', title: 'J4', status: 'wip', modelCount: 1, inQueue: true, paintIds: ['p1'], appliedRecipeIds: [], completedSteps: [], stepSamples: [], timeLogs: [], photos: [], subAssemblies: [] },
+      { id: 'j5', title: 'J5', status: 'wip', modelCount: 1, inQueue: true, paintIds: ['p1'], appliedRecipeIds: [], completedSteps: [], stepSamples: [], timeLogs: [], photos: [], subAssemblies: [] }
+    ];
+    const recipes = [
+      { id: 'r1', name: 'Pal Rec', source: { type: 'palette' }, sections: [{ id: 's1', partName: 'Armor', steps: [{ id: 'st1', paintId: 'p1', dryMinutes: 15 }] }] }
+    ];
+    const palettes = [
+      { id: 'pal1', name: 'P1', source: 'photo', harmony: 'complementary', colors: [] },
+      { id: 'pal2', name: 'P2', source: 'generator', harmony: 'split-complementary', colors: [] },
+      { id: 'pal3', name: 'P3', source: 'generator', harmony: 'analogous', colors: [] },
+      { id: 'pal4', name: 'P4', source: 'generator', harmony: 'triadic', colors: [] },
+      { id: 'pal5', name: 'P5', source: 'generator', harmony: 'triadic', colors: [] }
+    ];
+    const r = computeAchievements({ folders: [], paints: [{ id: 'p1', brand: 'B', name: 'P1', hex: '#0000ff', stock: 'in_stock' }], recipes, jobs, palettes, achievements: [] });
+    return { total: ACHIEVEMENTS.length, maxScore: r.maxScore, met: r.list.filter(a => a.met).map(a => a.def.id) };
+  });
+  assert.equal(res.total, 124);
+  assert.equal(res.maxScore, 4090);
+  for (const id of ['step_first', 'step_25', 'step_100', 'step_tech_5', 'step_batch_10', 'mini_20', 'pomo_first', 'varnish_1', 'dry_override', 'juggler_2', 'queue_5', 'color_runner', 'photo_crop', 'pal_first', 'pal_5', 'pal_photo', 'pal_theorist', 'pal_to_recipe']) {
+    assert.ok(res.met.includes(id), `expected achievement ${id} to unlock`);
+  }
+  assert.deepEqual(errors, []);
+  await context.close();
+});
