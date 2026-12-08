@@ -41,8 +41,7 @@ test('multi-job Desk tray from Queue, auto concurrent dry timers surviving reloa
 
   // Verify Desk Mode Multi-Job Tray has 2 jobs and Suggested Order card is present
   await page.locator('#desk-multi-job-tray').waitFor();
-  const trayText = await page.locator('#desk-multi-job-tray').innerText();
-  assert.match(trayText, /Desk Tray \(2\/4\)/i);
+  assert.equal(await page.locator('#desk-multi-job-tray [data-desk-tray-job]').count(), 2);
   await page.locator('#desk-suggested-order-card').waitFor();
 
   // Switch to job_2 (Captain, starts on st_u1 Airbrush -> dry time 10m > 2m) and mark step done
