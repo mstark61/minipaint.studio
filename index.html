@@ -28199,13 +28199,23 @@ function bindGlobalEvents() {
     if (delRec) {
       const rec = store.state.recipes.find(r => r.id === delRec.dataset.deleteRecipe);
       if (!rec) return;
-      store.pushUndo(`Deleted recipe ${rec.name}`);
-      store.state.recipes = store.state.recipes.filter(r => r.id !== rec.id);
-      await store.persist();
-      store.notify();
-      return toast(`Recipe "${rec.name}" deleted`, 'info', {
-        onUndo: () => store.popUndo()
+      const usedBy = store.state.jobs.filter(j => (j.appliedRecipeIds || []).includes(rec.id)).length;
+      confirmDialog({
+        title: 'Delete this recipe?',
+        message: `"${rec.name}" and its steps will be removed.${usedBy ? ` ${usedBy} job${usedBy === 1 ? ' uses' : 's use'} it and will no longer show its steps at the Desk.` : ''} You can undo right after deleting.`,
+        confirmLabel: 'Delete recipe',
+        onConfirm: async () => {
+          if (!store.state.recipes.some(r => r.id === rec.id)) return;
+          store.pushUndo(`Deleted recipe ${rec.name}`);
+          store.state.recipes = store.state.recipes.filter(r => r.id !== rec.id);
+          await store.persist();
+          store.notify();
+          toast(`Recipe "${rec.name}" deleted`, 'info', {
+            onUndo: () => store.popUndo()
+          });
+        }
       });
+      return;
     }
 
     const applyRecM = e.target.closest('[data-apply-recipe-modal]');

@@ -425,7 +425,7 @@ Voice Control details:
 - **Tools tab**: the other recipe tools were moved out of the Recipes header into the Tools tab (see §10).
 - **Studio header**:
   - Inline name, folder, tags and notes.
-  - Buttons: Apply to Job, 🔄 Convert to My Paints, 🖨 Print Card, 📱 Share / QR, Clone, Delete (can be undone).
+  - Buttons: Apply to Job, 🔄 Convert to My Paints, 🖨 Print Card, 📱 Share / QR, Clone, Delete (asks for confirmation first and says how many jobs use the recipe; can be undone).
   - **Step time summary**: shows `~X min/model`, confidence badge, and a per-part time breakdown (plus per-part estimates on each section header).
 - **Parts**:
   - Collapse/Expand All.
