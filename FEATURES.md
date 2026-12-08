@@ -1,0 +1,852 @@
+# MiniPaint Studio: Complete Feature List
+
+MiniPaint Studio tracks miniature painting projects and manages a paint inventory. The whole app is one `index.html` file. It works offline, runs entirely on your device, and needs no account or server.
+
+---
+
+## Contents
+
+1. [Platform, storage & install](#1-platform-storage--install)
+2. [Navigation, header & shortcuts](#2-navigation-header--shortcuts)
+3. [Home: paint jobs](#3-home-paint-jobs)
+4. [Job Detail Studio](#4-job-detail-studio)
+5. [Photos: Photo Studio, Before/After, Social Card](#5-photos)
+6. [Painting Queue](#6-painting-queue)
+7. ["At the Desk" Focus Mode](#7-at-the-desk-focus-mode)
+8. [Session timer & time tracking](#8-session-timer--time-tracking)
+9. [Recipes & Mixes](#9-recipes--mixes)
+10. [Recipe tools: From Photo, Convert, Blend Ladder, Mix Finder, Text parser](#10-recipe-tools)
+11. [Recipe sharing: QR, link, print card, JSON](#11-recipe-sharing)
+12. [Paint Rack, Shopping List & Master Catalog](#12-paint-rack-shopping-list--master-catalog)
+13. [Rack Audit & Rack Map](#13-rack-audit--rack-map)
+14. [Session Prep ("Pull Paints")](#14-session-prep-pull-paints)
+15. [Stats & Momentum](#15-stats--momentum)
+16. [Achievements](#16-achievements)
+17. [Folders & army points goals](#17-folders--army-points-goals)
+18. [Multi-device sync, Smart Merge & backups](#18-multi-device-sync-smart-merge--backups)
+19. [Color science engine](#19-color-science-engine)
+20. [Built-in data: catalog, presets, techniques](#20-built-in-data)
+21. [Design, responsiveness & accessibility](#21-design-responsiveness--accessibility)
+22. [Tests & CI](#22-tests--ci)
+
+---
+
+## 1. Platform, storage & install
+
+**Single file, works offline**
+- To run it, open `index.html`. There is no build step, no dependencies, no CDN and no external fonts.
+- All processing, including photos, happens in the browser. Nothing is uploaded.
+
+**Storage**
+- The app stores data locally, with no server. It uses IndexedDB first, then falls back to localStorage, then to session memory only.
+- The header badge shows which storage mode is active: "Device IndexedDB", "Browser LocalStorage" or "Session Memory".
+- The app asks the browser for persistent storage, so the browser is less likely to delete your data.
+
+**Automatic data migration**
+- v1 files and hand-edited files are accepted. Missing fields are filled in and hex colors are normalized.
+- If a paint has no type, the app works it out from the name or range (for example "wash", "gold", "speedpaint" or "xpress").
+- Old single-paint recipe steps become mix components.
+- Legacy job status words are mapped to the current stages (for example "wip" becomes Base Color and "finished" becomes Complete).
+
+**Installable PWA**
+- Name: MiniPaint Studio. Short name: MiniPaint. Icons are 192 px, 512 px, 512 px maskable and SVG. The theme is dark (#060911) and any screen orientation works.
+- The service worker (`minipaint-shell-v1`):
+  - Loads the page from the network first, with a 3-second timeout before it falls back to the cached copy.
+  - Serves icons and the manifest from the cache first.
+  - Never caches sync JSON or user files.
+  - Shows an offline fallback page if nothing has been cached yet.
+  - Deletes old caches automatically.
+- When a new version is found, a "A new version of MiniPaint is ready" banner appears with a Reload button. After an update, a "MiniPaint was updated" banner appears.
+- On iPhone and iPad, a one-time tip explains how to install: Share, then Add to Home Screen.
+- The service worker only registers over HTTPS or localhost. Opening the file directly also works.
+
+## 2. Navigation, header & shortcuts
+
+**Five main views**
+- Home, Queue, Recipes & Mixes, Paint Rack, Stats & Momentum.
+- On desktop (820 px and wider) they appear as tabs. On phones there is a fixed bottom bar with six slots: Home, Queue, **Desk**, Recipes, Paints, Stats.
+- Nav badges:
+  - Queue shows the number of active jobs.
+  - Paints shows "N Out" in warning style when any paints are out, and the total paint count otherwise.
+
+**Header**
+- MP logo and storage/sync status badge. The badge shows the linked file name and messages such as "Synced 5m ago", "Unsynced changes", "Changes to review" or "Tap Sync to reconnect".
+- A live timer pill appears while a timer runs: "Job · HH:MM:SS", with Focus/Desk and Stop/Log buttons.
+- Buttons: Focus (Desk Mode), 🏆 Achievements (with an x/100 count), Sync/Backup, and + New Job.
+- The Sync button lights up when something needs your attention.
+- A small shortcut hint is shown: `[/] Search · [N] New · [D] Focus`.
+
+**Keyboard shortcuts**
+
+These are ignored while you are typing in a field, except Esc.
+
+| Key | Action |
+|---|---|
+| `Esc` | Close Desk Mode, otherwise close the open modal |
+| `/` | Focus the current tab's search box |
+| `N` | New Job |
+| `D` | Open Desk/Focus Mode |
+| `→` / `←` (Desk Mode) | Next / previous step |
+| `C` (Desk Mode) | Mark the current step done or not done |
+| `1` / `2` / `3` (Rack Audit) | Set In stock / Low / Out |
+| `→` or `Space` / `←` (Rack Audit) | Skip / go back |
+| `Enter` / `Esc` (recipe quick-add) | Add the first result / close the list |
+| `Ctrl/Cmd+V` (Photo wizard) | Paste an image |
+
+**Undo**
+- The last 8 undoable actions are kept. Each one shows a toast with an Undo button for about 5 seconds.
+- Undoable actions:
+  - Status changes
+  - Bulk edits
+  - Mass Add
+  - CSV import
+  - Recipe deletion
+  - Paint removal
+  - Photo deletion
+  - Job deletion
+  - Queue changes
+  - Paint swaps
+
+## 3. Home: paint jobs
+
+**Job stages**
+
+Every job has one of 10 stages:
+
+| # | Stage | Typed or imported aliases it accepts |
+|---|---|---|
+| 1 | Box | box, in box, new, unbuilt |
+| 2 | Built | assembled |
+| 3 | Primed | primer |
+| 4 | Base Color | wip, base, basecoat |
+| 5 | Shading | shade, wash |
+| 6 | Highlights | highlight, layer, layering |
+| 7 | Details | detail, detailing |
+| 8 | Edge Highlighting | edge, edge highlights |
+| 9 | Basing | based |
+| 10 | Complete | done, finished, completed |
+
+- Moving a job to Complete records today's date. Moving it out of Complete clears that date.
+
+**Toolbar and filters**
+- Live search across title, notes, tags and folder. Press `/` to focus it.
+- Folder filter.
+- Readiness filter: ✓ Paints Ready or ⚠ Missing Paint. "Ready" means every paint the job needs is in stock.
+- Status chips: "All (n)" plus one chip per stage with its count.
+- Buttons: **Folders & Goals**, **☑ Select**, **⚡ Mass Add**, **CSV**.
+- Jobs are sorted by their queue order.
+
+**Job cards**
+- Cover photo: the "finished" photo if there is one, otherwise the first photo. It carries a label badge, and a 📷 count when there are two or more photos.
+- Folder name and title.
+- Inline **stage dropdown** and a **→ Advance to next stage** button.
+- Pills: model count, ⚔ points, ⏱ time logged, and ⚠ N Out (the tooltip lists the missing paints).
+- Recipe progress bar showing done/total steps. It turns green at 100%.
+- Up to 7 paint swatch dots, then "+N".
+- Buttons: Details, ✓ Queue / + Queue, Focus, ▶ start timer (shows Pause while timing).
+
+**Bulk select mode**
+- Tap cards to select them. "Select All (N visible)" and "Clear Visible" are available.
+- Bulk actions on the selected jobs:
+  - **Set Status**
+  - **Attach Recipe**
+  - **Move** to a folder
+  - **+ Queue** / **− Queue**
+- Each bulk action can be undone.
+
+**New Paint Job modal**
+- Fields:
+  - Name (required)
+  - Models, with quick buttons for 1, 3, 5 and 10
+  - Army points
+  - Starting stage
+  - Folder (remembers the current filter or last-used folder)
+  - Optional recipe (remembered for next time)
+  - Tags
+  - Notes
+- "Add to Painting Queue right away" is on by default.
+- After you create a job, its Job Detail Studio opens.
+
+**⚡ Mass Add**
+
+Mass Add creates one job per pasted line.
+- Separators: commas, tabs, `|` or `;`. Leading bullets and numbering are removed.
+- What a line can contain, in any order after the name:
+
+| You type | It becomes |
+|---|---|
+| `10`, `x10`, `×10`, `10 models` / `minis` / `figs` | Model count (1–9999) |
+| `10x Name`, `Name x10`, `Name (10)` | Model count written inside the name |
+| `90pts`, `90 points`, or a second bare number | Points |
+| `#tag` (several allowed, also inside the name) | Tags |
+| A stage name or alias | That line's stage, overriding the group stage |
+| Anything else | A tag, so nothing you type is lost |
+
+- Group options:
+  - Stage
+  - Default models per job
+  - Folder, with "+ New folder…"
+  - Tags for every job
+  - **Recipes for every job**: a searchable multi-select with color-dot previews
+  - Add to Queue
+  - Skip names already on Home, which also skips duplicates within the pasted list
+- Your group settings are remembered.
+- A live preview shows the job count, total models, total points, how many lines were skipped, and each row (first 40 shown).
+- The result can be undone.
+
+**Jobs CSV**
+- **Export** includes every job, sorted by queue order (`minipaint_jobs_YYYY-MM-DD.csv`).
+  - It includes a UTF-8 BOM so Excel reads accents correctly.
+  - Cells starting with `= + - @` are guarded against formula injection.
+  - On phones and tablets it opens the share sheet.
+- **Blank template** download.
+- Editable columns: id, Name, Status, Models, Points, Folder, Tags, In Queue, Queue Order, Completed, Notes.
+- Read-only columns, exported only: Created, Minutes Logged, Paints, Recipes, Photos, Sub-assemblies.
+- **Import**:
+  - Pick a file or paste rows. The delimiter (comma, semicolon or tab) is detected, and quoted fields, CRLF and BOM are handled.
+  - Many header aliases are accepted (title, qty, pts, army, faction and so on).
+  - Matching: a row with an id updates that job. Optionally, a row without an id is matched by name; names that appear more than once are left alone. Any other row is added as a new job.
+  - Unknown folders are created. Bad values produce warnings.
+  - The preview shows counts of new, updated, unchanged and skipped rows, with a field-by-field diff for each update.
+  - Import never deletes jobs, and it can be undone.
+
+## 4. Job Detail Studio
+
+**Header actions**
+- Launch Focus
+- 🧰 Pull Paints
+- Add to Queue
+- 🖼 Shareable Recipe Card (PNG)
+- ⇄ Before / After Slider (when the job has two or more photos)
+- Velocity forecast pill, "Est. Remaining: ~X". Complete jobs show "✓ Completed Project" instead.
+
+**Fields**
+- Status, folder, models, army points, title, tags and notes. Each saves when changed.
+
+**Time tracking**
+- Live timer: ▶ Start, Pause & Log, Discard.
+- Manual log: hours, minutes and a session note.
+- Log list, newest first. ⏱ marks timer sessions and ✎ marks manual entries. Each entry can be deleted.
+
+**Recipes and progress**
+- **+ Select Paints**: a paint picker with search and brand filter.
+- Attach saved recipes. Attached recipes show as removable badges.
+- **Checklist**: every step from every attached recipe in one list, with swatch, technique pill and note.
+- **Batch Assembly-Line Matrix**: for jobs with 2–20 models.
+  - One row per step, and one column per model (M1…Mn) plus "All".
+  - When every model is ticked, the step is marked complete.
+  - The matrix, checklist, Desk Mode and card progress bar all share the same data.
+- **Linked Palette**: shows the stock state of each paint. Out paints show an "Out · ⇄" button that opens the substitute finder.
+
+**Sub-Assemblies & Magnetization checklist**
+- For detached heads, magnetized weapons, rubble bases and similar parts.
+
+**Photos**
+- Each photo is labelled WIP, Finished or Reference / Box Art.
+- 📷 Snap uses the camera; + Upload picks a file.
+- Photos are compressed automatically to at most 1280 px at JPEG quality 0.82.
+- Each thumbnail shows its pin count.
+
+**Footer**
+- **Delete Job** asks for confirmation, stops any timer running on that job, and can be undone.
+- **Duplicate Job** creates "(Copy)". The copy keeps the paints, recipes, tags, notes and sub-assemblies, and resets progress, time and photos.
+
+## 5. Photos
+
+**Photo Studio Inspector**
+
+Seven view modes:
+
+| Mode | What it shows |
+|---|---|
+| Color | The original photo |
+| Luminance | Grayscale |
+| 3-Band Notan | Shadow, midtone and highlight silhouette |
+| 5-Band Value | Deep shadow through specular, as a posterized map |
+| Saturation | Heat map of vivid versus muted areas |
+| Squint | Blur that simulates tabletop distance |
+| Contrast | High-contrast S-curve |
+
+- **Value & Contrast Check** (always visible):
+  - Contrast score out of 100. The verdicts are Strong contrast (72 and above), Balanced range (48 and above) and Flat — push shadows & highlights (below 48).
+  - Shadow, midtone and highlight percentages.
+  - Dynamic range (5th to 95th percentile).
+- **💧 Eyedropper Matcher**:
+  - Averages a 5×5 pixel patch of the unfiltered photo.
+  - Shows the closest 3 paints in your rack and the closest 3 in the Master Catalog.
+  - Suggests a Shadow, Midtone and Highlight trio from your rack, with **+ Link All 3 to Job**.
+  - **⇄ Full Cross-Brand Report** opens the full equivalents list.
+- **📍 Recipe Pins**:
+  - Numbered pins on the photo, each with a label and an optional link to a recipe part.
+  - In Desk Mode, tapping a pin jumps to the linked step.
+- **📷 Build Recipe from This Photo** opens the photo recipe wizard (see §10).
+
+**Before / After slider**
+- Choose any two photos. Drag, click or use the range slider to wipe between them.
+
+**Shareable social PNG card**
+- A 1080 px wide dark card with a gold border, ready for Discord, Reddit or Instagram.
+- It contains:
+  - Hero photo
+  - Folder, title, status, models, points and time
+  - Up to 12 paint swatches
+  - Up to 4 recipe parts with 3 steps each
+- Download it with **⬇ Download PNG Card**.
+
+## 6. Painting Queue
+
+- Summary line: active jobs, total models, and a **velocity forecast** of how long the whole queue will take.
+- **Up Next on the Desk** spotlight card:
+  - Shows status, ✓ Paints Ready or a "⚠ X Out · ⇄ Sub" button, logged time and estimated time left.
+  - Buttons: Details, Focus, and ▶ Start Painting (Pause & Log while timing).
+- Queue rows:
+  - Drag handle, rank number and inline stage dropdown.
+  - Out-of-stock warning, logged time and time left.
+  - Buttons: → next stage, ⤒ move to top, ↑ / ↓, ✕ remove from queue (the job is not deleted).
+- **Drag-and-drop** reordering. The order applies across all folders even while a folder filter is on.
+- Folder filter and a Show Done toggle.
+- **+ Add to Queue** modal: add jobs one at a time, or **+ Add All**.
+
+## 7. "At the Desk" Focus Mode
+
+A full-screen view for hands-free painting.
+
+**Opening Focus Mode**
+- If you don't open it from a specific job, it picks one: the last desk job, then the job being timed, then the top of the queue.
+- It opens on the first unfinished step.
+
+**Top bar**
+- Job switcher.
+- Stage dropdown.
+- 🧰 Pull Paints.
+- ☾ **Keep Screen Awake** (Wake Lock). The lock is re-acquired when you come back to the app.
+- 🎙 **Voice Control** (Web Speech). Commands: "next", "back" or "previous", "check" / "done" / "complete", "start timer" or "resume", "pause" or "stop timer".
+
+**Step card**
+- Large swatch, paint name, technique, medium, hex and note. Shows "Step X of N (P%)".
+- **Auto-next** jumps to the next unfinished step after you mark one done. It is on by default.
+- Mix steps list each component's parts and stock. Tap a stock badge to cycle In Stock, Low, Out.
+- If a step's paint is Out, a banner suggests the closest in-stock substitute.
+- **Batch progress** buttons M1…Mn, plus Select All. Ticking every model completes the step.
+- Large controls: ← Prev, Mark Step Done, Next →.
+- Jump list of every step in the recipe.
+- When every step is done, an "All N steps complete!" banner appears with ✓ Mark Complete.
+
+**Side panel**
+- Live session timer.
+- **Dry timer**: 5, 10 or 15 minutes. It plays a two-note chime when time is up.
+- **Reference & Value Check**: Color, Luminance or 5-Band view of the job photo. 📷 Snap and + Photo are available, and the photo shows its pins.
+- Sub-assembly checklist.
+- If no recipe is attached, you can pick one and attach it from here.
+
+## 8. Session timer & time tracking
+
+- One timer runs at a time, and it keeps running if you reload the page. Starting a timer on another job stops the first one and logs its time.
+- **Pause & Log** records the session (at least 1 minute) with the note "Timed painting session". **Discard** throws it away.
+- Manual entries are supported.
+- If the timed job is deleted, the timer clears itself.
+- **Velocity and ETA forecasting**:
+  - Average minutes per model are calculated separately for single models (1), units (2–9) and batches (10 or more).
+  - Jobs still in progress count in proportion to their stage.
+  - With no data yet, the defaults are 45 min per model, with singles at ×1.4 and batches at ×0.75.
+
+## 9. Recipes & Mixes
+
+**Recipe structure**
+- A recipe has a name, folder, tags and notes, and a list of **Parts / Areas**.
+- Each part is an ordered list of steps.
+- Each step has:
+  - One or more paints with **parts ratios** (1–20). More than one paint makes it a mix.
+  - A technique.
+  - A thinning or medium value.
+  - A note.
+- The swatch for a mix step is predicted by pigment mixing.
+
+**Layout: list plus live Studio editor**
+- **Recipe list**:
+  - Search and folder filter.
+  - Each card shows a readiness badge (N Out, N Low or Ready), up to 6 swatch dots, a part count and a Clone button.
+- **Toolbar**:
+  - Text
+  - 📷 From Photo
+  - 🎚 Blend Ladder
+  - 🎯 Mix Finder
+  - 📚 Preset Schemes (38)
+  - ⬆ Import Scheme
+  - + New Recipe
+- **Studio header**:
+  - Inline name, folder, tags and notes.
+  - Buttons: Apply to Job, 🔄 Convert to My Paints, 🖨 Print Card, 📱 Share / QR, Clone, Delete (can be undone).
+- **Parts**:
+  - Collapse/Expand All.
+  - 📋 Copy Part, which copies parts from any other recipe.
+  - + Add Part / Area.
+  - Each part shows a **swatch progression strip**. Tap a chip to change that step's paint.
+
+**Quick-add bar (on each part)**
+- Typeahead that searches up to 6 paints in your rack and 5 Master Catalog paints you don't own.
+- Picking a catalog paint adds it to your rack as Out, which puts it on the Shopping List.
+- Technique "Auto (smart)":
+
+| Paint type | Technique chosen |
+|---|---|
+| Shade | All-Over Wash |
+| Contrast | Contrast / Speedpaint |
+| Dry | Drybrush |
+| Air | Airbrush |
+| Technical or Pigment | Weathering / Enamel |
+| Anything else | Basecoat for the first step, Layer after that |
+
+- After each add, focus returns to the input so you can keep typing.
+
+**Step cards**
+- ↑ / ↓ to reorder, + Mix to add a component, ✕ to delete.
+- Each component has a parts input and a paint picker.
+- Technique, thinning and note fields.
+- A "⚠ Out · ⇄ Sub" button appears when the step uses an Out paint.
+
+**Paint picker popover**
+- Search, brand and type filters, and an "In Stock Only" toggle. Your filter choices are remembered.
+
+**Other recipe actions**
+- **Apply to Job**: attaches the recipe and adds every paint it uses to the job.
+- **Preset library**:
+  - Choose a target folder and how missing paints are stocked (marked Out, or all In Stock).
+  - **+ Load Scheme** loads the preset as written.
+  - **🔄 Load with My Paints** converts it to your own paints.
+- Recipes record where they came from. Photo recipes show the outlined photo thumbnail and the shadow/mid/highlight colors for each part. Converted recipes show "Converted from X".
+
+## 10. Recipe tools
+
+All recipe tools share an **owned-first matching engine**:
+- **Owned** means In Stock, or Low if "Count Low as owned" is on. Paints marked Out / Need never count.
+- **Paint types are respected**:
+  - Washes only swap for washes.
+  - Contrast paints only swap for contrast paints.
+  - Metallics only swap for metallics.
+  - Primers, technical paints and pigments each stay within their own type.
+  - Base, Layer, Air and Dry paints are treated as one opaque group.
+- **Match order**:
+  1. An owned paint in your chosen brand.
+  2. An owned paint from another brand.
+  3. A 2-paint mix of owned paints, using 1:1, 2:1, 1:2, 3:1 or 1:3. The two paints must be within 60° of the target's hue, which avoids muddy mixes.
+  4. A **buy suggestion** from the Master Catalog. It appears only if it is clearly better than what you own.
+- Shared controls:
+  - **Recipe brand**.
+  - **Close enough** slider, ΔE 2.5–15, from Strict to Loose. The default is ΔE 6.2, "Close Match".
+  - **Count Low as owned** checkbox.
+  - These settings are saved on this device only and are not synced.
+- Status badges: Owned, Swapped, Other brand, Mix, Buy?, No match.
+- Nothing is added to the Shopping List unless you tap **+ Shopping list**.
+
+### 📷 Recipe from Photo
+- **Photo sources**: camera, gallery, pasted screenshot, or any job photo.
+- **Tall phone screenshots** have their app bars cropped automatically.
+- **Color correction**:
+  - Tap something white or grey to correct the color cast.
+  - **Auto color fix** uses a grey-world estimate.
+  - Both can be undone.
+- **Selecting parts**:
+  - Tap the middle of a painted part. The part is traced using its edges, so shading doesn't split it and the backdrop is detected and excluded.
+  - Tools: New part, **Add area**, **Erase**, Undo, Change photo.
+  - **Size slider** grows or shrinks the outline.
+  - **Same color elsewhere** also picks up matching patches on other pieces, such as split armour plates.
+- **Main colors**: 7 chips from k-means clustering, each with its share of the picture. Tap one to add it as a part. The background is excluded.
+- **For each part**:
+  - Name suggestions: Armor, Trim, Cloth, Skin, Metal, Gold and others.
+  - **Metal** checkbox, pre-ticked when the photo shows bright hot spots.
+  - Glare is ignored when reading colors.
+- **Detail level**:
+  - **Shadow · Midtone · Highlight** gives 3 steps.
+  - **Detailed** gives 4 steps: Basecoat, Recess Shade (a wash, or a Glaze if no wash is close), Layer and Edge Highlight.
+  - Metallic parts get their own step plan.
+- Each step's target is the **actual color read from the photo**. Tap any step to pick a different paint.
+- The same paint is not repeated on consecutive steps when the photo's tones differ.
+- **Saving**:
+  - Choose a folder, and optionally **apply the recipe to the photo's job**.
+  - The recipe is tagged `from-photo` and stores a thumbnail of about 10–20 KB with the parts outlined.
+
+### 🔄 Convert to My Paints / Load with My Paints
+- Rewrites every step of a recipe or preset using paints you own.
+- Steps are grouped by part. Each paint shows the original → its replacement, plus a % match and a status badge.
+- Summary counts: owned, swapped, mixed, need a buy.
+- It avoids repeating a paint on consecutive steps, picking the next-best lighter or darker paint instead. If it can't, it shows a warning.
+- Tap any replacement to choose a paint yourself.
+- **Save as a new copy** is the default and keeps the original. **Replace the original** is also available.
+- Steps with nothing suitable keep the original paint, which is added to your rack as Out / Need.
+
+### 🎚 Blend Ladder
+- Choose a **Shadow (dark)** and a **Highlight (light)** paint, plus an optional **Middle** paint.
+- ✨ Suggest a shadow / ✨ Suggest a highlight picks one of your paints about 30 L darker or lighter. ⇅ Swap ends reverses them.
+- Steps: 3–7 (default 5).
+- Ratios: Pure, 4:1, 3:1, 2:1, 3:2, 1:1, 2:3, 1:2, 1:3, 1:4, Pure. They are chosen for **even color spacing**, preferring simpler ratios.
+- When a single paint you own matches a mixed step, it adds "or just use X".
+- Save as a new recipe, or add the ladder as a part of an existing recipe.
+
+### 🎯 Mix Finder
+- **Target color sources**:
+  - Color picker or hex code.
+  - 🎨 **Any paint** from your rack or the Master Catalog, which is handy for paints you don't own.
+  - 📷 A tap on a photo.
+  - 💧 The screen **EyeDropper**, on desktop Chrome or Edge.
+- **Options**:
+  - Up to **2–5 paints** (default 4).
+  - Ratios **Simple** (up to 6 parts) or **Finer** (up to 12 parts).
+  - Your options and last target are remembered on this device.
+- **Which paints it mixes**: only owned base, layer, air, dry and primer paints.
+- **How mixing is predicted**: a spectral pigment model (**Kubelka-Munk**, using spectral.js data), so blue and yellow make green.
+  - It searches about 22 candidate paints for the target.
+  - Simpler mixes win when accuracy is equal.
+  - Near-duplicate results are removed.
+- **Results** (best 5):
+  - Target and predicted mix side by side.
+  - Ratio such as "3 : 1 : 1", ΔE (CIEDE2000) and % match.
+  - Proportion bar and parts for each paint.
+  - Tips such as "add the black last" or "mix the complement in gradually".
+  - Also shows the single closest paint you own, noting when it is a near-exact match.
+- 💾 **Save as recipe** creates a new recipe or adds the mix as a step in an existing one.
+
+### Text: plain-language recipe parser
+- Paste notes such as `Armor: Macragge Blue -> wash Nuln Oil -> Calgar Blue -> edge highlight Fenrisian Grey`. **Try Example** loads a sample.
+- **What it understands**:
+
+| Input | How it is read |
+|---|---|
+| Markdown headings, `Name:` lines, or inline `Part: step -> step` | Start of a part |
+| `->`, `=>`, `→`, `>`, or commas | Separators between steps |
+| `2:1 A + B`, `3:2:1`, `A/B`, `50/50`, `2 parts X` | Mixes and ratios |
+| Brand prefixes (Citadel, GW, Vallejo, VMC, AK, Pro Acryl, Army Painter, TTC, Scale75, P3, Reaper, Tamiya, Golden…) | Removed before matching |
+| Parentheses containing thinning words or ratios | Medium |
+| Other parentheses | Note |
+
+- Technique keywords are inferred from words like wash, recess, glaze, drybrush, edge, zenithal, stipple, weathering, oil wash, base and layer.
+- **Fuzzy paint matching** checks your rack first, then the Master Catalog.
+- The live preview tags each paint In Rack, Master Catalog or Unmatched.
+- **Saving**: create a new recipe or append to the selected one. Paints that came from the catalog are added as Out or In Stock (your choice). Unmatched names are kept in the step note.
+
+## 11. Recipe sharing
+
+- **📱 Share / QR**:
+  - A QR code is generated in the app with no library: an SVG, error-correction level L, with automatic mask selection.
+  - A `#recipe=` link, compressed with deflate and Base64URL. 📋 Copy Link copies it.
+  - No server or account is needed. Links contain no IDs or stock information.
+  - If a recipe is too large for a QR code, the app says so and points you to the link or JSON instead.
+- **Opening a shared link**: an import preview shows each paint marked "In Rack" or "New (Out)". **Import Recipe** then adds the recipe and any missing paints.
+- **🖨 Print Desk Card**: an ink-friendly sheet containing:
+  - Name, folder and tags.
+  - Notes.
+  - A "Paints Used" swatch list.
+  - Numbered steps for each part, with technique and medium.
+  - A footer with the print date.
+- **⬇ Download JSON** (`.recipe.json`, format `minipaint_recipe_v2`) includes the paints the recipe uses. **⬆ Import Scheme** reads it back and matches or adds those paints.
+
+## 12. Paint Rack, Shopping List & Master Catalog
+
+**Stock states and paint types**
+- Stock: In Stock, Low, Out / Need. Tap a stock badge anywhere to cycle through them.
+- Types:
+  - Base / Opaque
+  - Layer
+  - Shade / Wash
+  - Contrast / Speedpaint
+  - Metallic
+  - Dry
+  - Technical / Effects
+  - Pigment
+  - Primer
+  - Air
+
+**Toolbar**
+- 🎨 Rack Map, ✅ Rack Audit, Export CSV, Import CSV, + Custom Paint.
+
+**My Paint Rack**
+- Search by name, SKU, set, finish or hex.
+- Filters: brand, finish and stock.
+- Each card shows swatch, brand, set, finish, SKU and hex, with buttons for ⇄ Sub, Edit and ✕.
+
+**🛒 Shopping List (built automatically)**
+- What goes on it: Out paints, Low paints, and wishlist extras added from the catalog.
+- For each paint it shows **"Blocking Queue: …"**, the active jobs that need it. A note counts the urgent paints.
+- The list is grouped by brand.
+- Buttons:
+  - ✓ Bought sets the paint back to In Stock.
+  - ✓ Bought → Rack adds a wishlist paint to your rack.
+  - ⇄ Sub checks whether you already own an equivalent.
+- **📋 Copy Text List** copies a store checklist. If the clipboard isn't available, it downloads a `.txt` file instead.
+
+**📚 Master Catalog (2,403 paints)**
+- Search, plus brand and finish filters.
+- Card buttons:
+  - **+ Rack** adds the paint as In Stock. The card then shows "✓ In Rack".
+  - **+ Shop** adds it to the wishlist.
+  - **⇄ Sub** opens the equivalents finder.
+- Shows 90 cards at first. **Show all** then loads 150 at a time as you scroll.
+- Cards update in place, so adding a paint doesn't make the page jump.
+
+**⇄ Color Equivalents finder (CIEDE2000)**
+- The **5 closest substitutes in your rack**, preferring the same finish.
+- The **8 closest Master Catalog paints from other brands**, with + Rack and + Shop buttons.
+- Opens from paint cards, the Shopping List, job palettes, recipe steps, the Queue, Desk Mode and the Photo Studio.
+
+**Add / Edit Paint**
+- **⚡ Quick Auto-Fill** searches the Master Catalog as you type and fills in the fields.
+- Fields: brand, name, SKU, range, finish, stock, and a color picker linked to a hex field.
+
+**Paints CSV / TSV**
+- Export uses the columns Brand, Paint Name, Product Number, Set Name, Paint Type, Hex Code and Stock.
+- Import:
+  - Accepts a file or pasted spreadsheet rows, and detects the delimiter.
+  - Guesses which column is which, and you can change the mapping.
+  - Recognizes stock words.
+  - Infers the paint type when it is missing.
+  - A sample CSV is available to download.
+
+## 13. Rack Audit & Rack Map
+
+**✅ Rack Audit**
+- Go through your paints card by card and mark each one.
+- **Scope**: All paints, One brand, One finish, or Only Low & Out.
+- **Order**: Brand & name, or By color (by hue, light to dark).
+- **Marking a card**:
+  - Buttons: **In stock / Low / Out**.
+  - Keys: 1 / 2 / 3.
+  - **Swipe** right for In stock, left for Out, up for Low.
+- You can go Back, Skip, or Finish now.
+- **Resume**: progress is saved on this device, so you can stop and continue later.
+- **Summary**: how many paints were checked and changed, how many were added to the Shopping List, and a list of changes. **Undo all changes** reverts everything.
+
+**🎨 Rack Map**
+- Choose a finish group: All, Opaque, Shade, Contrast, Metallic or Pigment. Out paints are excluded.
+- **Coverage Map**:
+  - A grid of 3 lightness rows (Light, Mid, Dark) × 13 columns (12 hues from Red to Magenta, plus Neutral), 39 cells in all.
+  - Each cell shows up to 6 paint dots.
+  - Tap a filled cell to list its paints.
+  - Tap an **empty gap** to see up to 5 catalog paints that would fill it, each with **+ Shopping List**.
+- **Near-Duplicates**:
+  - Finds pairs of paints in the same finish group that look almost the same.
+  - A ΔE threshold slider runs from 2 to 8 (default 4). Pairs are sorted closest first, up to 150.
+
+## 14. Session Prep ("Pull Paints")
+
+- A checklist of every bottle needed for **Remaining Steps** or **All Job Paints**, including each component of mixed steps.
+- Each bottle shows which parts and techniques use it.
+- Group by **Brand** or **Finish**.
+- Tick bottles as you put them on the desk. The counter reads "On Desk: X / Y", and Reset Pulled clears the ticks.
+- A stock summary shows N Out, N Low, or ✓ All In Stock.
+- For Low or Out paints:
+  - It finds the closest in-stock substitute.
+  - **⇄ Swap to Owned Sub** replaces that paint in the job and in its attached recipes. The swap can be undone.
+  - If no substitute is close enough, it offers **+ Shopping List**.
+
+## 15. Stats & Momentum
+
+- **KPI cards**:
+  - Models Painted (done / total, and jobs completed).
+  - Pile of Potential (models still in the box and models in progress).
+  - Paint Time & Velocity (total time and average per model).
+  - Force Points Painted.
+- **Achievements summary**: unlocked count, Hobby Score, the 6 most recent medals, and the closest one to unlocking.
+- **Hobby Momentum heatmap**:
+  - The last 16 weeks (112 days), shaded by minutes painted: 0, under 30, under 60, under 120, 120 or more.
+  - **Current streak** (still alive if you painted yesterday but not yet today), **best streak**, and **active days**.
+  - Velocity for Single, Squad and Batch jobs.
+- **Pile of Potential Pipeline**: a stacked bar of models across all 10 stages.
+- **Added vs. Painted** for the last 6 months, with a net change badge.
+- **Backlog Clearance Forecast**: estimated paint time left, your 6-month pace, and how many months until the backlog is cleared.
+- **Army Force Milestones**: progress for each folder, by models and by points goal.
+- **Paint Rack by Brand & Finish**: in stock / total for each brand, with counts by type.
+
+## 16. Achievements
+
+- **100 achievements in 9 categories**:
+
+| Category | Count |
+|---|---|
+| Minis Painted | 10 |
+| Paint Jobs | 14 |
+| Color & Paints | 12 |
+| Recipes & Mixes | 17 |
+| Paint Rack | 11 |
+| Time at the Desk | 12 |
+| Streaks | 8 |
+| Photos | 7 |
+| Armies & Points | 9 |
+
+- **Tiers and points**:
+
+| Tier | Points each | Achievements |
+|---|---|---|
+| Bronze | 10 | 34 |
+| Silver | 25 | 30 |
+| Gold | 50 | 23 |
+| Platinum | 100 | 13 |
+
+- The **Hobby Score** is the total of your unlocked points, out of a maximum of 3,540.
+- Example achievements:
+  - Fresh Paint up to Apocalypse (1 to 1,000 minis painted).
+  - By the Book (every recipe step checked on a finished job).
+  - Rainbow Warrior (6 or more colors on a finished job).
+  - Full Toolkit (all 12 techniques used).
+  - Snapshot Scheme, Brand Switcher and Smooth Operator (using the photo, convert and Blend Ladder tools).
+  - Full Spectrum (a paint in all 12 hue slices).
+  - Year of Paint (365 active days).
+  - Goal Crusher (a folder's points goal reached).
+- **6 secret achievements**: Speed Demon, Display Piece, Marathon, Night Owl Session, Weekend Warrior, Grey No More.
+- **Unlocking**:
+  - Past work counts. The first time you open this feature, everything you've already earned unlocks quietly, with one summary toast.
+  - New unlocks show **medal toasts**. If several unlock at once they are spaced out, with "…and N more" for extras.
+  - Once earned, an achievement stays earned. Unlocks sync between devices, keeping the earliest date.
+- **Achievements modal**:
+  - Tier chips and a progress bar.
+  - **Closest to unlocking** (top 3).
+  - All / Unlocked / Locked filters.
+  - Progress bars on locked achievements.
+
+## 17. Folders & army points goals
+
+- Create, rename or delete folders, for example "40K / Blood Angels" or "Star Wars / Shatterpoint".
+- Each folder can have an optional **points goal**, set in steps of 50.
+- You must keep at least one folder. Jobs and recipes in a deleted folder move to the first remaining folder.
+- Folders appear as filters on Home, Queue and Recipes, and as milestones in Stats.
+
+## 18. Multi-device sync, Smart Merge & backups
+
+**Smart Merge**
+- Every change is timestamped, down to individual fields and list items. The most recent edit wins, field by field.
+- Deletions carry over to other devices instead of coming back.
+- Work done on both devices is combined: time logs, checked steps, batch matrix ticks, photos, tags and sub-assemblies.
+- The same paint, folder or recipe added on two devices becomes one item, and everything that referred to it is updated.
+- Older files without timestamps still merge safely.
+- **Merge preview**: before anything is applied, you see what will be added, updated (with the changed fields) and removed. A restore point is saved first.
+
+**Linked Sync File (desktop Chrome/Edge)**
+- Create a new sync file or link an existing one. The link is remembered across sessions.
+- **⇅ Sync Now** pulls in changes, lets you review them, then writes the result back.
+- **Auto-save on edit** pauses instead of overwriting when the file has changes from another device that you haven't merged yet.
+- The app checks the file quietly at launch and whenever you return to it, and shows a "N changes from another device" banner.
+
+**iPhone / iPad / Safari / Firefox**
+- **⬆ Save to Files / iCloud** uses the share sheet. On computers the same button downloads the file.
+- **⇄ Smart Merge File(s)** accepts several files at once, such as iCloud conflict copies ("… 2.json").
+- Includes a how-to for syncing through iCloud Drive.
+- A reminder banner appears at most every 12 hours when you have changes that haven't been synced.
+
+**Backups**
+- **↻ Replace State**: a full restore from a file, with a restore point saved first.
+- **Local Restore Points**:
+  - The 5 most recent snapshots are kept (2 when using localStorage).
+  - One is saved automatically before every merge, sync, replace or reset. **+ Save Snapshot Now** saves one by hand.
+- **Reset to Sample Data**:
+  - The demo data has 4 folders, 14 paints, the "Ultramarines Parade Armor" recipe and 4 jobs.
+  - A snapshot is saved before the reset.
+
+## 19. Color science engine
+
+- **CIELAB (D65) and CIEDE2000** are used for every color match. Match labels:
+
+| Label | ΔE |
+|---|---|
+| Exact Twin | 2.6 or less |
+| Close Match | 6.2 or less |
+| Workable Sub | 11.5 or less |
+| Nearest Tint | above 11.5 |
+
+- Similarity % = 100 − 2.35 × ΔE.
+- **Closest-paint finder** options:
+  - Exclude a brand, to find cross-brand equivalents.
+  - Skip Out paints.
+  - Penalize metallic versus non-metallic mismatches.
+- **Shadow / Midtone / Highlight trio**: the shadow target is 20 L darker with a cool shift, and the highlight target is 20 L lighter with a warm shift.
+- **Mixing models**:
+  - A fast blend for step swatches.
+  - **Kubelka-Munk** spectral mixing (38 bands, 380–750 nm) for Mix Finder and owned mixes.
+- **Photo engine**:
+  - White balance, by tap or grey-world.
+  - Glare detection and filling.
+  - Tap-to-select parts by tracing edges.
+  - Backdrop detection.
+  - Tone bands for shadow, midtone, light and highlight.
+  - k-means++ main colors.
+  - Automatic screenshot cropping.
+  - Processing is capped at about 110k pixels so it stays fast on phones.
+
+## 20. Built-in data
+
+**Master Catalog: 2,403 paints from 8 brands**
+
+| Brand | Paints | Product lines |
+|---|---|---|
+| Citadel / Warhammer | 287 | Base, Layer, Edge, Shade, Contrast, Dry, Technical, Spray |
+| Warhammer Tone Pro | 150 | 30 color families × 5 tones |
+| Vallejo | 433 | Model Color, Game Color (incl. Metallic), Ink, Fluo, FX, Extra Opaque, Wash, Metal Color, Surface Primer, Xpress Color (+ Intense) |
+| AK Interactive | 636 | 3rd Gen (incl. Intense, Pastel, Fluo, Metallic, Ink, Color Punch, AFV, Figures, Air), Quick Gen, Enamel Washes/Effects/Streaking/Weathering/Filters |
+| Pro Acryl | 168 | Core, Metallics, Transparent, Wash, Fluo, Signature, Prime, 1-Step sets |
+| Army Painter | 460 | Warpaints Fanatic (triads, Metallic, Wash), Speedpaint 2.0, Warpaints Air, John Blanche Masterclass Vols 1–4 |
+| Two Thin Coats | 210 | Waves 1–3, Metallics, Washes, Glazes, Dark Arts, Inks |
+| Golden | 59 | SoFlat Matte |
+
+**38 preset schemes** (99 parts, 461 steps)
+- Generic and technique schemes:
+  - Black Templars and Blood Angels.
+  - Hive Fleet Leviathan (fast, batch-ready).
+  - Star Wars Legion Clone Trooper white.
+  - Plasma coil & OSL glow.
+  - Display-grade NMM gold.
+- **32 'Eavy Archive box-art schemes**:
+  - **Space Marines**: Ultramarines, Dark Angels, Imperial Fists, Space Wolves, Blood Angels, Black Templars, Salamanders, Raven Guard.
+  - **Chaos Space Marines**: Black Legion, Death Guard, Thousand Sons, Alpha Legion.
+  - **Astra Militarum**: Cadians, Krieg.
+  - **T'au**: T'au Sept, Vior'la, Farsight.
+  - **Tyranids**: Leviathan, Behemoth, Kraken.
+  - **Other 40K factions**: Sororitas, Necrons, Goff Orks, Mechanicus, Votann, Drukhari.
+  - **Age of Sigmar**: Hammers of Sigmar, Blood Knights, Freeguild Steelhelms, Chaos Warriors, Seraphon, Fyreslayers.
+
+**12 techniques**
+- Basecoat, Layer, Recess Shade, All-Over Wash, Contrast / Speedpaint, Glaze, Edge Highlight, Drybrush, Airbrush, Wet Blend, Stipple / Sponge, Weathering / Enamel.
+
+## 21. Design, responsiveness & accessibility
+
+**Visual design**
+- A single dark "studio" theme: navy surfaces with an amber accent.
+- Inter for text and JetBrains Mono for numbers, using system fallbacks so no fonts are downloaded.
+
+**Phone layout**
+- Modals open as bottom sheets, and the bottom bar handles navigation.
+- Layout respects iPhone notch and home-indicator areas.
+- Inputs use 16 px text so iOS doesn't zoom in.
+- Buttons are at least 40 px tall.
+- Off-screen cards are skipped when rendering, which keeps scrolling fast.
+
+**Desktop layout**
+- Tab row, centered dialogs (760 px, or 980 px for XL), and content up to 1200 px wide.
+
+**Other**
+- A print stylesheet produces the white Desk Reference Card.
+- Accessibility touches:
+  - `lang`.
+  - An aria-label on the achievements button.
+  - Title tooltips on most buttons.
+  - Amber focus rings on inputs.
+  - `prefers-reduced-motion` support for achievement toasts.
+
+## 22. Tests & CI
+
+- There are **17 test files** (about 3,000 lines), using Node's built-in test runner and Playwright with Chromium. The tests load the app's code straight from `index.html`.
+- **Unit tests**:
+  - Sync engine (18 tests, including a randomized 300-run convergence test).
+  - Photo palette engine.
+  - Feature pack: contrast analysis, Rack Map, QR, link codec, backlog analytics.
+  - Recipe parser.
+- **End-to-end tests**:
+  - Two-device sync.
+  - iCloud / share-sheet sync.
+  - Photo recipes and Convert.
+  - Master Catalog.
+  - Rack Audit (touch).
+  - Blend Ladder.
+  - Mix Finder.
+  - Achievements.
+  - Feature pack.
+  - Job statuses.
+  - Mass Add / CSV.
+- **CI**: GitHub Actions on Node 22 runs on every push to main and every pull request. The recipe-parser unit test is in `npm test` but is *not* in the CI workflow.
