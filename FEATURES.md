@@ -50,7 +50,7 @@ MiniPaint Studio tracks miniature painting projects and manages a paint inventor
 
 **Installable PWA**
 - Name: MiniPaint Studio. Short name: MiniPaint. Icons are 192 px, 512 px, 512 px maskable and SVG. The theme is dark (#060911) and any screen orientation works.
-- The service worker (`minipaint-shell-v4`):
+- The service worker (`minipaint-shell-v5`):
   - Loads the page from the network first, with a 3-second timeout before it falls back to the cached copy.
   - Serves icons and the manifest from the cache first.
   - Never caches sync JSON or user files.
@@ -305,6 +305,7 @@ Seven view modes:
   - Shows status, ✓ Paints Ready or a "⚠ X Out · ⇄ Sub" button, logged time and estimated time left (with confidence label).
   - Buttons: ⏱ I have X min, Details, Focus, and ▶ Start Painting (Stop & Log while timing).
 - Queue rows:
+  - Multi-select checkbox (pick 2–4 jobs) and **🎯 Desk (N/4)** button to launch a multi-job Desk session directly from the queue.
   - Drag handle, rank number and inline stage dropdown.
   - Out-of-stock warning, logged time and time left.
   - Buttons: → next stage, ⤒ move to top, ↑ / ↓, ✕ remove from queue (the job is not deleted).
@@ -320,13 +321,19 @@ A full-screen view for hands-free painting.
 - If you don't open it from a specific job, it picks one: the last desk job, then the job being timed, then the top of the queue.
 - It opens on the first unfinished step.
 
-**Top bar**
-- Job switcher.
+**Top bar & Multi-Job Desk Tray**
+- Job switcher and **Multi-Job Desk Tray (2–4 jobs)**: load multiple jobs from the Queue or add jobs directly from Desk Mode. Each job remembers its current step, and switching jobs automatically logs the prior job's elapsed timer so time splits accurately across jobs.
 - Stage dropdown.
 - ⏱ I have X min (timed mini-session planner).
 - 🧰 Pull Paints.
 - ☾ **Keep Screen Awake** (Wake Lock). The lock is re-acquired when you come back to the app.
 - 🎙 **Voice Control** (Web Speech). Commands: "next", "back" or "previous", "check" / "done" / "complete", "start timer" or "resume", "pause" or "stop timer", "I have twenty minutes" (any duration), "start pomodoro", "skip break", "how long left".
+
+**Smart Queueing banners & Suggested Order**
+- **Concurrent part dry timers**: marking a step done whose learned or overridden dry time exceeds 2 minutes automatically starts a timestamped dry timer for that job and part. Multiple dry timers run simultaneously as countdown chips, survive reloads, and play a soft chime + change state when ready.
+- **Switch Banner**: when the current job's next step is blocked by drying, recommends the highest-ranked alternative step across your loaded jobs (ranking: not blocked by drying → fits remaining dry time → pulled/on-palette paints → palette continuity → queue priority). One tap switches; tap ▸ to cycle alternatives.
+- **Color Runs**: tracks paints currently "on palette" (used this session or ticked in Pull Paints, dropping off after a configurable idle window defaulting to 60 min). Completing a step checks for other unblocked steps (respecting recipe order) using the same paint in loaded jobs first, then queued jobs, offering **Add to session** or **Run them now**.
+- **Suggested Order (palette-change-minimizing)**: greedy + bounded local-search planner (<50 ms) that interleaves parts and jobs while strictly preserving within-part recipe order and sub-assembly constraints. Shows a "Saves ~N paint changes" summary, a **Use this order** toggle, and one-tap jumps.
 
 **Multi-job session plan bar**
 - When started from "I have X minutes", displays the planned timeline steps across one or more jobs; tapping any step switches directly to that job and step (logging the prior job's elapsed time automatically).
@@ -343,7 +350,7 @@ A full-screen view for hands-free painting.
 
 **Side panel**
 - Live session timer (Start, Pause / Resume, Stop & Log).
-- **Dry timer**: 5, 10 or 15 minutes. It plays a two-note chime when time is up.
+- **Dry timer**: 5, 10 or 15 minutes (in addition to automatic per-part dry timers). Plays a two-note chime when time is up.
 - **Fixed-window countdown**: shows remaining time for an active "I have X minutes" session.
 - **Pomodoro Focus**: presets `25/5`, `15/3`, `50/10` plus custom work/break lengths (saved on device), with Start, Skip Break, and Stop.
 - **Reference & Value Check**: Color, Luminance or 5-Band view of the job photo. 📷 Snap and + Photo are available, and the photo shows its pins.
@@ -402,6 +409,7 @@ A full-screen view for hands-free painting.
   - 📷 From Photo
   - 🎚 Blend Ladder
   - 🎯 Mix Finder
+  - 💧 Dry Times (editable default dry minutes per paint type/technique, learned 25th-percentile times, and on-palette idle drop-off window)
   - 📚 Preset Schemes (38)
   - ⬆ Import Scheme
   - + New Recipe
@@ -434,7 +442,7 @@ A full-screen view for hands-free painting.
 **Step cards**
 - ↑ / ↓ to reorder, + Mix to add a component, ✕ to delete.
 - Each component has a parts input and a paint picker.
-- Technique, thinning and note fields.
+- Technique, thinning, optional per-step dry-time override (`Dry (m)`), and note fields.
 - A "⚠ Out · ⇄ Sub" button appears when the step uses an Out paint.
 
 **Paint picker popover**
@@ -866,7 +874,7 @@ All recipe tools share an **owned-first matching engine**:
 
 ## 22. Tests & CI
 
-- There are **21 test files**, using Node's built-in test runner and Playwright with Chromium. The tests load the app's code straight from `index.html`.
+- There are **23 test files**, using Node's built-in test runner and Playwright with Chromium. The tests load the app's code straight from `index.html`.
 - **Unit tests**:
   - Sync engine (19 tests, including step timestamps/samples merge and a randomized 300-run convergence test).
   - Photo palette engine.
@@ -874,6 +882,7 @@ All recipe tools share an **owned-first matching engine**:
   - Recipe parser.
   - Step time profile: pause subtraction, idle-gap exclusion, batch per-model math, 4 profiles, 5-level fallback chain, edit/exclude overrides.
   - Session planner: window fit with cleanup buffer, 5+ distinct ranked plans for Reroll, dry-time hook, low-confidence flags, spoken-minutes voice parsing.
+  - Smart queueing: learned dry-time 25th-percentile blending & clamp, next-step ranking, color-run order preservation, and palette-change-minimizing optimizer (<50 ms for 4 jobs / ~40 steps).
 - **End-to-end tests**:
   - Two-device sync.
   - iCloud / share-sheet sync.
@@ -888,4 +897,5 @@ All recipe tools share an **owned-first matching engine**:
   - Mass Add / CSV.
   - Step time profile (timer pause/resume, sample recording, edit/exclude with Undo, Recipe/Job/Stats surfacing).
   - Session tools ("I have X minutes" shortcut `T` / quick buttons / Reroll / Start into Desk Mode, countdown survival across reload, Pomodoro auto-logging across reload, voice commands).
-- **CI**: GitHub Actions on Node 22 runs all unit tests (including `recipe-parser.test.mjs`, `step-profile.test.mjs`, and `session-planner.test.mjs`) and Playwright E2E tests on every push to main and every pull request.
+  - Smart queueing (multi-job Desk tray from Queue, concurrent part dry timers surviving reload, Switch Banner, Color Run Banner, Suggested Order).
+- **CI**: GitHub Actions on Node 22 runs all unit tests (including `recipe-parser.test.mjs`, `step-profile.test.mjs`, `session-planner.test.mjs`, and `smart-queue.test.mjs`) and Playwright E2E tests on every push to main and every pull request.

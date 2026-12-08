@@ -4,9 +4,9 @@
   "type": "module",
   "description": "Tests for MiniPaint Studio. The app itself stays a single index.html with no build step.",
   "scripts": {
-    "test": "node --test sync-engine.test.mjs photo-palette.test.mjs feature-pack.test.mjs recipe-parser.test.mjs step-profile.test.mjs session-planner.test.mjs",
+    "test": "node --test sync-engine.test.mjs photo-palette.test.mjs feature-pack.test.mjs recipe-parser.test.mjs step-profile.test.mjs session-planner.test.mjs smart-queue.test.mjs",
     "test:e2e": "node --test sync-e2e.test.mjs sync-icloud-e2e.test.mjs",
-    "test:all": "node --test sync-engine.test.mjs photo-palette.test.mjs feature-pack.test.mjs recipe-parser.test.mjs step-profile.test.mjs session-planner.test.mjs sync-e2e.test.mjs sync-icloud-e2e.test.mjs photo-recipe-e2e.test.mjs master-catalog-e2e.test.mjs achievements-e2e.test.mjs paint-tools-e2e.test.mjs rack-audit-e2e.test.mjs feature-pack-e2e.test.mjs job-status-e2e.test.mjs bulk-jobs-e2e.test.mjs mix-finder-e2e.test.mjs step-profile-e2e.test.mjs session-tools-e2e.test.mjs",
+    "test:all": "node --test sync-engine.test.mjs photo-palette.test.mjs feature-pack.test.mjs recipe-parser.test.mjs step-profile.test.mjs session-planner.test.mjs smart-queue.test.mjs sync-e2e.test.mjs sync-icloud-e2e.test.mjs photo-recipe-e2e.test.mjs master-catalog-e2e.test.mjs achievements-e2e.test.mjs paint-tools-e2e.test.mjs rack-audit-e2e.test.mjs feature-pack-e2e.test.mjs job-status-e2e.test.mjs bulk-jobs-e2e.test.mjs mix-finder-e2e.test.mjs step-profile-e2e.test.mjs session-tools-e2e.test.mjs smart-queue-e2e.test.mjs",
     "test:photo-e2e": "node --test photo-recipe-e2e.test.mjs",
     "test:achievements": "node --test achievements-e2e.test.mjs"
   },

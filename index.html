@@ -9623,17 +9623,21 @@ function parseSpokenMinutes(phrase) {
 }
 
 // Phase 4 dry-time hook: returns estimated dry time in minutes after a step
-function getStepDryMinutes(step, paintType) {
+function getStepDryMinutes(step, paintType, learnedProfiles = null) {
+  const sq = __modules['src/state/smartQueue.js'];
+  if (sq && typeof sq.resolveStepDryMinutes === 'function') {
+    return sq.resolveStepDryMinutes(step, paintType, learnedProfiles).minutes;
+  }
   if (step && Number.isFinite(Number(step.dryMinutes)) && Number(step.dryMinutes) >= 0) {
     return Number(step.dryMinutes);
   }
   const tech = String(step?.technique || '').toLowerCase();
   const pt = String(paintType || '').toLowerCase();
-  if (tech.includes('weathering') || tech.includes('enamel') || pt === 'technical') return 15;
-  if (tech.includes('wash') || tech.includes('shade') || pt === 'shade') return 10;
-  if (tech.includes('contrast') || tech.includes('speedpaint') || pt === 'contrast') return 10;
+  if (tech.includes('weathering') || tech.includes('enamel') || pt === 'technical') return 30;
+  if (tech.includes('wash') || tech.includes('shade') || pt === 'shade') return 15;
+  if (tech.includes('contrast') || tech.includes('speedpaint') || pt === 'contrast') return 20;
   if (tech.includes('glaze')) return 5;
-  return 2;
+  return 3;
 }
 
 function stepPaintIds(step) {
@@ -9967,6 +9971,727 @@ return {
   getStepDryMinutes,
   collectCandidateSteps,
   generateRankedPlans
+};
+})();
+
+// --- Module: src/state/smartQueue.js ---
+__modules['src/state/smartQueue.js'] = (function () {
+// ==========================================================================
+// Smart Queueing Engine:
+// - Learned dry times (25th percentile blended with 3 virtual default samples, clamped 0.5x-4x)
+// - Concurrent per-(job, part) dry timers (timestamped for reload survival)
+// - Multi-job Desk Mode tray state (2-4 jobs, per-job step memory)
+// - On-palette paint tracking & Color Run detection (respecting recipe order)
+// - Palette-change-minimizing order optimizer (greedy + bounded local search, <50ms)
+// ==========================================================================
+const { buildStepTimeProfiles, estimateStepMinutes, resolveStepPaintType } = __modules['src/state/stepProfile.js'];
+
+const SMART_QUEUE_LS_KEY = 'minipaint_smart_queue_v1';
+const DRY_VIRTUAL_PRIOR = 3;
+const DRY_MAX_GAP_MIN = 480;
+
+const DEFAULT_DRY_MINUTES = {
+  contrast: 20,
+  shade: 15,
+  layer: 3,
+  base: 3,
+  glaze: 5,
+  metallic: 5,
+  technical: 30,
+  primer: 60,
+  varnish: 120,
+  airbrush: 10
+};
+
+const DRY_CATEGORY_LABELS = {
+  contrast: 'Contrast / Speedpaint',
+  shade: 'Shade / Wash',
+  layer: 'Layer',
+  base: 'Base / Opaque',
+  glaze: 'Glaze',
+  metallic: 'Metallic',
+  technical: 'Technical / Weathering',
+  primer: 'Primer',
+  varnish: 'Varnish / Seal',
+  airbrush: 'Airbrush'
+};
+
+function round1(n) {
+  return Math.round((Number(n) || 0) * 10) / 10;
+}
+
+function defaultSmartQueueState() {
+  return {
+    dryDefaults: { ...DEFAULT_DRY_MINUTES },
+    paletteIdleMin: 60,
+    palettePaints: {},
+    deskSessionJobs: [],
+    deskStepByJob: {},
+    dryTimers: [],
+    useSuggestedOrder: false
+  };
+}
+
+function loadSmartQueueState() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SMART_QUEUE_LS_KEY) || 'null');
+    if (raw && typeof raw === 'object') {
+      const def = { ...DEFAULT_DRY_MINUTES };
+      if (raw.dryDefaults && typeof raw.dryDefaults === 'object') {
+        for (const k of Object.keys(def)) {
+          const v = Number(raw.dryDefaults[k]);
+          if (Number.isFinite(v) && v >= 0 && v <= 480) def[k] = v;
+        }
+      }
+      const palettePaints = {};
+      if (raw.palettePaints && typeof raw.palettePaints === 'object') {
+        for (const [k, v] of Object.entries(raw.palettePaints)) {
+          if (Number.isFinite(Number(v)) && Number(v) > 0) palettePaints[k] = Number(v);
+        }
+      }
+      const dryTimers = Array.isArray(raw.dryTimers)
+        ? raw.dryTimers.filter(t => t && t.id && t.jobId && t.sectionId && Number.isFinite(Number(t.endsAt)))
+        : [];
+      return {
+        dryDefaults: def,
+        paletteIdleMin: Math.max(5, Math.min(480, Number(raw.paletteIdleMin) || 60)),
+        palettePaints,
+        deskSessionJobs: Array.isArray(raw.deskSessionJobs) ? raw.deskSessionJobs.slice(0, 4).map(String) : [],
+        deskStepByJob: raw.deskStepByJob && typeof raw.deskStepByJob === 'object' ? raw.deskStepByJob : {},
+        dryTimers,
+        useSuggestedOrder: Boolean(raw.useSuggestedOrder)
+      };
+    }
+  } catch {}
+  return defaultSmartQueueState();
+}
+
+let sqState = loadSmartQueueState();
+
+function saveSmartQueueState() {
+  try {
+    localStorage.setItem(SMART_QUEUE_LS_KEY, JSON.stringify(sqState));
+  } catch {}
+}
+
+function getSmartQueueState() {
+  return sqState;
+}
+
+function updateDryDefaults(patch, paletteIdleMin) {
+  if (patch && typeof patch === 'object') {
+    for (const k of Object.keys(DEFAULT_DRY_MINUTES)) {
+      if (k in patch) {
+        const v = Number(patch[k]);
+        if (Number.isFinite(v) && v >= 0 && v <= 480) sqState.dryDefaults[k] = v;
+      }
+    }
+  }
+  if (paletteIdleMin != null && Number.isFinite(Number(paletteIdleMin))) {
+    sqState.paletteIdleMin = Math.max(5, Math.min(480, Math.round(Number(paletteIdleMin))));
+  }
+  saveSmartQueueState();
+  return sqState;
+}
+
+function resetDryDefaults() {
+  sqState.dryDefaults = { ...DEFAULT_DRY_MINUTES };
+  sqState.paletteIdleMin = 60;
+  saveSmartQueueState();
+  return sqState;
+}
+
+// --- Learned Dry Times ---
+
+function dryCategoryForStep(step, paintType = 'Base') {
+  const tech = String(step?.technique || '').toLowerCase();
+  const note = String(step?.note || '').toLowerCase();
+  const pt = String(paintType || '').toLowerCase();
+  if (note.includes('varnish') || note.includes('seal') || tech.includes('varnish')) return 'varnish';
+  if (tech.includes('airbrush') || pt === 'air') return 'airbrush';
+  if (tech.includes('contrast') || tech.includes('speedpaint') || pt === 'contrast') return 'contrast';
+  if (tech.includes('wash') || tech.includes('shade') || pt === 'shade') return 'shade';
+  if (tech.includes('glaze')) return 'glaze';
+  if (tech.includes('weathering') || tech.includes('enamel') || pt === 'technical' || pt === 'pigment') return 'technical';
+  if (pt === 'primer') return 'primer';
+  if (pt === 'metallic') return 'metallic';
+  if (tech.includes('layer') || tech.includes('edge') || pt === 'layer') return 'layer';
+  return 'base';
+}
+
+function percentile(values, p = 0.25) {
+  const arr = (Array.isArray(values) ? values : [])
+    .map(Number)
+    .filter(v => Number.isFinite(v) && v > 0)
+    .sort((a, b) => a - b);
+  if (!arr.length) return null;
+  if (arr.length === 1) return round1(arr[0]);
+  const pos = (arr.length - 1) * Math.max(0, Math.min(1, p));
+  const lo = Math.floor(pos);
+  const hi = Math.ceil(pos);
+  const frac = pos - lo;
+  return round1(arr[lo] + (arr[hi] - arr[lo]) * frac);
+}
+
+// Learn upper-bound dry times from gaps between consecutive steps on the same part & model
+function learnDryTimeProfiles(state, customDefaults = sqState.dryDefaults) {
+  const defaults = { ...DEFAULT_DRY_MINUTES, ...(customDefaults || {}) };
+  const paintsById = new Map((state?.paints || []).map(p => [p.id, p]));
+  const recipesById = new Map((state?.recipes || []).map(r => [r.id, r]));
+  const buckets = new Map();
+
+  const pushGap = (cat, gapMin) => {
+    if (!(gapMin > 0) || gapMin > DRY_MAX_GAP_MIN) return;
+    if (!buckets.has(cat)) buckets.set(cat, []);
+    buckets.get(cat).push(gapMin);
+  };
+
+  for (const job of (state?.jobs || [])) {
+    const stepDoneAt = job.stepDoneAt || {};
+    const batchDoneAt = job.batchDoneAt || {};
+    const modelCount = Math.max(1, Number(job.modelCount) || 1);
+
+    for (const rid of (job.appliedRecipeIds || [])) {
+      const rec = recipesById.get(rid);
+      if (!rec) continue;
+      for (const sec of (rec.sections || [])) {
+        const steps = sec.steps || [];
+        for (let i = 0; i < steps.length - 1; i++) {
+          const stA = steps[i];
+          const stB = steps[i + 1];
+          const ptA = resolveStepPaintType(stA, paintsById);
+          const catA = dryCategoryForStep(stA, ptA);
+
+          let foundBatchGap = false;
+          if (modelCount > 1) {
+            for (let m = 0; m < modelCount; m++) {
+              const t1 = Number(batchDoneAt[`${stA.id}:${m}`]);
+              const t2 = Number(batchDoneAt[`${stB.id}:${m}`]);
+              if (t1 > 0 && t2 > t1) {
+                pushGap(catA, (t2 - t1) / 60000);
+                foundBatchGap = true;
+              }
+            }
+          }
+          if (!foundBatchGap) {
+            const t1 = Number(stepDoneAt[stA.id]);
+            const t2 = Number(stepDoneAt[stB.id]);
+            if (t1 > 0 && t2 > t1) {
+              pushGap(catA, (t2 - t1) / 60000);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  const byCategory = new Map();
+  for (const [cat, gaps] of buckets.entries()) {
+    const def = defaults[cat] ?? 3;
+    const p25 = percentile(gaps, 0.25);
+    if (p25 == null) continue;
+    const n = gaps.length;
+    const blended = (DRY_VIRTUAL_PRIOR * def + n * p25) / (DRY_VIRTUAL_PRIOR + n);
+    const clamped = Math.max(0.5 * def, Math.min(4 * def, blended));
+    byCategory.set(cat, {
+      category: cat,
+      minutes: round1(clamped),
+      p25: round1(p25),
+      defaultMin: def,
+      samples: n
+    });
+  }
+
+  return { byCategory, defaults };
+}
+
+function resolveStepDryMinutes(step, paintType, learnedProfiles = null, customDefaults = sqState.dryDefaults) {
+  const category = dryCategoryForStep(step, paintType);
+  if (step && step.dryMinutes != null && step.dryMinutes !== '' && Number.isFinite(Number(step.dryMinutes)) && Number(step.dryMinutes) >= 0) {
+    return { minutes: Number(step.dryMinutes), source: 'override', samples: 0, category };
+  }
+  const hit = learnedProfiles?.byCategory?.get(category);
+  if (hit) {
+    return { minutes: hit.minutes, source: 'learned', samples: hit.samples, category };
+  }
+  const defaults = { ...DEFAULT_DRY_MINUTES, ...(customDefaults || {}) };
+  return { minutes: defaults[category] ?? 3, source: 'default', samples: 0, category };
+}
+
+// --- Concurrent Dry Timers ---
+
+function startPartDryTimer({ jobId, jobTitle, sectionId, partName, minutes, now = Date.now() }) {
+  const mins = Number(minutes) || 0;
+  if (!(mins > 0)) return null;
+  const id = `${jobId}::${sectionId}`;
+  const endsAt = now + Math.round(mins * 60000);
+  sqState.dryTimers = sqState.dryTimers.filter(t => t.id !== id);
+  const entry = {
+    id,
+    jobId,
+    jobTitle: jobTitle || '',
+    sectionId,
+    partName: partName || 'Part',
+    totalMin: round1(mins),
+    endsAt,
+    chimed: false
+  };
+  sqState.dryTimers.push(entry);
+  saveSmartQueueState();
+  return entry;
+}
+
+function dismissPartDryTimer(id) {
+  sqState.dryTimers = sqState.dryTimers.filter(t => t.id !== id);
+  saveSmartQueueState();
+}
+
+function isPartDrying(dryTimers, jobId, sectionId, now = Date.now()) {
+  const list = Array.isArray(dryTimers) ? dryTimers : sqState.dryTimers;
+  const hit = list.find(t => t.jobId === jobId && t.sectionId === sectionId && t.endsAt > now);
+  return hit ? Math.max(0, hit.endsAt - now) : 0;
+}
+
+// --- On-Palette Paint Tracking ---
+
+function touchPalettePaints(paintIds, now = Date.now()) {
+  let changed = false;
+  for (const pid of (paintIds || [])) {
+    if (!pid) continue;
+    sqState.palettePaints[pid] = now;
+    changed = true;
+  }
+  if (changed) saveSmartQueueState();
+}
+
+function getActivePalettePaints(paletteMap = sqState.palettePaints, pulledSet = null, idleMin = sqState.paletteIdleMin, now = Date.now()) {
+  const out = new Set();
+  if (pulledSet) {
+    for (const pid of pulledSet) out.add(pid);
+  }
+  const cutoff = now - Math.max(1, Number(idleMin) || 60) * 60000;
+  for (const [pid, ts] of Object.entries(paletteMap || {})) {
+    if (Number(ts) >= cutoff) out.add(pid);
+  }
+  return out;
+}
+
+// --- Multi-Job Desk Session Tray ---
+
+function setDeskSessionJobs(jobIds) {
+  const unique = [];
+  for (const id of (jobIds || [])) {
+    const s = String(id || '');
+    if (s && !unique.includes(s)) unique.push(s);
+    if (unique.length >= 4) break;
+  }
+  sqState.deskSessionJobs = unique;
+  saveSmartQueueState();
+  return unique;
+}
+
+function addJobToDeskSession(jobId) {
+  const s = String(jobId || '');
+  if (!s) return sqState.deskSessionJobs;
+  if (!sqState.deskSessionJobs.includes(s)) {
+    if (sqState.deskSessionJobs.length >= 4) return sqState.deskSessionJobs;
+    sqState.deskSessionJobs.push(s);
+    saveSmartQueueState();
+  }
+  return sqState.deskSessionJobs;
+}
+
+function removeJobFromDeskSession(jobId) {
+  sqState.deskSessionJobs = sqState.deskSessionJobs.filter(id => id !== jobId);
+  saveSmartQueueState();
+  return sqState.deskSessionJobs;
+}
+
+function setDeskStepForJob(jobId, stepIdx) {
+  if (!jobId) return;
+  sqState.deskStepByJob[jobId] = Math.max(0, Number(stepIdx) || 0);
+  saveSmartQueueState();
+}
+
+function getDeskStepForJob(jobId) {
+  return sqState.deskStepByJob[jobId];
+}
+
+function setUseSuggestedOrder(flag) {
+  sqState.useSuggestedOrder = Boolean(flag);
+  saveSmartQueueState();
+}
+
+// --- Helper: next unblocked step per (job, section) respecting recipe order ---
+
+function stepPaintIds(step) {
+  const out = [];
+  if (step?.components?.length) {
+    for (const c of step.components) if (c && c.paintId && !out.includes(c.paintId)) out.push(c.paintId);
+  } else if (step?.paintId) {
+    out.push(step.paintId);
+  }
+  return out;
+}
+
+function collectNextAvailableSteps(state, jobIds, opts = {}) {
+  const now = opts.now || Date.now();
+  const dryTimers = opts.dryTimers || sqState.dryTimers;
+  const profiles = opts.profiles || buildStepTimeProfiles(state);
+  const velocityPerModel = Number(opts.velocityPerModel) || 45;
+  const paintsById = new Map((state?.paints || []).map(p => [p.id, p]));
+  const recipesById = new Map((state?.recipes || []).map(r => [r.id, r]));
+  const jobsById = new Map((state?.jobs || []).map(j => [j.id, j]));
+
+  const items = [];
+  for (const jid of (jobIds || [])) {
+    const job = jobsById.get(jid);
+    if (!job || job.status === 'done') continue;
+    const doneSet = new Set(job.completedSteps || []);
+    const modelCount = Math.max(1, Number(job.modelCount) || 1);
+
+    let flatIdx = 0;
+    const totalSteps = (job.appliedRecipeIds || []).reduce((acc, rid) => {
+      const r = recipesById.get(rid);
+      return acc + (r ? (r.sections || []).reduce((s, sec) => s + (sec.steps || []).length, 0) : 0);
+    }, 0);
+    const fallbackPerStep = totalSteps > 0 ? velocityPerModel / totalSteps : 5;
+
+    for (const rid of (job.appliedRecipeIds || [])) {
+      const rec = recipesById.get(rid);
+      if (!rec) continue;
+      for (const sec of (rec.sections || [])) {
+        let pickedFirstForSection = false;
+        for (const st of (sec.steps || [])) {
+          const curIdx = flatIdx++;
+          if (pickedFirstForSection || doneSet.has(st.id)) continue;
+          pickedFirstForSection = true; // ONLY the next unfinished step in this part is unblocked!
+
+          const dryRemMs = isPartDrying(dryTimers, job.id, sec.id, now);
+          const paintIds = stepPaintIds(st);
+          const paintType = resolveStepPaintType(st, paintsById);
+          const est = estimateStepMinutes(st, { recipeId: rec.id, sectionId: sec.id, paintType }, profiles, fallbackPerStep);
+          const ticked = modelCount > 1 ? Math.min(modelCount, (job.batchMatrix?.[st.id] || []).length) : 0;
+          const remModels = Math.max(1, modelCount - ticked);
+          const estMin = round1(est.perModelMin * remModels);
+          const primaryPaint = paintIds.length ? paintsById.get(paintIds[0]) : null;
+          const stepLabel = primaryPaint ? `${st.technique || 'Step'}: ${primaryPaint.name}` : (st.technique || 'Step');
+
+          items.push({
+            jobId: job.id,
+            jobTitle: job.title,
+            queueOrder: Number(job.queueOrder) || 999,
+            recipeId: rec.id,
+            sectionId: sec.id,
+            partName: sec.partName || 'Part',
+            stepKey: st.id,
+            stepIdx: curIdx,
+            stepLabel,
+            technique: st.technique || 'Layer',
+            paintType,
+            paintIds,
+            remModels,
+            estMin,
+            dryRemMs
+          });
+        }
+      }
+    }
+  }
+  return items;
+}
+
+// --- Next-Step Ranking (for Switch Banner) ---
+// Priority:
+// 1. Not blocked by drying
+// 2. Estimate fits remaining dry time on other jobs
+// 3. Paints already pulled or on palette
+// 4. Palette continuity (matches lastUsedPaintIds)
+// 5. Queue priority
+function rankNextSteps(state, loadedJobIds, opts = {}) {
+  const now = opts.now || Date.now();
+  const dryTimers = opts.dryTimers || sqState.dryTimers;
+  const activePalette = opts.activePalette || getActivePalettePaints(sqState.palettePaints, opts.pulledSet, sqState.paletteIdleMin, now);
+  const lastPaintSet = new Set(opts.lastUsedPaintIds || []);
+  const excludeKey = opts.excludeStepKey || '';
+  const excludeJobId = opts.excludeJobId || '';
+
+  const allNext = collectNextAvailableSteps(state, loadedJobIds, { ...opts, now, dryTimers });
+  const activeDryMin = dryTimers
+    .filter(t => t.endsAt > now && loadedJobIds.includes(t.jobId))
+    .reduce((max, t) => Math.max(max, (t.endsAt - now) / 60000), 0);
+
+  const unblocked = allNext.filter(it => it.dryRemMs === 0 && !(it.jobId === excludeJobId && it.stepKey === excludeKey));
+
+  const ranked = unblocked.map(it => {
+    const fitsDryWindow = activeDryMin > 0 && it.estMin <= activeDryMin + 1;
+    const onPaletteCount = it.paintIds.filter(pid => activePalette.has(pid)).length;
+    const continuityCount = it.paintIds.filter(pid => lastPaintSet.has(pid)).length;
+    let score = 1000; // unblocked base
+    if (fitsDryWindow) score += 200;
+    else if (activeDryMin > 0) score += Math.max(0, 80 - Math.abs(it.estMin - activeDryMin) * 4);
+    score += onPaletteCount * 60;
+    score += continuityCount * 40;
+    score -= Math.min(50, it.queueOrder * 2);
+    return { ...it, fitsDryWindow, onPaletteCount, continuityCount, score: round1(score) };
+  });
+
+  ranked.sort((a, b) => b.score - a.score || a.queueOrder - b.queueOrder || a.stepIdx - b.stepIdx);
+  return ranked;
+}
+
+// --- Color Run Detection (respects recipe order & drying blocks) ---
+
+function findColorRunSteps(state, paintIds, loadedJobIds = [], dryTimers = sqState.dryTimers, now = Date.now()) {
+  const targetPaints = new Set((paintIds || []).filter(Boolean));
+  if (!targetPaints.size) return null;
+  const loadedSet = new Set(loadedJobIds || []);
+  const queuedIds = (state?.jobs || [])
+    .filter(j => j.status !== 'done' && j.inQueue !== false && !loadedSet.has(j.id))
+    .sort((a, b) => (Number(a.queueOrder) || 9999) - (Number(b.queueOrder) || 9999))
+    .map(j => j.id);
+
+  const orderedJobIds = [...loadedSet, ...queuedIds];
+  const candidates = collectNextAvailableSteps(state, orderedJobIds, { dryTimers, now })
+    .filter(it => it.dryRemMs === 0 && it.paintIds.some(pid => targetPaints.has(pid)));
+
+  if (!candidates.length) return null;
+
+  // Pick the paint with the most matching steps
+  const countsByPaint = new Map();
+  for (const it of candidates) {
+    for (const pid of it.paintIds) {
+      if (targetPaints.has(pid)) countsByPaint.set(pid, (countsByPaint.get(pid) || 0) + 1);
+    }
+  }
+  let bestPaintId = null;
+  let bestCount = 0;
+  for (const [pid, cnt] of countsByPaint.entries()) {
+    if (cnt > bestCount) { bestPaintId = pid; bestCount = cnt; }
+  }
+  const paint = (state?.paints || []).find(p => p.id === bestPaintId);
+  const matching = candidates.filter(it => it.paintIds.includes(bestPaintId));
+  const loadedMatches = matching.filter(it => loadedSet.has(it.jobId));
+  const queuedMatches = matching.filter(it => !loadedSet.has(it.jobId));
+  const uniqueOtherJobs = new Set(matching.map(it => it.jobId));
+
+  return {
+    paintId: bestPaintId,
+    paintName: paint ? paint.name : 'Paint',
+    paintHex: paint ? paint.hex : '#888888',
+    loadedMatches,
+    queuedMatches,
+    allMatches: [...loadedMatches, ...queuedMatches],
+    otherJobCount: uniqueOtherJobs.size
+  };
+}
+
+// --- Palette-Change-Minimizing Order Optimizer ---
+// Hard constraint: within each (jobId, sectionId), steps strictly preserve recipe order.
+// Fast greedy + bounded adjacent-swap local search (<50ms for 4 jobs / ~40 steps).
+
+function countPaintChanges(order) {
+  let changes = 0;
+  let prevPaints = null;
+  for (const node of order) {
+    if (prevPaints && node.paintIds.length) {
+      const shared = node.paintIds.some(pid => prevPaints.has(pid));
+      if (!shared) changes++;
+    }
+    if (node.paintIds.length) prevPaints = new Set(node.paintIds);
+  }
+  return changes;
+}
+
+function optimizeSessionOrder(state, jobIds, opts = {}) {
+  const tStart = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+  const now = opts.now || Date.now();
+  const dryTimers = opts.dryTimers || sqState.dryTimers;
+  const profiles = opts.profiles || buildStepTimeProfiles(state);
+  const learnedDry = opts.learnedDry || learnDryTimeProfiles(state);
+  const activePalette = opts.activePalette || getActivePalettePaints(sqState.palettePaints, opts.pulledSet, sqState.paletteIdleMin, now);
+  const velocityPerModel = Number(opts.velocityPerModel) || 45;
+
+  const paintsById = new Map((state?.paints || []).map(p => [p.id, p]));
+  const recipesById = new Map((state?.recipes || []).map(r => [r.id, r]));
+  const jobsById = new Map((state?.jobs || []).map(j => [j.id, j]));
+
+  // Build per-(job, section) queues preserving exact recipe step order
+  const queues = [];
+  const baselineOrder = [];
+
+  for (const jid of (jobIds || [])) {
+    const job = jobsById.get(jid);
+    if (!job || job.status === 'done') continue;
+    const doneSet = new Set(job.completedSteps || []);
+    const modelCount = Math.max(1, Number(job.modelCount) || 1);
+    const openSubLabels = (job.subAssemblies || []).filter(sa => !sa.done).map(sa => String(sa.label || '').toLowerCase());
+
+    let flatIdx = 0;
+    const totalSteps = (job.appliedRecipeIds || []).reduce((acc, rid) => {
+      const r = recipesById.get(rid);
+      return acc + (r ? (r.sections || []).reduce((s, sec) => s + (sec.steps || []).length, 0) : 0);
+    }, 0);
+    const fallbackPerStep = totalSteps > 0 ? velocityPerModel / totalSteps : 5;
+
+    for (const rid of (job.appliedRecipeIds || [])) {
+      const rec = recipesById.get(rid);
+      if (!rec) continue;
+      for (const sec of (rec.sections || [])) {
+        const partKey = `${job.id}::${sec.id}`;
+        const partLower = String(sec.partName || '').toLowerCase();
+        const subBlocked = openSubLabels.some(lbl => partLower && lbl.includes(partLower));
+        const q = [];
+        for (const st of (sec.steps || [])) {
+          const curIdx = flatIdx++;
+          if (doneSet.has(st.id)) continue;
+          const paintIds = stepPaintIds(st);
+          const paintType = resolveStepPaintType(st, paintsById);
+          const est = estimateStepMinutes(st, { recipeId: rec.id, sectionId: sec.id, paintType }, profiles, fallbackPerStep);
+          const dry = resolveStepDryMinutes(st, paintType, learnedDry);
+          const ticked = modelCount > 1 ? Math.min(modelCount, (job.batchMatrix?.[st.id] || []).length) : 0;
+          const remModels = Math.max(1, modelCount - ticked);
+          const primaryPaint = paintIds.length ? paintsById.get(paintIds[0]) : null;
+          const node = {
+            partKey,
+            jobId: job.id,
+            jobTitle: job.title,
+            queueOrder: Number(job.queueOrder) || 999,
+            sectionId: sec.id,
+            partName: sec.partName || 'Part',
+            stepKey: st.id,
+            stepIdx: curIdx,
+            stepLabel: primaryPaint ? `${st.technique || 'Step'}: ${primaryPaint.name}` : (st.technique || 'Step'),
+            technique: st.technique || 'Layer',
+            paintIds,
+            remModels,
+            modelCount,
+            estMin: round1(est.perModelMin * remModels),
+            dryMin: dry.minutes,
+            subBlocked
+          };
+          q.push(node);
+          baselineOrder.push(node);
+        }
+        if (q.length) {
+          queues.push({ partKey, items: q, cursor: 0 });
+        }
+      }
+    }
+  }
+
+  const baselineChanges = countPaintChanges(baselineOrder);
+  if (baselineOrder.length <= 1) {
+    const elapsedMs = ((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now()) - tStart;
+    return { orderedSteps: baselineOrder, baselineChanges, optimizedChanges: baselineChanges, savedChanges: 0, elapsedMs: round1(elapsedMs) };
+  }
+
+  // Phase A: Greedy topological scheduler
+  const partReadyAt = new Map();
+  for (const dt of dryTimers) {
+    if (dt.endsAt > now) {
+      partReadyAt.set(`${dt.jobId}::${dt.sectionId}`, (dt.endsAt - now) / 60000);
+    }
+  }
+
+  const ordered = [];
+  let simTime = 0;
+  let curPaints = new Set(activePalette);
+
+  const totalNodes = baselineOrder.length;
+  for (let step = 0; step < totalNodes; step++) {
+    let bestQ = null;
+    let bestCost = Infinity;
+
+    for (const q of queues) {
+      if (q.cursor >= q.items.length) continue;
+      const node = q.items[q.cursor];
+      const readyAt = partReadyAt.get(node.partKey) || 0;
+      const dryWait = Math.max(0, readyAt - simTime);
+      const sharedPaint = node.paintIds.length === 0 || node.paintIds.some(pid => curPaints.has(pid));
+      const paintPenalty = sharedPaint ? 0 : 100;
+      const dryPenalty = dryWait * 8;
+      const queuePenalty = Math.min(30, node.queueOrder * 2);
+      const batchBonus = node.modelCount > 1 ? -10 : 0;
+      const subPenalty = node.subBlocked ? 45 : 0;
+
+      const cost = paintPenalty + dryPenalty + queuePenalty + batchBonus + subPenalty;
+      if (cost < bestCost) {
+        bestCost = cost;
+        bestQ = q;
+      }
+    }
+
+    if (!bestQ) break;
+    const chosen = bestQ.items[bestQ.cursor++];
+    const readyAt = partReadyAt.get(chosen.partKey) || 0;
+    const startAt = Math.max(simTime, readyAt);
+    const endAt = startAt + chosen.estMin;
+    simTime = endAt;
+    partReadyAt.set(chosen.partKey, endAt + chosen.dryMin);
+    if (chosen.paintIds.length) curPaints = new Set(chosen.paintIds);
+    ordered.push(chosen);
+  }
+
+  // Phase B: Fast bounded local search (adjacent swaps only across different partKeys)
+  let bestChanges = countPaintChanges(ordered);
+  for (let pass = 0; pass < 2; pass++) {
+    let improved = false;
+    for (let i = 0; i < ordered.length - 1; i++) {
+      if (ordered[i].partKey === ordered[i + 1].partKey) continue; // NEVER break within-part recipe order
+      const tmp = ordered[i];
+      ordered[i] = ordered[i + 1];
+      ordered[i + 1] = tmp;
+      const c = countPaintChanges(ordered);
+      if (c < bestChanges) {
+        bestChanges = c;
+        improved = true;
+      } else {
+        // Revert swap
+        ordered[i + 1] = ordered[i];
+        ordered[i] = tmp;
+      }
+    }
+    if (!improved) break;
+  }
+
+  const elapsedMs = ((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now()) - tStart;
+  return {
+    orderedSteps: ordered,
+    baselineChanges,
+    optimizedChanges: bestChanges,
+    savedChanges: Math.max(0, baselineChanges - bestChanges),
+    elapsedMs: round1(elapsedMs)
+  };
+}
+
+return {
+  DEFAULT_DRY_MINUTES,
+  DRY_CATEGORY_LABELS,
+  DRY_VIRTUAL_PRIOR,
+  getSmartQueueState,
+  saveSmartQueueState,
+  updateDryDefaults,
+  resetDryDefaults,
+  dryCategoryForStep,
+  percentile,
+  learnDryTimeProfiles,
+  resolveStepDryMinutes,
+  startPartDryTimer,
+  dismissPartDryTimer,
+  isPartDrying,
+  touchPalettePaints,
+  getActivePalettePaints,
+  setDeskSessionJobs,
+  addJobToDeskSession,
+  removeJobFromDeskSession,
+  setDeskStepForJob,
+  getDeskStepForJob,
+  setUseSuggestedOrder,
+  rankNextSteps,
+  findColorRunSteps,
+  optimizeSessionOrder,
+  countPaintChanges
 };
 })();
 
@@ -10903,7 +11628,9 @@ function hasAnyRunningClock() {
   const liveRunning = Boolean(active && !active.pausedAt);
   const cdRunning = Boolean(sessionTools.countdown && sessionTools.countdown.active);
   const pomoRunning = Boolean(sessionTools.pomodoro && sessionTools.pomodoro.active);
-  return liveRunning || cdRunning || pomoRunning;
+  const sq = __modules['src/state/smartQueue.js'];
+  const dryRunning = Boolean(sq && sq.getSmartQueueState().dryTimers.some(t => !t.chimed));
+  return liveRunning || cdRunning || pomoRunning || dryRunning;
 }
 
 function syncTimerLoop() {
@@ -10986,6 +11713,18 @@ function updateLiveTimerClocks() {
   const deskPomoClock = document.getElementById('desk-pomo-clock');
   if (deskPomoClock && pomo) {
     deskPomoClock.textContent = formatCountdownMMSS(pomo.endsAt - now);
+  }
+
+  // Update concurrent part dry-timer chips
+  const sq = __modules['src/state/smartQueue.js'];
+  if (sq && typeof document !== 'undefined') {
+    const timers = sq.getSmartQueueState().dryTimers || [];
+    for (const dt of timers) {
+      const el = document.querySelector(`[data-part-dry-clock="${CSS.escape(dt.id)}"]`);
+      if (el) {
+        el.textContent = dt.endsAt > now ? formatCountdownMMSS(dt.endsAt - now) : '✓ Ready';
+      }
+    }
   }
 }
 
@@ -11073,6 +11812,23 @@ async function checkSessionTimers(now = Date.now()) {
         notifyOrToast('Break complete', `Starting Pomodoro block #${pomo.blockCount} (${pomo.workMin}m).`, 'success');
         changed = true;
       }
+    }
+
+    // 3. Concurrent part dry timers expiry check
+    const sq = __modules['src/state/smartQueue.js'];
+    if (sq) {
+      const sqState = sq.getSmartQueueState();
+      let sqDirty = false;
+      for (const dt of (sqState.dryTimers || [])) {
+        if (!dt.chimed && now >= dt.endsAt) {
+          dt.chimed = true;
+          sqDirty = true;
+          changed = true;
+          playSessionChime('warning');
+          notifyOrToast('Dry timer ready', `${dt.jobTitle ? dt.jobTitle + ' · ' : ''}${dt.partName} is dry!`, 'success');
+        }
+      }
+      if (sqDirty) sq.saveSmartQueueState();
     }
 
     if (changed) {
@@ -14000,7 +14756,94 @@ function getDeskJob() {
   return queued;
 }
 
-async function openDeskMode(jobId = null) {
+let activeColorRun = null;
+let switchAltIdx = 0;
+let lastCompletedPaints = [];
+
+function getLoadedDeskJobIds(currentJobId) {
+  const sq = __modules['src/state/smartQueue.js'];
+  const validIds = new Set(store.state.jobs.filter(j => j.status !== 'done').map(j => j.id));
+  let ids = (sq.getSmartQueueState().deskSessionJobs || []).filter(id => validIds.has(id));
+  if (currentJobId && !ids.includes(currentJobId)) {
+    if (ids.length < 4) ids.push(currentJobId);
+    else ids = [currentJobId, ...ids.slice(0, 3)];
+    sq.setDeskSessionJobs(ids);
+  }
+  return ids;
+}
+
+async function switchDeskSessionJob(targetJobId, targetStepKey = null) {
+  const sq = __modules['src/state/smartQueue.js'];
+  const ds = store.deskState;
+  if (ds.jobId) sq.setDeskStepForJob(ds.jobId, ds.stepIdx);
+
+  const targetJob = store.state.jobs.find(j => j.id === targetJobId);
+  if (!targetJob) return;
+
+  if (store.state.activeTimer && store.state.activeTimer.jobId !== targetJob.id) {
+    await startTimerForJob(targetJob.id, { silent: true });
+  }
+
+  ds.jobId = targetJob.id;
+  getLoadedDeskJobIds(targetJob.id);
+  const steps = store.getFlattenedJobSteps(targetJob);
+  if (targetStepKey) {
+    const idx = steps.findIndex(s => s.stepKey === targetStepKey);
+    ds.stepIdx = idx >= 0 ? idx : 0;
+  } else {
+    const saved = sq.getDeskStepForJob(targetJob.id);
+    if (saved != null && saved >= 0 && saved < steps.length) {
+      ds.stepIdx = saved;
+    } else {
+      const firstUnchecked = steps.findIndex(s => !(targetJob.completedSteps || []).includes(s.stepKey));
+      ds.stepIdx = firstUnchecked >= 0 ? firstUnchecked : 0;
+    }
+  }
+  switchAltIdx = 0;
+  renderDeskOverlay();
+}
+
+function onDeskStepCompleted(job, stepKey) {
+  const sq = __modules['src/state/smartQueue.js'];
+  const steps = store.getFlattenedJobSteps(job);
+  const found = steps.find(s => s.stepKey === stepKey);
+  if (!found) return;
+
+  const paintIds = found.info?.detailed?.map(d => d.paintId).filter(Boolean) || [];
+  if (paintIds.length) {
+    sq.touchPalettePaints(paintIds);
+    lastCompletedPaints = paintIds;
+  }
+
+  const paintsById = new Map(store.state.paints.map(p => [p.id, p]));
+  const primaryPaint = paintIds.length ? paintsById.get(paintIds[0]) : null;
+  const paintType = primaryPaint?.paintType || 'Base';
+  const learnedDry = sq.learnDryTimeProfiles(store.state);
+  const dry = sq.resolveStepDryMinutes(found.step, paintType, learnedDry);
+
+  if (dry.minutes > 2) {
+    sq.startPartDryTimer({
+      jobId: job.id,
+      jobTitle: job.title,
+      sectionId: found.sectionId,
+      partName: found.partName,
+      minutes: dry.minutes
+    });
+    __modules['src/state/timer.js'].syncTimerLoop();
+  }
+
+  const loadedIds = getLoadedDeskJobIds(job.id);
+  activeColorRun = paintIds.length
+    ? sq.findColorRunSteps(store.state, paintIds, loadedIds)
+    : null;
+  switchAltIdx = 0;
+}
+
+async function openDeskMode(jobId = null, opts = {}) {
+  const sq = __modules['src/state/smartQueue.js'];
+  if (Array.isArray(opts.multiJobIds) && opts.multiJobIds.length) {
+    sq.setDeskSessionJobs(opts.multiJobIds);
+  }
   if (jobId) store.deskState.jobId = jobId;
   const job = getDeskJob();
   if (!job) {
@@ -14008,10 +14851,15 @@ async function openDeskMode(jobId = null) {
     return;
   }
 
-  // Jump automatically to first incomplete recipe step
+  getLoadedDeskJobIds(job.id);
   const steps = store.getFlattenedJobSteps(job);
-  const firstUnchecked = steps.findIndex(s => !(job.completedSteps || []).includes(s.stepKey));
-  store.deskState.stepIdx = firstUnchecked >= 0 ? firstUnchecked : 0;
+  const savedIdx = sq.getDeskStepForJob(job.id);
+  if (savedIdx != null && savedIdx >= 0 && savedIdx < steps.length && !(job.completedSteps || []).includes(steps[savedIdx].stepKey)) {
+    store.deskState.stepIdx = savedIdx;
+  } else {
+    const firstUnchecked = steps.findIndex(s => !(job.completedSteps || []).includes(s.stepKey));
+    store.deskState.stepIdx = firstUnchecked >= 0 ? firstUnchecked : 0;
+  }
   store.deskState.open = true;
 
   await acquireWakeLock();
@@ -14025,6 +14873,8 @@ async function reacquireDeskWakeLock() {
 }
 
 async function closeDeskMode() {
+  const sq = __modules['src/state/smartQueue.js'];
+  if (store.deskState.jobId) sq.setDeskStepForJob(store.deskState.jobId, store.deskState.stepIdx);
   store.deskState.open = false;
   stopVoiceIfRunning();
   await releaseWakeLock();
@@ -14067,7 +14917,11 @@ async function toggleDeskStepComplete(job, stepKey) {
     markedDone = true;
   }
   recordStepCompletion(store.state, job, stepKey, { done: markedDone });
-  if (markedDone) advanceDeskToNextIncomplete(job);
+  if (markedDone) {
+    onDeskStepCompleted(job, stepKey);
+    advanceDeskToNextIncomplete(job);
+  }
+  __modules['src/state/smartQueue.js'].setDeskStepForJob(job.id, store.deskState.stepIdx);
   job.updatedAt = Date.now();
   await store.persist();
   store.notify();
@@ -14208,6 +15062,101 @@ async function renderDeskOverlay() {
               }).join('')}
             </div>
           </div>
+        `;
+      })()}
+
+      ${(() => {
+        const sq = __modules['src/state/smartQueue.js'];
+        const sqSt = sq.getSmartQueueState();
+        const loadedIds = getLoadedDeskJobIds(job.id);
+        const loadedJobs = loadedIds.map(id => store.state.jobs.find(j => j.id === id)).filter(Boolean);
+        const addableJobs = store.state.jobs.filter(j => j.status !== 'done' && !loadedIds.includes(j.id));
+        const now = Date.now();
+        const dryTimers = sqSt.dryTimers || [];
+        const pulled = __modules['src/views/sessionPrep.js']?.getPulledPaintIds?.() || new Set();
+        const activePalette = sq.getActivePalettePaints(sqSt.palettePaints, pulled, sqSt.paletteIdleMin, now);
+
+        // Switch banner: if current job/part is drying, rank next unblocked steps
+        const curDryingMs = current ? sq.isPartDrying(dryTimers, job.id, current.sectionId, now) : 0;
+        const rankedAlts = curDryingMs > 0
+          ? sq.rankNextSteps(store.state, loadedIds, {
+              now, dryTimers, activePalette, lastUsedPaintIds: lastCompletedPaints,
+              excludeJobId: job.id, excludeStepKey: current?.stepKey
+            })
+          : [];
+        const alt = rankedAlts.length ? rankedAlts[switchAltIdx % rankedAlts.length] : null;
+
+        return `
+          <!-- Multi-Job Desk Session Tray (2-4 jobs) -->
+          <div id="desk-multi-job-tray" style="display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:0 16px 10px;">
+            <span style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-muted); letter-spacing:0.05em;">Desk Tray (${loadedJobs.length}/4):</span>
+            ${loadedJobs.map(lj => {
+              const isActive = lj.id === job.id;
+              const jDry = dryTimers.some(t => t.jobId === lj.id && t.endsAt > now);
+              return `
+                <div style="display:inline-flex; align-items:center; border-radius:999px; border:1px solid ${isActive ? 'var(--accent)' : 'var(--border-subtle)'}; background:${isActive ? 'rgba(245,158,11,0.16)' : 'var(--bg-surface)'};">
+                  <button type="button" data-desk-tray-job="${esc(lj.id)}" class="btn btn-sm btn-ghost" style="min-height:30px; padding:0 10px; font-size:12px; font-weight:${isActive ? '800' : '600'}; color:${isActive ? 'var(--accent-text)' : 'var(--text-primary)'};">
+                    ${jDry ? '💧 ' : ''}${esc(lj.title)}
+                  </button>
+                  ${loadedJobs.length > 1 ? `<button type="button" data-desk-tray-remove="${esc(lj.id)}" class="btn btn-sm btn-ghost" style="min-height:28px; padding:0 6px; font-size:11px; color:var(--text-muted);" title="Remove from Desk tray">✕</button>` : ''}
+                </div>
+              `;
+            }).join('')}
+            ${loadedJobs.length < 4 && addableJobs.length ? `
+              <select id="desk-tray-add-sel" class="select select-sm" style="width:auto; min-width:150px; min-height:30px; font-size:12px;" aria-label="Add job to Desk session">
+                <option value="">+ Add Job to Tray…</option>
+                ${addableJobs.map(aj => `<option value="${esc(aj.id)}">${esc(aj.title)}</option>`).join('')}
+              </select>
+            ` : ''}
+          </div>
+
+          <!-- Concurrent Part Dry Timer Chips -->
+          ${dryTimers.length ? `
+            <div id="desk-part-dry-chips" style="display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:0 16px 10px;">
+              ${dryTimers.map(dt => {
+                const ready = dt.endsAt <= now;
+                return `
+                  <span class="badge ${ready ? 'stock-in_stock' : 'status-primed'}" data-part-dry-chip="${esc(dt.id)}" style="display:inline-flex; align-items:center; gap:6px; padding:4px 9px; font-size:11.5px;">
+                    <span>${ready ? '✓' : '💧'} ${esc(dt.jobTitle)} · ${esc(dt.partName)}</span>
+                    <strong class="mono" data-part-dry-clock="${esc(dt.id)}">${ready ? '✓ Ready' : formatCountdownMMSS(dt.endsAt - now)}</strong>
+                    <button type="button" data-dismiss-part-dry="${esc(dt.id)}" style="background:none; border:none; color:inherit; cursor:pointer; padding:0 2px; font-size:11px;" title="Dismiss dry chip">✕</button>
+                  </span>
+                `;
+              }).join('')}
+            </div>
+          ` : ''}
+
+          <!-- Switch Banner when current part is drying -->
+          ${curDryingMs > 0 && alt ? `
+            <div id="desk-switch-banner" class="card card-pad" style="margin:0 16px 10px; padding:10px 14px; border-color:rgba(56,189,248,0.45); background:rgba(14,165,233,0.1); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+              <div style="font-size:13px;">
+                <strong style="color:var(--sky);">${esc(job.title)} drying ${Math.ceil(curDryingMs / 60000)}m.</strong>
+                Next: <strong>${esc(alt.stepLabel)}</strong> on <strong>${esc(alt.jobTitle)}</strong> (~${esc(formatStepMin(alt.estMin))})
+              </div>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <button id="desk-switch-go" type="button" data-switch-job="${esc(alt.jobId)}" data-switch-step="${esc(alt.stepKey)}" class="btn btn-sm btn-primary">Switch</button>
+                ${rankedAlts.length > 1 ? `<button id="desk-switch-next-alt" type="button" class="btn btn-sm btn-secondary" title="Next alternative (${(switchAltIdx % rankedAlts.length) + 1}/${rankedAlts.length})">▸</button>` : ''}
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- Color Run Banner -->
+          ${activeColorRun && activeColorRun.allMatches.length ? `
+            <div id="desk-color-run-banner" class="card card-pad" style="margin:0 16px 10px; padding:10px 14px; border-color:rgba(16,185,129,0.45); background:rgba(16,185,129,0.1); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+              <div style="display:flex; align-items:center; gap:8px; font-size:13px;">
+                <span class="swatch-dot" style="background:${esc(activeColorRun.paintHex)}; width:14px; height:14px;"></span>
+                <span>
+                  <strong>${esc(activeColorRun.paintName)}</strong> is on your palette.
+                  <strong>${activeColorRun.otherJobCount}</strong> job${activeColorRun.otherJobCount === 1 ? '' : 's'} (${activeColorRun.allMatches.length} step${activeColorRun.allMatches.length === 1 ? '' : 's'}) can use it now.
+                </span>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                ${activeColorRun.queuedMatches.length ? `<button id="desk-color-run-add" type="button" class="btn btn-sm btn-secondary">Add to session</button>` : ''}
+                <button id="desk-color-run-now" type="button" class="btn btn-sm btn-emerald">Run them now</button>
+                <button id="desk-color-run-dismiss" type="button" class="btn btn-sm btn-ghost" style="color:var(--text-muted);">✕</button>
+              </div>
+            </div>
+          ` : ''}
         `;
       })()}
 
@@ -14451,6 +15400,45 @@ async function renderDeskOverlay() {
             })()}
           </div>
 
+          ${(() => {
+            const sq = __modules['src/state/smartQueue.js'];
+            const sqSt = sq.getSmartQueueState();
+            const loadedIds = getLoadedDeskJobIds(job.id);
+            const pulled = __modules['src/views/sessionPrep.js']?.getPulledPaintIds?.() || new Set();
+            const opt = sq.optimizeSessionOrder(store.state, loadedIds, { pulledSet: pulled });
+            if (!opt.orderedSteps.length) return '';
+            const useOpt = Boolean(sqSt.useSuggestedOrder);
+            return `
+              <div id="desk-suggested-order-card" class="card card-pad stack-sm">
+                <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+                  <div>
+                    <span style="font-size:12px; font-weight:700; text-transform:uppercase; color:var(--text-secondary);">Suggested Order</span>
+                    <span class="pill-meta" style="margin-left:6px; font-size:11px;">
+                      ${opt.savedChanges > 0 ? `Saves ~${opt.savedChanges} paint change${opt.savedChanges === 1 ? '' : 's'}` : `${opt.optimizedChanges} paint change${opt.optimizedChanges === 1 ? '' : 's'}`}
+                    </span>
+                  </div>
+                  <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; cursor:pointer;">
+                    <input id="desk-use-suggested-order" type="checkbox" ${useOpt ? 'checked' : ''} style="accent-color:var(--accent); width:16px; height:16px;" />
+                    <span>Use this order</span>
+                  </label>
+                </div>
+                <div class="stack-sm" style="max-height:170px; overflow-y:auto;">
+                  ${opt.orderedSteps.slice(0, 12).map((node, i) => {
+                    const isCur = node.jobId === job.id && current && node.stepKey === current.stepKey;
+                    return `
+                      <button type="button" data-opt-jump="${esc(node.jobId)}::${esc(node.stepKey)}" class="btn btn-sm ${isCur ? 'btn-primary' : 'btn-secondary'}" style="justify-content:space-between; text-align:left; min-height:34px; padding:4px 10px;">
+                        <span class="truncate" style="font-size:12px;">
+                          <strong>${i + 1}.</strong> ${loadedIds.length > 1 ? `${esc(node.jobTitle)} · ` : ''}${esc(node.stepLabel)} <span style="opacity:0.7;">(${esc(node.partName)})</span>
+                        </span>
+                        <span class="mono" style="font-size:11px; opacity:0.85; flex-shrink:0;">~${esc(formatStepMin(node.estMin))}</span>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            `;
+          })()}
+
           <!-- Reference / WIP Photo + Zenithal Value Filter -->
           <div class="card card-pad stack-sm">
             <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
@@ -14692,6 +15680,96 @@ async function renderDeskOverlay() {
   document.getElementById('desk-camera-upload')?.addEventListener('change', handleDeskPhotoFile);
 
   document.getElementById('desk-timebox-btn')?.addEventListener('click', () => openTimeBoxModal(20));
+
+  root.querySelectorAll('[data-desk-tray-job]').forEach(btn => {
+    btn.addEventListener('click', () => switchDeskSessionJob(btn.dataset.deskTrayJob));
+  });
+
+  root.querySelectorAll('[data-desk-tray-remove]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const sq = __modules['src/state/smartQueue.js'];
+      const remId = btn.dataset.deskTrayRemove;
+      const nextIds = sq.removeJobFromDeskSession(remId);
+      if (remId === job.id && nextIds.length) {
+        await switchDeskSessionJob(nextIds[0]);
+      } else {
+        renderDeskOverlay();
+      }
+    });
+  });
+
+  document.getElementById('desk-tray-add-sel')?.addEventListener('change', e => {
+    const addId = e.target.value;
+    if (!addId) return;
+    __modules['src/state/smartQueue.js'].addJobToDeskSession(addId);
+    renderDeskOverlay();
+  });
+
+  root.querySelectorAll('[data-dismiss-part-dry]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      __modules['src/state/smartQueue.js'].dismissPartDryTimer(btn.dataset.dismissPartDry);
+      renderDeskOverlay();
+    });
+  });
+
+  document.getElementById('desk-switch-go')?.addEventListener('click', () => {
+    const btn = document.getElementById('desk-switch-go');
+    if (btn) switchDeskSessionJob(btn.dataset.switchJob, btn.dataset.switchStep);
+  });
+
+  document.getElementById('desk-switch-next-alt')?.addEventListener('click', () => {
+    switchAltIdx++;
+    renderDeskOverlay();
+  });
+
+  document.getElementById('desk-color-run-add')?.addEventListener('click', () => {
+    if (!activeColorRun) return;
+    const sq = __modules['src/state/smartQueue.js'];
+    let added = 0;
+    for (const m of activeColorRun.queuedMatches) {
+      if (sq.getSmartQueueState().deskSessionJobs.length >= 4) break;
+      sq.addJobToDeskSession(m.jobId);
+      added++;
+    }
+    if (added) toast(`Added ${added} job${added === 1 ? '' : 's'} to Desk tray`, 'success');
+    renderDeskOverlay();
+  });
+
+  document.getElementById('desk-color-run-now')?.addEventListener('click', async () => {
+    if (!activeColorRun || !activeColorRun.allMatches.length) return;
+    const first = activeColorRun.allMatches[0];
+    __modules['src/state/smartQueue.js'].addJobToDeskSession(first.jobId);
+    activeColorRun = null;
+    await switchDeskSessionJob(first.jobId, first.stepKey);
+  });
+
+  document.getElementById('desk-color-run-dismiss')?.addEventListener('click', () => {
+    activeColorRun = null;
+    renderDeskOverlay();
+  });
+
+  document.getElementById('desk-use-suggested-order')?.addEventListener('change', async e => {
+    const sq = __modules['src/state/smartQueue.js'];
+    sq.setUseSuggestedOrder(e.target.checked);
+    if (e.target.checked) {
+      const loadedIds = getLoadedDeskJobIds(job.id);
+      const pulled = __modules['src/views/sessionPrep.js']?.getPulledPaintIds?.() || new Set();
+      const opt = sq.optimizeSessionOrder(store.state, loadedIds, { pulledSet: pulled });
+      if (opt.orderedSteps.length) {
+        const first = opt.orderedSteps[0];
+        await switchDeskSessionJob(first.jobId, first.stepKey);
+        return;
+      }
+    }
+    renderDeskOverlay();
+  });
+
+  root.querySelectorAll('[data-opt-jump]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const [jid, skey] = btn.dataset.optJump.split('::');
+      switchDeskSessionJob(jid, skey);
+    });
+  });
 
   document.getElementById('desk-clear-plan-btn')?.addEventListener('click', () => {
     clearActivePlan();
@@ -17920,6 +18998,66 @@ function getRecipeReadiness(rec) {
   return { outCount, lowCount, swatches };
 }
 
+function openDryTimeSettingsModal() {
+  const sq = __modules['src/state/smartQueue.js'];
+  const st = sq.getSmartQueueState();
+  const learned = sq.learnDryTimeProfiles(store.state, st.dryDefaults);
+
+  showModal('⏱ Dry Times & Palette Settings', `
+    <form id="dry-settings-form" class="stack-md">
+      <p style="font-size:12.5px; color:var(--text-secondary);">
+        Default dry times (minutes) are blended with your observed 25th-percentile step gaps (clamped 0.5×–4×). You can also override dry time per step in any recipe.
+      </p>
+      <div class="form-grid-2" style="gap:8px;">
+        ${Object.entries(sq.DRY_CATEGORY_LABELS).map(([key, label]) => {
+          const hit = learned.byCategory.get(key);
+          return `
+            <div class="panel-inset" style="padding:8px 10px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <div style="min-width:0;">
+                <label for="dry-def-${key}" style="font-size:12px; font-weight:700; display:block;">${esc(label)}</label>
+                <span style="font-size:11px; color:var(--text-muted);">${hit ? `Learned: ${hit.minutes}m (n=${hit.samples})` : 'Using default'}</span>
+              </div>
+              <input id="dry-def-${key}" name="dry_${key}" type="number" min="0" max="480" value="${st.dryDefaults[key]}" class="input input-sm mono" style="width:74px; min-height:36px; font-size:16px;" />
+            </div>
+          `;
+        }).join('')}
+      </div>
+      <div class="panel-inset" style="padding:10px 12px; display:flex; align-items:center; justify-content:space-between; gap:10px;">
+        <div>
+          <label for="dry-palette-idle" style="font-size:12.5px; font-weight:700; display:block;">On-Palette Drop-Off Time (min)</label>
+          <span style="font-size:11.5px; color:var(--text-muted);">Paints used in a session stay "on palette" for Color Runs until idle this long.</span>
+        </div>
+        <input id="dry-palette-idle" name="paletteIdleMin" type="number" min="5" max="480" value="${st.paletteIdleMin}" class="input input-sm mono" style="width:82px; min-height:40px; font-size:16px;" />
+      </div>
+      <div style="display:flex; justify-content:space-between; gap:8px; padding-top:4px;">
+        <button id="dry-reset-btn" type="button" class="btn btn-secondary">Reset Defaults</button>
+        <div style="display:flex; gap:8px;">
+          <button type="button" id="dry-cancel-btn" class="btn btn-ghost">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Settings</button>
+        </div>
+      </div>
+    </form>
+  `);
+
+  document.getElementById('dry-cancel-btn')?.addEventListener('click', closeModal);
+  document.getElementById('dry-reset-btn')?.addEventListener('click', () => {
+    sq.resetDryDefaults();
+    toast('Dry time defaults restored');
+    openDryTimeSettingsModal();
+  });
+  document.getElementById('dry-settings-form')?.addEventListener('submit', e => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const patch = {};
+    for (const k of Object.keys(sq.DEFAULT_DRY_MINUTES)) {
+      patch[k] = Number(fd.get(`dry_${k}`));
+    }
+    sq.updateDryDefaults(patch, Number(fd.get('paletteIdleMin')));
+    closeModal();
+    toast('Dry time & palette settings saved', 'success');
+  });
+}
+
 function renderRecipesView() {
   const root = document.getElementById('view-recipes');
   if (!root) return;
@@ -17960,6 +19098,7 @@ function renderRecipesView() {
           <button id="btn-blend-ladder" type="button" class="btn btn-sm btn-soft" title="Mix two paints into an even shadow-to-highlight ladder">🎚 Blend Ladder</button>
           <button id="btn-mix-finder" type="button" class="btn btn-sm btn-soft" title="Pick a target color and get paint mixes from your rack">🎯 Mix Finder</button>
           <button id="btn-preset-recipes" type="button" class="btn btn-sm btn-soft">📚 Preset Schemes (${PRESET_RECIPES.length})</button>
+          <button id="btn-dry-settings" type="button" class="btn btn-sm btn-secondary" title="Edit default dry times & palette idle timeout">⏱ Dry Times</button>
           <label class="btn btn-sm btn-secondary" style="cursor:pointer;" title="Import portable single-recipe JSON">
             <span>⬆ Import Scheme</span>
             <input id="rec-import-json-in" type="file" accept=".json" class="hidden" />
@@ -18058,6 +19197,7 @@ function renderRecipesView() {
   });
 
   document.getElementById('btn-preset-recipes').addEventListener('click', openPresetRecipesModal);
+  document.getElementById('btn-dry-settings')?.addEventListener('click', openDryTimeSettingsModal);
   document.getElementById('btn-blend-ladder').addEventListener('click', () => __modules['src/views/schemeTools.js'].openBlendLadder({
     onSaved: id => { studioSelectedId = id; }
   }));
@@ -18274,11 +19414,12 @@ function renderStudioEditorHtml(rec, profiles) {
                         }).join('')}
                       </div>
 
-                      <div class="form-grid-4" style="grid-template-columns: 1fr 1fr 1.6fr;">
+                      <div class="form-grid-4" style="grid-template-columns: 1fr 0.85fr 0.65fr 1.3fr;">
                         <select data-studio-tech="${sIdx}:${stIdx}" class="select select-sm">
                           ${TECHNIQUES.map(t => `<option value="${esc(t)}" ${(st.technique || 'Layer') === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}
                         </select>
                         <input data-studio-medium="${sIdx}:${stIdx}" value="${esc(st.medium || '')}" placeholder="Thinning (e.g. 2:1)" class="input input-sm" />
+                        <input data-studio-dry="${sIdx}:${stIdx}" type="number" min="0" max="480" value="${st.dryMinutes != null && st.dryMinutes !== '' ? esc(st.dryMinutes) : ''}" placeholder="Dry (m)" title="Optional dry time override in minutes (blank = auto/learned)" class="input input-sm mono" />
                         <input data-studio-note="${sIdx}:${stIdx}" value="${esc(st.note || '')}" placeholder="Application note..." class="input input-sm" />
                       </div>
                     </div>
@@ -18530,6 +19671,16 @@ function bindStudioEditorEvents(rec) {
     } else if (e.target.dataset.studioMedium !== undefined) {
       const [s, st] = e.target.dataset.studioMedium.split(':').map(Number);
       rec.sections[s].steps[st].medium = e.target.value;
+      await saveStudio(false);
+    } else if (e.target.dataset.studioDry !== undefined) {
+      const [s, st] = e.target.dataset.studioDry.split(':').map(Number);
+      const raw = e.target.value.trim();
+      if (raw === '') {
+        delete rec.sections[s].steps[st].dryMinutes;
+      } else {
+        const val = Number(raw);
+        if (Number.isFinite(val) && val >= 0) rec.sections[s].steps[st].dryMinutes = Math.min(480, Math.round(val));
+      }
       await saveStudio(false);
     } else if (e.target.dataset.studioNote !== undefined) {
       const [s, st] = e.target.dataset.studioNote.split(':').map(Number);
@@ -19668,18 +20819,35 @@ function renderQueueView() {
 
       ${spotlightHtml}
 
-      ${queued.length ? `
-        <p style="font-size:11.5px; color:var(--text-muted);">Drag rows by <strong>⋮⋮</strong> or use <strong>↑ / ↓</strong> to reprioritize · Tap <strong>✕</strong> to remove from queue without deleting.</p>
+      ${queued.length ? (() => {
+        const sq = __modules['src/state/smartQueue.js'];
+        const selIds = (window.__queueDeskSel = window.__queueDeskSel || new Set());
+        // Drop any selected IDs that are no longer active
+        for (const id of [...selIds]) {
+          if (!activeJobs.some(j => j.id === id)) selIds.delete(id);
+        }
+        return `
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+          <p style="font-size:11.5px; color:var(--text-muted);">Drag rows by <strong>⋮⋮</strong> or use <strong>↑ / ↓</strong> to reprioritize · Tick 2–4 jobs for a multi-job Desk session.</p>
+          ${selIds.size >= 2 ? `
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button id="btn-queue-launch-multi" type="button" class="btn btn-sm btn-primary">🚀 Launch Multi-Job Desk (${selIds.size})</button>
+              <button id="btn-queue-clear-sel" type="button" class="btn btn-sm btn-ghost">Clear</button>
+            </div>
+          ` : selIds.size === 1 ? `<span class="pill-meta" style="font-size:11px;">Select 1–3 more jobs to launch a multi-job Desk session</span>` : ''}
+        </div>
         <div id="queue-rows-container" class="stack-sm">
           ${queued.map((job, idx) => {
             const nextStatus = STATUS_FLOW[Math.min(STATUS_FLOW.length - 1, STATUS_FLOW.indexOf(job.status) + 1)];
             const canAdvance = job.status !== 'done';
             const readiness = store.getJobReadiness(job);
             const estRem = store.estimateJobRemainingMinutes(job, stepProfiles);
+            const isSel = selIds.has(job.id);
 
             return `
               <div class="queue-row" draggable="true" data-queue-row="${esc(job.id)}">
                 <div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">
+                  ${canAdvance ? `<input type="checkbox" data-q-desk-sel="${esc(job.id)}" ${isSel ? 'checked' : ''} aria-label="Include ${esc(job.title)} in multi-job Desk session" title="Select for multi-job Desk session (2–4 jobs)" style="accent-color:var(--accent); width:16px; height:16px; flex-shrink:0;" />` : ''}
                   <span class="drag-handle" title="Drag to reorder">⋮⋮</span>
                   <span style="width:28px; height:28px; border-radius:8px; background:var(--bg-elevated); font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
                     ${idx + 1}
@@ -19722,7 +20890,8 @@ function renderQueueView() {
             `;
           }).join('')}
         </div>
-      ` : `
+      `;
+      })() : `
         <div class="empty-state stack-sm">
           <p style="font-weight:600;">Your painting queue is clear!</p>
           <p style="font-size:12.5px; color:var(--text-muted);">Tap <strong>+ Add to Queue</strong> to pull jobs from your catalog, or add a new project.</p>
@@ -19732,6 +20901,36 @@ function renderQueueView() {
   `;
 
   document.getElementById('btn-queue-add')?.addEventListener('click', openAddToQueueModal);
+
+  root.querySelectorAll('[data-q-desk-sel]').forEach(chk => {
+    chk.addEventListener('change', () => {
+      const selIds = (window.__queueDeskSel = window.__queueDeskSel || new Set());
+      const id = chk.dataset.qDeskSel;
+      if (chk.checked) {
+        if (selIds.size >= 4) {
+          chk.checked = false;
+          return toast('Desk Mode supports up to 4 jobs at once', 'error');
+        }
+        selIds.add(id);
+      } else {
+        selIds.delete(id);
+      }
+      renderQueueView();
+    });
+  });
+
+  document.getElementById('btn-queue-clear-sel')?.addEventListener('click', () => {
+    window.__queueDeskSel?.clear();
+    renderQueueView();
+  });
+
+  document.getElementById('btn-queue-launch-multi')?.addEventListener('click', () => {
+    const ids = [...(window.__queueDeskSel || [])];
+    if (ids.length < 2) return;
+    __modules['src/state/smartQueue.js'].setDeskSessionJobs(ids);
+    __modules['src/views/deskMode.js'].openDeskMode(ids[0], { multiJobIds: ids });
+    window.__queueDeskSel.clear();
+  });
 
   document.getElementById('queue-folder-sel').addEventListener('change', e => {
     store.queueFilters.folder = e.target.value;
