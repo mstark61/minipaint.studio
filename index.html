@@ -783,6 +783,7 @@ button:disabled {
 .status-details        { background: rgba(13, 148, 136, 0.24); color: #99f6e4; border-color: rgba(45, 212, 191, 0.4); }
 .status-edge_highlight { background: rgba(190, 24, 93, 0.24); color: #f9a8d4; border-color: rgba(244, 114, 182, 0.4); }
 .status-basing         { background: rgba(126, 34, 206, 0.25); color: #d8b4fe; border-color: rgba(192, 132, 252, 0.4); }
+.status-varnished      { background: rgba(8, 145, 178, 0.26); color: #67e8f9; border-color: rgba(34, 211, 238, 0.42); }
 .status-wip            { background: rgba(180, 83, 9, 0.26); color: #fcd34d; border-color: rgba(245, 158, 11, 0.4); }
 .status-based          { background: rgba(126, 34, 206, 0.25); color: #d8b4fe; border-color: rgba(192, 132, 252, 0.4); }
 .status-done    { background: rgba(6, 95, 70, 0.3); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.4); }
@@ -8465,7 +8466,7 @@ function normalizeAchievements(list) {
 // Job status keys (labels live in STATUS_LABELS in store.js). Keys are stored in
 // saved data and sync files, so they never change: only labels do. Older saves
 // and hand-edited imports are mapped to the nearest current stage.
-const JOB_STATUS_KEYS = ['unbuilt', 'built', 'primed', 'base', 'shade', 'highlight', 'details', 'edge_highlight', 'basing', 'done'];
+const JOB_STATUS_KEYS = ['unbuilt', 'built', 'primed', 'base', 'shade', 'highlight', 'details', 'edge_highlight', 'basing', 'varnished', 'done'];
 const JOB_STATUS_ALIASES = {
   box: 'unbuilt', in_box: 'unbuilt', unbuilt: 'unbuilt', new: 'unbuilt',
   built: 'built', assembled: 'built',
@@ -8476,6 +8477,7 @@ const JOB_STATUS_ALIASES = {
   details: 'details', detail: 'details', detailing: 'details',
   edge_highlight: 'edge_highlight', edge_highlights: 'edge_highlight', edge_highlighting: 'edge_highlight', edge: 'edge_highlight',
   basing: 'basing', based: 'basing',
+  varnish: 'varnished', varnished: 'varnished', sealed: 'varnished', gloss: 'varnished', matte: 'varnished', matt: 'varnished',
   done: 'done', complete: 'done', completed: 'done', finished: 'done'
 };
 function normalizeJobStatus(v) {
@@ -9984,7 +9986,7 @@ function jobSizeClass(job) {
   return n === 1 ? 'single' : n >= 10 ? 'batch' : 'unit';
 }
 
-const STATUS_FLOW = ['unbuilt', 'built', 'primed', 'base', 'shade', 'highlight', 'details', 'edge_highlight', 'basing', 'done'];
+const STATUS_FLOW = ['unbuilt', 'built', 'primed', 'base', 'shade', 'highlight', 'details', 'edge_highlight', 'basing', 'varnished', 'done'];
 const STATUS_LABELS = {
   unbuilt: 'Box',
   built: 'Built',
@@ -9995,6 +9997,7 @@ const STATUS_LABELS = {
   details: 'Details',
   edge_highlight: 'Edge Highlighting',
   basing: 'Basing',
+  varnished: 'Varnished',
   done: 'Complete'
 };
 
@@ -10499,7 +10502,7 @@ const store = {
       const m = this.jobTotalMinutes(j);
       if (m <= 0) continue;
       // Weight completed jobs fully; WIP jobs count proportional to progress
-      const factor = j.status === 'done' ? 1 : j.status === 'basing' ? 0.9 : j.status === 'edge_highlight' ? 0.75 : j.status === 'details' ? 0.7 : j.status === 'highlight' ? 0.65 : j.status === 'shade' ? 0.55 : 0.4;
+      const factor = j.status === 'done' ? 1 : j.status === 'varnished' ? 0.95 : j.status === 'basing' ? 0.9 : j.status === 'edge_highlight' ? 0.75 : j.status === 'details' ? 0.7 : j.status === 'highlight' ? 0.65 : j.status === 'shade' ? 0.55 : 0.4;
       const effectiveModels = Math.max(0.5, (j.modelCount || 1) * factor);
       const t = jobSizeClass(j);
       if (bucket[t]) {
@@ -10547,7 +10550,7 @@ const store = {
     }
     const estTotal = perModel * (job.modelCount || 1);
     const logged = this.jobTotalMinutes(job);
-    const statusMinFloor = job.status === 'basing' ? 10 : 15;
+    const statusMinFloor = job.status === 'varnished' ? 5 : job.status === 'basing' ? 10 : 15;
     return {
       minutes: Math.max(statusMinFloor, estTotal - logged),
       source: 'velocity',
@@ -23336,6 +23339,7 @@ function renderStatsView() {
     details: '#14b8a6',
     edge_highlight: '#ec4899',
     basing: '#9333ea',
+    varnished: '#06b6d4',
     done: '#10b981'
   };
 

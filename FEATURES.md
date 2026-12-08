@@ -50,7 +50,7 @@ MiniPaint Studio tracks miniature painting projects and manages a paint inventor
 
 **Installable PWA**
 - Name: MiniPaint Studio. Short name: MiniPaint. Icons are 192 px, 512 px, 512 px maskable and SVG. The theme is dark (#060911) and any screen orientation works.
-- The service worker (`minipaint-shell-v3`):
+- The service worker (`minipaint-shell-v4`):
   - Loads the page from the network first, with a 3-second timeout before it falls back to the cached copy.
   - Serves icons and the manifest from the cache first.
   - Never caches sync JSON or user files.
@@ -114,7 +114,7 @@ These are ignored while you are typing in a field, except Esc.
 
 **Job stages**
 
-Every job has one of 10 stages:
+Every job has one of 11 stages:
 
 | # | Stage | Typed or imported aliases it accepts |
 |---|---|---|
@@ -127,7 +127,8 @@ Every job has one of 10 stages:
 | 7 | Details | detail, detailing |
 | 8 | Edge Highlighting | edge, edge highlights |
 | 9 | Basing | based |
-| 10 | Complete | done, finished, completed |
+| 10 | Varnished | varnish, varnished, sealed, gloss, matte, matt |
+| 11 | Complete | done, finished, completed |
 
 - Moving a job to Complete records today's date. Moving it out of Complete clears that date.
 
@@ -684,7 +685,7 @@ All recipe tools share an **owned-first matching engine**:
 - **Where your time goes**:
   - Horizontal bar breakdowns by **Technique** and **Paint Type** showing median min/model and sample count.
   - **Slowest Steps** callout comparing your slowest recipe steps to your average step.
-- **Pile of Potential Pipeline**: a stacked bar of models across all 10 stages.
+- **Pile of Potential Pipeline**: a stacked bar of models across all 11 stages.
 - **Added vs. Painted** for the last 6 months, with a net change badge.
 - **Backlog Clearance Forecast**: estimated paint time left, your 6-month pace, and how many months until the backlog is cleared.
 - **Army Force Milestones**: progress for each folder, by models and by points goal.
