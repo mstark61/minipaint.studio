@@ -1,4 +1,4 @@
-// Playwright E2E tests for Phase 2: "I have X minutes", Pomodoro, and Fixed-Window Countdown
+// Playwright E2E tests for Phase 2: Quick session, Pomodoro, and Fixed-Window Countdown
 // Run: cd tests && node --test session-tools-e2e.test.mjs
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -24,7 +24,7 @@ let browser;
 before(async () => { browser = await chromium.launch(); });
 after(async () => { await browser?.close(); });
 
-test('I have X minutes modal: keyboard shortcut T, quick buttons, Reroll gives different plan, Start loads Desk Mode & countdown survives reload', async () => {
+test('Quick session: Home button, Up Next plan, Focus card, countdown survives reload, time-up logs and stops', async () => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
   const errors = [];
@@ -33,65 +33,97 @@ test('I have X minutes modal: keyboard shortcut T, quick buttons, Reroll gives d
   await page.goto(APP_URL);
   await page.waitForFunction(() => window.__MINIPAINT_BOOTED);
 
-  // Press T to open "I have X minutes" modal
-  await page.keyboard.press('t');
+  // Home shows the Quick session button; it opens the sheet with 4 length chips.
+  await page.locator('#btn-quick-session').click();
   await page.locator('#timebox-modal-body').waitFor();
+  assert.equal(await page.locator('[data-qs-min]').count(), 4);
+  await page.locator('[data-qs-min="45"]').click();
+  assert.match(await page.locator('#qs-start-btn').innerText(), /45-min/);
+  await page.locator('[data-qs-min="30"]').click();
+  assert.match(await page.locator('#qs-start-btn').innerText(), /30-min/);
 
-  // Select 30m quick button
-  await page.locator('[data-tb-quick="30"]').click();
-  await page.locator('#tb-plan-timeline').waitFor();
+  // The plan starts with the Up Next job (top of the Queue).
+  const expected = await page.evaluate(() => {
+    const { store } = window.__modules['src/state/store.js'];
+    const { collectCandidateSteps } = window.__modules['src/state/sessionPlanner.js'];
+    const c = collectCandidateSteps(store.state, store.getStepTimeProfiles(), 45);
+    return c.slice().sort((a, b) => a.queueRank - b.queueRank)[0].jobTitle;
+  });
+  assert.match(await page.locator('#qs-plan').innerText(), new RegExp(expected.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
 
-  const plan1Text = await page.locator('#tb-plan-timeline').innerText();
-  const counter1 = await page.locator('#tb-plan-counter').innerText();
-  assert.match(counter1, /Plan 1 of [5-9]/, `expected at least 5 plans, got: ${counter1}`);
+  // Start: Focus opens with the quick-session card and the timer running.
+  await page.locator('#qs-start-btn').click();
+  await page.locator('#desk-active-plan-bar.qs-card').waitFor();
+  assert.equal(await page.locator('#desk-countdown-clock').count(), 1, 'one countdown clock');
+  assert.equal(await page.locator('#desk-countdown-row').count(), 0, 'no duplicate countdown row');
+  // One header pill: time left and End; the separate countdown pill stays hidden.
+  await page.waitForFunction(() => /left/.test(document.getElementById('global-timer-label').textContent));
+  assert.equal(await page.locator('#global-timer-stop').innerText(), 'End');
+  assert.equal(await page.locator('#global-countdown-pill').evaluate(el => el.classList.contains('hidden')), true);
 
-  // Reroll gives a different plan
-  await page.locator('#tb-reroll-btn').click();
-  const counter2 = await page.locator('#tb-plan-counter').innerText();
-  const plan2Text = await page.locator('#tb-plan-timeline').innerText();
-  assert.match(counter2, /Plan 2 of/);
-  assert.notEqual(plan2Text, plan1Text, 'Reroll should show a different plan');
-
-  // Start session -> opens Desk Mode, starts timer, arms 30m countdown
-  await page.locator('#tb-start-btn').click();
-  await page.locator('#desk-active-plan-bar').waitFor();
-  await page.locator('#desk-countdown-row').waitFor();
-
-  const cdPillVisible = await page.locator('#global-countdown-pill').evaluate(el => !el.classList.contains('hidden'));
-  assert.equal(cdPillVisible, true, 'global countdown pill is visible');
-
-  // Reload the page and verify countdown survives reload!
+  // Survives a reload.
   await page.reload();
   await page.waitForFunction(() => window.__MINIPAINT_BOOTED);
-
-  const afterReload = await page.evaluate(() => {
-    const { getCountdownRemainingMs, getSessionToolsState } = window.__modules['src/state/timer.js'];
-    return {
-      remMs: getCountdownRemainingMs(),
-      cdActive: Boolean(getSessionToolsState().countdown?.active),
-      pillVisible: !document.getElementById('global-countdown-pill').classList.contains('hidden')
-    };
+  const after = await page.evaluate(() => {
+    const t = window.__modules['src/state/timer.js'];
+    return { remMs: t.getCountdownRemainingMs(), kind: t.getSessionToolsState().activePlan?.kind };
   });
-  assert.equal(afterReload.cdActive, true, 'countdown stays active across reload');
-  assert.ok(afterReload.remMs > 28 * 60000 && afterReload.remMs <= 30 * 60000, `expected ~29-30m remaining, got ${afterReload.remMs}`);
-  assert.equal(afterReload.pillVisible, true, 'countdown pill reappears after reload');
+  assert.equal(after.kind, 'quick');
+  assert.ok(after.remMs > 28 * 60000 && after.remMs <= 30 * 60000, `remaining ${after.remMs}`);
+  assert.match(await page.locator('#btn-quick-session').innerText(), /running/);
+
+  // Time runs out while the app is closed: on load it logs the window and stops.
+  const before = await page.evaluate(() => {
+    const { store } = window.__modules['src/state/store.js'];
+    const jobId = store.state.activeTimer.jobId;
+    const raw = JSON.parse(localStorage.getItem('minipaint_session_tools_v1'));
+    const now = Date.now();
+    raw.activePlan.startedAt = now - 31 * 60000;
+    raw.countdown.endsAt = now - 60000;
+    localStorage.setItem('minipaint_session_tools_v1', JSON.stringify(raw));
+    store.state.activeTimer.startedAt = now - 31 * 60000;
+    store.save?.();
+    return { jobId, logs: store.state.jobs.find(j => j.id === jobId).timeLogs.length };
+  });
+  await page.reload();
+  await page.waitForFunction(() => window.__MINIPAINT_BOOTED);
+  await page.waitForFunction(() => !window.__modules['src/state/timer.js'].getSessionToolsState().activePlan);
+  const done = await page.evaluate((jobId) => {
+    const { store } = window.__modules['src/state/store.js'];
+    const logs = store.state.jobs.find(j => j.id === jobId).timeLogs;
+    return { count: logs.length, last: logs[0], timer: store.state.activeTimer, cd: window.__modules['src/state/timer.js'].getSessionToolsState().countdown };
+  }, before.jobId);
+  assert.equal(done.count, before.logs + 1, 'one time log added');
+  assert.match(done.last.note || '', /Quick session \(30 min\)/);
+  assert.ok(!done.timer, 'timer stopped');
+  assert.ok(!done.cd, 'countdown cleared');
+
+  // End now: a second session ends by hand and also logs.
+  await page.locator('#btn-quick-session').click();
+  await page.locator('[data-qs-min="15"]').click();
+  await page.locator('#qs-start-btn').click();
+  await page.locator('#desk-qs-end').click();
+  await page.waitForFunction(() => !window.__modules['src/state/timer.js'].getSessionToolsState().activePlan);
+  assert.equal(await page.evaluate(() => window.__modules['src/state/store.js'].store.state.activeTimer), null);
 
   assert.deepEqual(errors, []);
   await context.close();
 });
 
-test('Pomodoro custom presets, work block auto-logging across a reload, and voice commands', async () => {
+test('Pomodoro custom presets, work block auto-logging across a reload, and voice commands (feature switched on)', async () => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
+  // Pomodoro is switched off in the UI by default; this test turns it back on.
+  await context.addInitScript(() => localStorage.setItem('minipaint_feature_pomodoro', '1'));
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
 
   await page.goto(APP_URL);
   await page.waitForFunction(() => window.__MINIPAINT_BOOTED);
 
-  // Open Queue tab -> spotlight has "I have X min" button
+  // Open Queue tab
   await page.locator('[data-nav-tab="queue"]').first().click();
-  await page.locator('[data-open-timebox]').first().waitFor();
+  await page.locator('.spotlight-actions [data-launch-desk]').first().waitFor();
 
   // Open Desk Mode on job_2 and start a 15/3 Pomodoro
   await page.evaluate(() => window.__modules['src/views/deskMode.js'].openDeskMode('job_2'));
@@ -164,5 +196,17 @@ test('Pomodoro custom presets, work block auto-logging across a reload, and voic
   assert.equal(afterSkip.timerJobId, 'job_2');
 
   assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('Focus hides the Pomodoro panel by default', async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  await page.goto(APP_URL);
+  await page.waitForFunction(() => window.__MINIPAINT_BOOTED);
+  await page.evaluate(() => window.__modules['src/views/deskMode.js'].openDeskMode('job_2'));
+  await page.locator('#desk-live-clock').waitFor();
+  assert.equal(await page.locator('#desk-pomodoro-box').count(), 0);
+  assert.equal(await page.locator('.mobile-nav-btn#btn-open-desk-mobile span').textContent(), 'Focus');
   await context.close();
 });
