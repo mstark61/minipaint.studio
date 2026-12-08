@@ -1988,6 +1988,43 @@ body.ra-open { overflow: hidden; }
 .parse-match-rack { background: rgba(6, 95, 70, 0.3); color: #6ee7b7; }
 .parse-match-master { background: rgba(14, 116, 144, 0.3); color: #7dd3fc; }
 .parse-match-none { background: rgba(159, 18, 57, 0.28); color: #fda4af; }
+    /* --- Phase 5: Shared Photo Viewport (Zoom/Pan/Crop) & Palette Tools --- */
+    .pv-root { position: relative; display: flex; flex-direction: column; gap: 8px; width: 100%; }
+    .pv-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 8px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius); }
+    .pv-toolbar-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .pv-toolbar .btn { min-height: 40px; padding: 6px 10px; font-size: 0.82rem; }
+    .pv-zoom-label { font-family: var(--font-mono); font-size: 0.78rem; color: var(--text-muted); min-width: 44px; text-align: center; }
+    .pv-stage { position: relative; width: 100%; min-height: 280px; max-height: 58vh; aspect-ratio: 4 / 3; background: #070a12; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair; }
+    .pv-stage.is-panning { cursor: grabbing; }
+    .pv-layer { position: absolute; inset: 0; transform-origin: 50% 50%; will-change: transform; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+    .pv-canvas { max-width: 100%; max-height: 100%; width: auto; height: auto; display: block; pointer-events: none; }
+    .pv-pins-layer { position: absolute; inset: 0; pointer-events: none; }
+    .pv-pins-layer .studio-pin, .pv-pins-layer .mf-photo-marker { pointer-events: auto; }
+    .pv-crop-overlay { position: absolute; inset: 0; pointer-events: auto; background: rgba(4, 7, 15, 0.55); }
+    .pv-crop-box { position: absolute; border: 2px solid var(--accent); box-shadow: 0 0 0 9999px rgba(4, 7, 15, 0.55); cursor: move; background: transparent; touch-action: none; }
+    .pv-crop-grid { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(to right, rgba(255,255,255,.18) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,.18) 1px, transparent 1px); background-size: 33.33% 33.33%; }
+    .pv-crop-handle { position: absolute; width: 22px; height: 22px; background: var(--accent); border: 2px solid #090d16; border-radius: 50%; touch-action: none; }
+    .pv-crop-handle[data-h="nw"] { left: -11px; top: -11px; cursor: nwse-resize; }
+    .pv-crop-handle[data-h="ne"] { right: -11px; top: -11px; cursor: nesw-resize; }
+    .pv-crop-handle[data-h="sw"] { left: -11px; bottom: -11px; cursor: nesw-resize; }
+    .pv-crop-handle[data-h="se"] { right: -11px; bottom: -11px; cursor: nwse-resize; }
+    .pv-crop-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: var(--radius); }
+
+    .pal-swatch-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .pal-swatch-card { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; }
+    .pal-swatch-card.is-locked { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.35); }
+    .pal-swatch-card.is-selected { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .pal-swatch-hero { height: 78px; position: relative; display: flex; align-items: flex-start; justify-content: space-between; padding: 6px; }
+    .pal-swatch-body { padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; font-size: 0.82rem; }
+    .pal-role-pill { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; padding: 2px 7px; border-radius: 999px; background: rgba(6, 9, 17, 0.78); color: #f8fafc; backdrop-filter: blur(4px); }
+    .pal-lock-btn { min-width: 36px; min-height: 36px; border-radius: 8px; border: 1px solid rgba(255,255,255,.25); background: rgba(6, 9, 17, 0.75); color: #fff; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-size: 0.9rem; }
+    .pal-lock-btn.active { background: var(--accent); color: #090d16; border-color: var(--accent); }
+    .pal-value-bar { padding: 8px 12px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg-elevated); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .pal-value-bar.is-flat { border-color: rgba(245, 158, 11, 0.6); background: rgba(245, 158, 11, 0.1); }
+    .pal-saved-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+    .pal-saved-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .pal-strip { display: flex; height: 34px; border-radius: 8px; overflow: hidden; border: 1px solid rgba(255,255,255,.1); }
+    .pal-strip > div { flex: 1; }
   </style>
 </head>
 <body>
@@ -7831,6 +7868,481 @@ function makeRecipeThumbnail(img, analysisW, analysisH, parts, maxDim = 320, qua
   };
 })();
 
+// --- Module: src/utils/paletteEngine.js ---
+__modules['src/utils/paletteEngine.js'] = (function () {
+// ==========================================================================
+// Palette & Photo Viewport Math Engine (Phase 5)
+// Pure color-theory helpers (LCh, RYB artist wheel, harmony classification,
+// 60-30-10 roles, L* value check, random palette generator & variations)
+// plus pure photo viewport zoom/pan/crop coordinate transforms.
+// Zero DOM dependencies so every function is unit-testable in Node.
+// ==========================================================================
+const { normalizeHex, hexToLab, labToHex } = __modules['src/utils/color.js'];
+
+const HARMONY_LABELS = {
+  complementary: 'Complementary',
+  'split-complementary': 'Split-Complementary',
+  analogous: 'Analogous',
+  triadic: 'Triadic',
+  custom: 'Custom'
+};
+
+const HARMONY_KEYS = ['complementary', 'split-complementary', 'analogous', 'triadic'];
+
+const VARIATION_LABELS = {
+  warmer: 'Warmer',
+  cooler: 'Cooler',
+  grimdark: 'Grimdark',
+  brighter: 'Brighter',
+  'higher-contrast': 'Higher Contrast'
+};
+
+// RYB artist-wheel anchor mapping (Lab hue -> Artist wheel degrees)
+const ARTIST_WHEEL = [
+  [0, 38], [60, 68], [120, 102], [180, 152],
+  [240, 240], [300, 316], [360, 398]
+];
+
+function wrapDeg(d) {
+  return ((d % 360) + 360) % 360;
+}
+
+function angDist(a, b) {
+  const d = Math.abs(wrapDeg(a) - wrapDeg(b));
+  return Math.min(d, 360 - d);
+}
+
+function hexToLch(hex) {
+  const { L, a, b } = hexToLab(normalizeHex(hex));
+  const C = Math.hypot(a, b);
+  let h = Math.atan2(b, a) * 180 / Math.PI;
+  if (h < 0) h += 360;
+  return { L, C, h };
+}
+
+function lchToHex(L, C, h) {
+  const rad = wrapDeg(h) * Math.PI / 180;
+  const clampedL = Math.max(4, Math.min(97, L));
+  const clampedC = Math.max(0, Math.min(115, C));
+  return labToHex(clampedL, clampedC * Math.cos(rad), clampedC * Math.sin(rad));
+}
+
+function labHueToArtist(h) {
+  let x = wrapDeg(h);
+  if (x < ARTIST_WHEEL[0][1]) x += 360;
+  for (let i = 0; i < ARTIST_WHEEL.length - 1; i++) {
+    const [a0, l0] = ARTIST_WHEEL[i], [a1, l1] = ARTIST_WHEEL[i + 1];
+    if (x >= l0 && x <= l1) return wrapDeg(a0 + (a1 - a0) * (x - l0) / (l1 - l0));
+  }
+  return 0;
+}
+
+function artistToLabHue(a) {
+  const x = wrapDeg(a);
+  for (let i = 0; i < ARTIST_WHEEL.length - 1; i++) {
+    const [a0, l0] = ARTIST_WHEEL[i], [a1, l1] = ARTIST_WHEEL[i + 1];
+    if (x >= a0 && x <= a1) return wrapDeg(l0 + (l1 - l0) * (x - a0) / (a1 - a0));
+  }
+  return 0;
+}
+
+function minimalCircularSpan(angles) {
+  if (angles.length <= 1) return 0;
+  const sorted = angles.map(wrapDeg).sort((a, b) => a - b);
+  let maxGap = 0;
+  for (let i = 0; i < sorted.length; i++) {
+    const next = i + 1 < sorted.length ? sorted[i + 1] : sorted[0] + 360;
+    const gap = next - sorted[i];
+    if (gap > maxGap) maxGap = gap;
+  }
+  return 360 - maxGap;
+}
+
+function classifyHarmony(hexes) {
+  const list = (Array.isArray(hexes) ? hexes : []).map(normalizeHex);
+  const chromatic = list
+    .map(hexToLch)
+    .filter(c => c.C >= 10)
+    .map(c => labHueToArtist(c.h));
+
+  if (chromatic.length < 2) return 'analogous';
+
+  const span = minimalCircularSpan(chromatic);
+  if (span <= 78) return 'analogous';
+
+  // Fit candidate templates (best mean deviation across all chromatic hues)
+  const scoreTemplate = (offsets) => {
+    let best = Infinity;
+    for (const anchor of chromatic) {
+      const targets = offsets.map(o => wrapDeg(anchor + o));
+      // Every hue should be close to a target AND every target should be covered
+      let errHue = 0;
+      for (const h of chromatic) {
+        let m = Infinity;
+        for (const t of targets) m = Math.min(m, angDist(h, t));
+        errHue += m;
+      }
+      let errCov = 0;
+      for (const t of targets) {
+        let m = Infinity;
+        for (const h of chromatic) m = Math.min(m, angDist(h, t));
+        errCov += m;
+      }
+      const total = (errHue / chromatic.length) + (errCov / targets.length) * 1.15;
+      if (total < best) best = total;
+    }
+    return best;
+  };
+
+  const scores = {
+    complementary: scoreTemplate([0, 180]),
+    'split-complementary': chromatic.length >= 3 ? scoreTemplate([0, 150, 210]) : Infinity,
+    triadic: chromatic.length >= 3 ? scoreTemplate([0, 120, 240]) : Infinity
+  };
+
+  // Prefer split-complementary over complementary when 3+ distinct hues clearly form a split
+  let bestKey = 'custom';
+  let bestVal = Infinity;
+  for (const [k, v] of Object.entries(scores)) {
+    if (v < bestVal) {
+      bestVal = v;
+      bestKey = k;
+    }
+  }
+  if (bestKey === 'complementary' && scores['split-complementary'] <= bestVal + 8 && scores['split-complementary'] < 42) {
+    bestKey = 'split-complementary';
+    bestVal = scores['split-complementary'];
+  }
+  return bestVal <= 56 ? bestKey : 'custom';
+}
+
+function assign603010Roles(entries) {
+  const list = (Array.isArray(entries) ? entries : []).map((e, idx) => {
+    const hex = normalizeHex(typeof e === 'string' ? e : e.hex);
+    const lch = hexToLch(hex);
+    const rawShare = typeof e === 'object' && Number.isFinite(Number(e.share)) ? Number(e.share) : null;
+    return {
+      ...(typeof e === 'object' ? e : {}),
+      hex,
+      _origIdx: idx,
+      _chroma: lch.C,
+      _L: lch.L,
+      _rawShare: rawShare
+    };
+  });
+  if (!list.length) return [];
+
+  const hasShares = list.some(x => x._rawShare != null && x._rawShare > 0);
+  const ordered = hasShares
+    ? [...list].sort((a, b) => (b._rawShare || 0) - (a._rawShare || 0))
+    : [...list];
+
+  const roles = new Array(list.length);
+  const targets = new Array(list.length);
+  const accentCount = Math.max(1, ordered.length - 2);
+  const accentShare = Math.round((10 / accentCount) * 10) / 10;
+
+  ordered.forEach((item, rank) => {
+    let role = 'accent';
+    let target = accentShare;
+    if (rank === 0) {
+      role = 'primary';
+      target = 60;
+    } else if (rank === 1) {
+      role = 'secondary';
+      target = 30;
+    } else if (ordered.length >= 4 && item._chroma < 9 && rank === ordered.length - 1) {
+      role = 'neutral';
+      target = accentShare;
+    }
+    roles[item._origIdx] = role;
+    targets[item._origIdx] = target;
+  });
+
+  return list.map((item, idx) => ({
+    ...item,
+    role: roles[idx],
+    targetShare: targets[idx],
+    share: item._rawShare != null ? Math.round(item._rawShare * 1000) / 10 : targets[idx]
+  })).map(({ _origIdx, _chroma, _L, _rawShare, ...clean }) => clean);
+}
+
+function checkPaletteValueContrast(hexes) {
+  const list = (Array.isArray(hexes) ? hexes : []).map(normalizeHex);
+  if (!list.length) {
+    return { minL: 0, maxL: 0, spreadL: 0, minStepL: 0, flat: true, verdict: 'Empty', tip: 'Add colors to check value contrast.' };
+  }
+  const ls = list.map(h => hexToLab(h).L).sort((a, b) => a - b);
+  const minL = Math.round(ls[0]);
+  const maxL = Math.round(ls[ls.length - 1]);
+  const spreadL = Math.round(maxL - minL);
+  let minStepL = spreadL;
+  for (let i = 1; i < ls.length; i++) {
+    minStepL = Math.min(minStepL, ls[i] - ls[i - 1]);
+  }
+  minStepL = Math.round(minStepL);
+  const flat = spreadL < 32;
+  let verdict = 'Strong value range';
+  let tip = `L* spans ${minL}–${maxL} (ΔL ${spreadL}). Good light/dark separation at tabletop distance.`;
+  if (flat) {
+    verdict = 'Flat palette — push lights & darks';
+    tip = `All swatches sit within ΔL ${spreadL} (L* ${minL}–${maxL}). Darken your primary or brighten an accent so details read on the tabletop.`;
+  } else if (spreadL < 48) {
+    verdict = 'Moderate contrast';
+    tip = `L* spans ${minL}–${maxL} (ΔL ${spreadL}). Consider a brighter highlight or deeper shadow tone.`;
+  }
+  return { minL, maxL, spreadL, minStepL, flat, verdict, tip };
+}
+
+function shiftSingleVariation(hex, variation, idx, total) {
+  const { L, C, h } = hexToLch(hex);
+  const aHue = labHueToArtist(h);
+  const moveToward = (angle, target, frac) => {
+    let diff = ((target - angle + 540) % 360) - 180;
+    return wrapDeg(angle + diff * frac);
+  };
+  switch (variation) {
+    case 'warmer': {
+      const nextA = moveToward(aHue, 35, 0.28);
+      return lchToHex(Math.min(92, L + 2), Math.min(95, C * 1.08 + 3), artistToLabHue(nextA));
+    }
+    case 'cooler': {
+      const nextA = moveToward(aHue, 225, 0.28);
+      return lchToHex(Math.max(12, L - 1), Math.min(92, C * 1.04 + 2), artistToLabHue(nextA));
+    }
+    case 'grimdark': {
+      const nextA = moveToward(aHue, 48, 0.16);
+      return lchToHex(Math.max(10, L * 0.72), Math.max(4, C * 0.58), artistToLabHue(nextA));
+    }
+    case 'brighter': {
+      return lchToHex(Math.min(92, L + 14), Math.min(100, C * 1.18 + 6), h);
+    }
+    case 'higher-contrast': {
+      const mid = (total - 1) / 2;
+      const push = total <= 1 ? 14 : (idx <= mid ? -14 : 16);
+      return lchToHex(Math.max(8, Math.min(94, L + push)), Math.min(102, C * 1.12 + 4), h);
+    }
+    default:
+      return normalizeHex(hex);
+  }
+}
+
+function applyPaletteVariation(colors, variation) {
+  const list = Array.isArray(colors) ? colors : [];
+  return list.map((c, idx) => {
+    const obj = typeof c === 'string' ? { hex: c, locked: false } : { ...c };
+    if (obj.locked) return { ...obj, hex: normalizeHex(obj.hex) };
+    return { ...obj, hex: shiftSingleVariation(obj.hex, variation, idx, list.length) };
+  });
+}
+
+function generatePalette(opts = {}) {
+  const count = Math.max(3, Math.min(6, Number(opts.count) || 4));
+  const rng = typeof opts.rng === 'function' ? opts.rng : Math.random;
+  const requestedHarmony = opts.harmony && opts.harmony !== 'any' && HARMONY_KEYS.includes(opts.harmony)
+    ? opts.harmony
+    : HARMONY_KEYS[Math.floor(rng() * HARMONY_KEYS.length)];
+
+  const existing = Array.isArray(opts.existing) ? opts.existing : [];
+  const seedHexes = (Array.isArray(opts.seedColors) ? opts.seedColors : []).map(normalizeHex);
+
+  // Anchor base artist hue from first locked slot, or first seed color, or random
+  const firstLocked = existing.find(c => c && c.locked && c.hex);
+  let baseArtistHue = rng() * 360;
+  if (firstLocked) {
+    baseArtistHue = labHueToArtist(hexToLch(firstLocked.hex).h);
+  } else if (seedHexes.length) {
+    baseArtistHue = labHueToArtist(hexToLch(seedHexes[0]).h);
+  }
+
+  const offsetsByHarmony = {
+    complementary: [0, 180, 180, 12, 195, -12],
+    'split-complementary': [0, 150, 210, 15, 165, 195],
+    analogous: [0, 28, -28, 50, -50, 14],
+    triadic: [0, 120, 240, 18, 136, 256]
+  };
+  const offsets = offsetsByHarmony[requestedHarmony] || offsetsByHarmony.complementary;
+
+  // Balanced lightness & chroma targets across slots for tabletop readability
+  const lightnessPlan = count === 3
+    ? [30, 56, 78]
+    : count === 4
+      ? [26, 52, 76, 40]
+      : count === 5
+        ? [24, 48, 72, 84, 36]
+        : [22, 44, 66, 82, 34, 58];
+
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    const prev = existing[i];
+    if (prev && prev.locked && prev.hex) {
+      out.push({
+        id: prev.id || `pcol_${i}`,
+        hex: normalizeHex(prev.hex),
+        locked: true,
+        role: prev.role || (i === 0 ? 'primary' : i === 1 ? 'secondary' : 'accent')
+      });
+      continue;
+    }
+    const jitterH = (rng() - 0.5) * 14;
+    const jitterL = (rng() - 0.5) * 10;
+    const isNeutralSlot = count >= 4 && i === count - 1 && rng() < 0.55;
+    const aHue = wrapDeg(baseArtistHue + offsets[i % offsets.length] + jitterH);
+    const L = Math.max(12, Math.min(90, lightnessPlan[i] + jitterL));
+    const C = isNeutralSlot
+      ? 4 + rng() * 8
+      : (i === 2 ? 48 + rng() * 34 : 26 + rng() * 36);
+    const hex = lchToHex(L, C, artistToLabHue(aHue));
+    out.push({
+      id: (prev && prev.id) || `pcol_${i}`,
+      hex,
+      locked: false,
+      role: i === 0 ? 'primary' : i === 1 ? 'secondary' : isNeutralSlot ? 'neutral' : 'accent'
+    });
+  }
+
+  let finalColors = opts.variation ? applyPaletteVariation(out, opts.variation) : out;
+  finalColors = assign603010Roles(finalColors);
+  const harmony = classifyHarmony(finalColors.map(c => c.hex));
+  const valueCheck = checkPaletteValueContrast(finalColors.map(c => c.hex));
+  return { colors: finalColors, harmony, requestedHarmony, valueCheck };
+}
+
+// ==========================================================================
+// Pure Photo Viewport & Crop Coordinate Math (5a)
+// ==========================================================================
+function computeFitRect(stageW, stageH, imgW, imgH) {
+  const sw = Math.max(1, Number(stageW) || 1);
+  const sh = Math.max(1, Number(stageH) || 1);
+  const iw = Math.max(1, Number(imgW) || 1);
+  const ih = Math.max(1, Number(imgH) || 1);
+  const scale = Math.min(sw / iw, sh / ih);
+  const drawW = iw * scale;
+  const drawH = ih * scale;
+  return {
+    drawW,
+    drawH,
+    offsetX: (sw - drawW) / 2,
+    offsetY: (sh - drawH) / 2
+  };
+}
+
+function clampViewportTransform({ zoom = 1, panX = 0, panY = 0, stageW = 1, stageH = 1, imgW = 1, imgH = 1 }) {
+  const z = Math.max(1, Math.min(8, Number(zoom) || 1));
+  const fit = computeFitRect(stageW, stageH, imgW, imgH);
+  const scaledW = fit.drawW * z;
+  const scaledH = fit.drawH * z;
+  const maxPanX = Math.max(0, (scaledW - stageW) / 2 + (z > 1 ? Math.min(fit.offsetX, 40) : 0));
+  const maxPanY = Math.max(0, (scaledH - stageH) / 2 + (z > 1 ? Math.min(fit.offsetY, 40) : 0));
+  return {
+    zoom: z,
+    panX: z <= 1.001 ? 0 : Math.max(-maxPanX, Math.min(maxPanX, Number(panX) || 0)),
+    panY: z <= 1.001 ? 0 : Math.max(-maxPanY, Math.min(maxPanY, Number(panY) || 0))
+  };
+}
+
+function imageNormToStage({ nx, ny, zoom = 1, panX = 0, panY = 0, stageW = 1, stageH = 1, imgW = 1, imgH = 1 }) {
+  const fit = computeFitRect(stageW, stageH, imgW, imgH);
+  const baseX = fit.offsetX + nx * fit.drawW;
+  const baseY = fit.offsetY + ny * fit.drawH;
+  const cx = stageW / 2;
+  const cy = stageH / 2;
+  return {
+    x: cx + (baseX - cx) * zoom + panX,
+    y: cy + (baseY - cy) * zoom + panY
+  };
+}
+
+function clientToImageNorm({ clientX, clientY, rect, zoom = 1, panX = 0, panY = 0, stageW, stageH, imgW = 1, imgH = 1 }) {
+  const sw = stageW || (rect && rect.width) || 1;
+  const sh = stageH || (rect && rect.height) || 1;
+  const sx = clientX - (rect ? rect.left : 0);
+  const sy = clientY - (rect ? rect.top : 0);
+  const cx = sw / 2;
+  const cy = sh / 2;
+  const z = Math.max(1, Number(zoom) || 1);
+  const baseX = cx + (sx - cx - panX) / z;
+  const baseY = cy + (sy - cy - panY) / z;
+  const fit = computeFitRect(sw, sh, imgW, imgH);
+  const rawNx = (baseX - fit.offsetX) / fit.drawW;
+  const rawNy = (baseY - fit.offsetY) / fit.drawH;
+  const inside = rawNx >= 0 && rawNx <= 1 && rawNy >= 0 && rawNy <= 1;
+  return {
+    nx: Math.max(0, Math.min(1, rawNx)),
+    ny: Math.max(0, Math.min(1, rawNy)),
+    inside
+  };
+}
+
+function zoomAroundPoint({ zoom = 1, nextZoom = 1, panX = 0, panY = 0, stageX = 0, stageY = 0, stageW = 1, stageH = 1, imgW = 1, imgH = 1 }) {
+  const z0 = Math.max(1, Number(zoom) || 1);
+  const z1 = Math.max(1, Math.min(8, Number(nextZoom) || 1));
+  const cx = stageW / 2;
+  const cy = stageH / 2;
+  // Keep point (stageX, stageY) pinned to the same image location
+  const ratio = z1 / z0;
+  const rawPanX = (stageX - cx) - ((stageX - cx) - panX) * ratio;
+  const rawPanY = (stageY - cy) - ((stageY - cy) - panY) * ratio;
+  return clampViewportTransform({ zoom: z1, panX: rawPanX, panY: rawPanY, stageW, stageH, imgW, imgH });
+}
+
+function clampCropRect(crop, aspect = 'free', imgW = 1, imgH = 1) {
+  const minSize = 0.08;
+  let x = Math.max(0, Math.min(1 - minSize, Number(crop && crop.x) || 0));
+  let y = Math.max(0, Math.min(1 - minSize, Number(crop && crop.y) || 0));
+  let w = Math.max(minSize, Math.min(1 - x, Number(crop && crop.w) || 1));
+  let h = Math.max(minSize, Math.min(1 - y, Number(crop && crop.h) || 1));
+
+  const ratios = { '1:1': 1, '4:5': 4 / 5, '3:4': 3 / 4 };
+  const targetRatio = ratios[aspect];
+  if (targetRatio && imgW > 0 && imgH > 0) {
+    const pxW = w * imgW;
+    const pxH = h * imgH;
+    let newPxW = pxW;
+    let newPxH = pxW / targetRatio;
+    if (newPxH > imgH * (1 - y)) {
+      newPxH = Math.min(pxH, imgH * (1 - y));
+      newPxW = newPxH * targetRatio;
+    }
+    if (newPxW > imgW * (1 - x)) {
+      newPxW = imgW * (1 - x);
+      newPxH = newPxW / targetRatio;
+    }
+    w = Math.max(minSize, Math.min(1 - x, newPxW / imgW));
+    h = Math.max(minSize, Math.min(1 - y, newPxH / imgH));
+  }
+  return {
+    x: Math.round(x * 10000) / 10000,
+    y: Math.round(y * 10000) / 10000,
+    w: Math.round(w * 10000) / 10000,
+    h: Math.round(h * 10000) / 10000
+  };
+}
+
+function cropImageRgba(rgba, w, h, crop) {
+  const c = clampCropRect(crop, 'free', w, h);
+  const x0 = Math.max(0, Math.floor(c.x * w));
+  const y0 = Math.max(0, Math.floor(c.y * h));
+  const cw = Math.max(1, Math.min(w - x0, Math.round(c.w * w)));
+  const ch = Math.max(1, Math.min(h - y0, Math.round(c.h * h)));
+  const out = new Uint8ClampedArray(cw * ch * 4);
+  for (let row = 0; row < ch; row++) {
+    const srcStart = ((y0 + row) * w + x0) * 4;
+    out.set(rgba.subarray(srcStart, srcStart + cw * 4), row * cw * 4);
+  }
+  return { rgba: out, w: cw, h: ch, crop: c };
+}
+
+return {
+  HARMONY_LABELS, HARMONY_KEYS, VARIATION_LABELS,
+  wrapDeg, angDist, hexToLch, lchToHex, labHueToArtist, artistToLabHue,
+  classifyHarmony, assign603010Roles, checkPaletteValueContrast,
+  applyPaletteVariation, generatePalette,
+  computeFitRect, clampViewportTransform, imageNormToStage,
+  clientToImageNorm, zoomAroundPoint, clampCropRect, cropImageRgba
+};
+})();
+
 // --- Module: src/sync/engine.js ---
 __modules['src/sync/engine.js'] = (function () {
 // ==========================================================================
@@ -7865,6 +8377,7 @@ const COLLECTIONS = {
     lists: ['timeLogs', 'photos', 'subAssemblies', 'stepSamples']
   },
   shoppingExtras: { kind: 'extra', noun: 'shopping list item', label: x => `${x.brand || ''} ${x.name || ''}`.trim() },
+  palettes: { kind: 'palette', noun: 'palette', label: p => p.name },
   // Unlocked achievements: never deleted, and the earliest unlock time wins
   achievements: { kind: 'achievement', noun: 'achievement', label: a => a.name || a.id, earliest: ['unlockedAt'] }
 };
@@ -7875,7 +8388,8 @@ const FIELD_LABELS = {
   subAssemblies: 'sub-assemblies', paintIds: 'paints', appliedRecipeIds: 'recipes',
   queueOrder: 'queue position', modelCount: 'model count', targetPoints: 'points goal',
   productNumber: 'product number', setName: 'range', paintType: 'type', jobType: 'job type',
-  folderId: 'folder', sections: 'steps', completedAt: 'completion date', inQueue: 'queue status'
+  folderId: 'folder', sections: 'steps', completedAt: 'completion date', inQueue: 'queue status',
+  colors: 'colors', harmony: 'harmony', sourceMeta: 'source'
 };
 
 // Fields that are bookkeeping, not user edits
@@ -8106,6 +8620,12 @@ function remapIncomingIds(base, inc) {
     for (const ph of j.photos || []) {
       for (const pin of ph.pins || []) pin.paintId = pin.paintId ? pm(pin.paintId) : pin.paintId;
     }
+  }
+  for (const pal of inc.palettes || []) {
+    for (const col of pal.colors || []) {
+      if (col && col.paintId) col.paintId = pm(col.paintId);
+    }
+    if (pal.sourceMeta && pal.sourceMeta.recipeId) pal.sourceMeta.recipeId = rm(pal.sourceMeta.recipeId);
   }
 
   // Move timestamps over to the remapped ids
@@ -8352,7 +8872,7 @@ function mergeSyncStates(baseRaw, incomingRaw, opts = {}) {
 
   const changes = [];
   const stats = {
-    foldersAdded: 0, paintsAdded: 0, recipesAdded: 0, jobsAdded: 0, extrasAdded: 0, achievementsAdded: 0,
+    foldersAdded: 0, paintsAdded: 0, recipesAdded: 0, jobsAdded: 0, extrasAdded: 0, palettesAdded: 0, achievementsAdded: 0,
     jobsMerged: 0, updated: 0, removed: 0, total: 0
   };
 
@@ -8397,7 +8917,7 @@ function mergeSyncStates(baseRaw, incomingRaw, opts = {}) {
         if (result.some(j => Number(j.queueOrder) === Number(added.queueOrder))) added.queueOrder = maxQ + 1;
       }
       result.push(added);
-      const statKey = { folders: 'foldersAdded', paints: 'paintsAdded', recipes: 'recipesAdded', jobs: 'jobsAdded', shoppingExtras: 'extrasAdded', achievements: 'achievementsAdded' }[coll];
+      const statKey = { folders: 'foldersAdded', paints: 'paintsAdded', recipes: 'recipesAdded', jobs: 'jobsAdded', shoppingExtras: 'extrasAdded', palettes: 'palettesAdded', achievements: 'achievementsAdded' }[coll];
       stats[statKey]++;
       changes.push({ type: 'added', coll, kind: cfg.kind, noun: cfg.noun, id, label: label(added) });
     }
@@ -8673,6 +9193,28 @@ function migrateStateToV2(raw) {
       }
     : null;
 
+  const palettes = (Array.isArray(raw.palettes) ? raw.palettes : []).map((pal, idx) => ({
+    ...pal,
+    id: pal.id || uid('pal'),
+    name: String(pal.name || `Palette ${idx + 1}`).trim(),
+    source: ['photo', 'generator', 'recipe', 'shared'].includes(pal.source) ? pal.source : 'generator',
+    harmony: String(pal.harmony || 'custom'),
+    notes: String(pal.notes || ''),
+    colors: (Array.isArray(pal.colors) ? pal.colors : []).map((c, ci) => ({
+      ...c,
+      id: c.id || uid('pcol'),
+      hex: normalizeHex(c.hex || '#64748b'),
+      role: ['primary', 'secondary', 'accent', 'neutral'].includes(c.role) ? c.role : (ci === 0 ? 'primary' : ci === 1 ? 'secondary' : 'accent'),
+      share: Number.isFinite(Number(c.share)) ? Number(c.share) : 0,
+      locked: !!c.locked,
+      paintId: c.paintId ? String(c.paintId) : '',
+      matchStatus: String(c.matchStatus || '')
+    })),
+    sourceMeta: pal.sourceMeta && typeof pal.sourceMeta === 'object' ? { ...pal.sourceMeta } : {},
+    createdAt: Number(pal.createdAt) || Date.now(),
+    updatedAt: Number(pal.updatedAt) || 0
+  }));
+
   return {
     ...raw,
     schemaVersion: 2,
@@ -8681,6 +9223,7 @@ function migrateStateToV2(raw) {
     recipes,
     jobs,
     shoppingExtras: Array.isArray(raw.shoppingExtras) ? raw.shoppingExtras : [],
+    palettes,
     activeTimer,
     achievements: normalizeAchievements(raw.achievements),
     syncMeta: normalizeMeta(raw.syncMeta),
@@ -10980,7 +11523,7 @@ const store = {
 
   catalogFilters: { search: '', folder: 'all', status: 'all', readiness: 'all' },
   queueFilters: { folder: 'all', showDone: false },
-  recipesFilters: { search: '', folder: 'all' },
+  recipesFilters: { subtab: 'recipes', search: '', folder: 'all' },
   paintsFilters: { subtab: 'rack', search: '', brand: 'all', stock: 'all', paintType: 'all' },
 
   deskState: {
@@ -12791,6 +13334,487 @@ function openConvertModal(source, opts = {}) {
   };
 })();
 
+// --- Module: src/views/photoViewport.js ---
+__modules['src/views/photoViewport.js'] = (function () {
+// ==========================================================================
+// Shared Reusable Photo Viewport (Phase 5a)
+// Pinch-zoom & two-finger pan on touch, wheel-zoom around cursor & drag-pan
+// on desktop, +/-/Fit buttons, accurate tap-to-image coordinate mapping at
+// any zoom level, and draggable crop rectangle (Free, 1:1, 4:5, 3:4, Reset)
+// applied BEFORE ~110k-pixel analysis.
+// ==========================================================================
+const PE = __modules['src/utils/paletteEngine.js'];
+const { esc } = __modules['src/state/store.js'];
+
+function isFullCrop(crop) {
+  if (!crop) return true;
+  return crop.x <= 0.002 && crop.y <= 0.002 && crop.w >= 0.996 && crop.h >= 0.996;
+}
+
+function cropImageToCanvas(img, crop) {
+  const iw = img.naturalWidth || img.width || 1;
+  const ih = img.naturalHeight || img.height || 1;
+  const c = crop ? PE.clampCropRect(crop, 'free', iw, ih) : { x: 0, y: 0, w: 1, h: 1 };
+  const sx = Math.max(0, Math.floor(c.x * iw));
+  const sy = Math.max(0, Math.floor(c.y * ih));
+  const sw = Math.max(1, Math.min(iw - sx, Math.round(c.w * iw)));
+  const sh = Math.max(1, Math.min(ih - sy, Math.round(c.h * ih)));
+  const canvas = document.createElement('canvas');
+  canvas.width = sw;
+  canvas.height = sh;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+  return { canvas, width: sw, height: sh, crop: c };
+}
+
+function createPhotoViewport(container, opts = {}) {
+  const allowCrop = opts.allowCrop !== false;
+  let img = opts.img || null;
+  let zoom = 1;
+  let panX = 0;
+  let panY = 0;
+  let cropMode = false;
+  let aspect = 'free';
+  let appliedCrop = opts.initialCrop ? PE.clampCropRect(opts.initialCrop, 'free', 1, 1) : { x: 0, y: 0, w: 1, h: 1 };
+  let draftCrop = { ...appliedCrop };
+  let rememberCrop = opts.rememberCropDefault !== false;
+  const showRememberCrop = !!opts.showRememberCrop;
+
+  container.innerHTML = `
+    <div class="pv-root">
+      <div class="pv-toolbar">
+        <div class="pv-toolbar-group">
+          <button type="button" class="btn btn-secondary" data-pv-zoom-out title="Zoom out">−</button>
+          <span class="pv-zoom-label" data-pv-zoom-label>100%</span>
+          <button type="button" class="btn btn-secondary" data-pv-zoom-in title="Zoom in">+</button>
+          <button type="button" class="btn btn-secondary" data-pv-fit title="Fit to frame">Fit</button>
+        </div>
+        <div class="pv-toolbar-group" data-pv-extra-tools>
+          ${allowCrop ? `<button type="button" class="btn btn-secondary" data-pv-crop-toggle title="Crop photo before analysis">✂ Crop</button>` : ''}
+        </div>
+      </div>
+      ${allowCrop ? `
+        <div class="pv-crop-bar hidden" data-pv-crop-bar>
+          <div class="pv-toolbar-group">
+            ${['free', '1:1', '4:5', '3:4'].map(a =>
+              `<button type="button" class="btn btn-sm ${a === 'free' ? 'btn-primary' : 'btn-secondary'}" data-pv-aspect="${a}">${a === 'free' ? 'Free' : a}</button>`
+            ).join('')}
+            <button type="button" class="btn btn-sm btn-secondary" data-pv-crop-reset>Reset</button>
+          </div>
+          <div class="pv-toolbar-group">
+            ${showRememberCrop ? `<label class="row gap-xs text-xs" style="cursor:pointer;"><input type="checkbox" data-pv-remember-crop ${rememberCrop ? 'checked' : ''} /> Remember crop</label>` : ''}
+            <button type="button" class="btn btn-sm btn-secondary" data-pv-crop-cancel>Cancel</button>
+            <button type="button" class="btn btn-sm btn-primary" data-pv-crop-apply>✓ Apply Crop</button>
+          </div>
+        </div>
+      ` : ''}
+      <div class="pv-stage" data-pv-stage>
+        <div class="pv-layer" data-pv-layer>
+          <canvas class="pv-canvas" data-pv-canvas ${opts.canvasId ? `id="${esc(opts.canvasId)}"` : ''}></canvas>
+        </div>
+        <div class="pv-pins-layer" data-pv-pins></div>
+        <div class="pv-crop-overlay hidden" data-pv-crop-overlay>
+          <div class="pv-crop-box" data-pv-crop-box>
+            <div class="pv-crop-grid"></div>
+            <div class="pv-crop-handle" data-h="nw"></div>
+            <div class="pv-crop-handle" data-h="ne"></div>
+            <div class="pv-crop-handle" data-h="sw"></div>
+            <div class="pv-crop-handle" data-h="se"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const stage = container.querySelector('[data-pv-stage]');
+  const layer = container.querySelector('[data-pv-layer]');
+  const canvas = container.querySelector('[data-pv-canvas]');
+  const pinsLayer = container.querySelector('[data-pv-pins]');
+  const zoomLabel = container.querySelector('[data-pv-zoom-label]');
+  const cropBar = container.querySelector('[data-pv-crop-bar]');
+  const cropOverlay = container.querySelector('[data-pv-crop-overlay]');
+  const cropBox = container.querySelector('[data-pv-crop-box]');
+  const cropToggleBtn = container.querySelector('[data-pv-crop-toggle]');
+
+  function getImgDims() {
+    if (canvas.width > 0 && canvas.height > 0) return { imgW: canvas.width, imgH: canvas.height };
+    if (img) return { imgW: img.naturalWidth || img.width || 1, imgH: img.naturalHeight || img.height || 1 };
+    return { imgW: 1, imgH: 1 };
+  }
+
+  function getStageRect() {
+    const rect = stage.getBoundingClientRect();
+    return {
+      left: rect.left,
+      top: rect.top,
+      width: rect.width || stage.clientWidth || 400,
+      height: rect.height || stage.clientHeight || 300
+    };
+  }
+
+  function applyTransform() {
+    const rect = getStageRect();
+    const { imgW, imgH } = getImgDims();
+    const clamped = PE.clampViewportTransform({
+      zoom, panX, panY,
+      stageW: rect.width, stageH: rect.height, imgW, imgH
+    });
+    zoom = clamped.zoom;
+    panX = clamped.panX;
+    panY = clamped.panY;
+    layer.style.transform = `translate(${panX.toFixed(1)}px, ${panY.toFixed(1)}px) scale(${zoom.toFixed(4)})`;
+    if (zoomLabel) zoomLabel.textContent = `${Math.round(zoom * 100)}%`;
+    if (typeof opts.onTransform === 'function') {
+      opts.onTransform({ zoom, panX, panY, stageW: rect.width, stageH: rect.height, imgW, imgH });
+    }
+    if (cropMode) renderCropBox();
+  }
+
+  function renderCropBox() {
+    if (!cropBox || !cropMode) return;
+    const rect = getStageRect();
+    const { imgW, imgH } = getImgDims();
+    const fit = PE.computeFitRect(rect.width, rect.height, imgW, imgH);
+    const left = fit.offsetX + draftCrop.x * fit.drawW;
+    const top = fit.offsetY + draftCrop.y * fit.drawH;
+    const width = draftCrop.w * fit.drawW;
+    const height = draftCrop.h * fit.drawH;
+    cropBox.style.left = `${left}px`;
+    cropBox.style.top = `${top}px`;
+    cropBox.style.width = `${width}px`;
+    cropBox.style.height = `${height}px`;
+  }
+
+  function redraw() {
+    if (typeof opts.renderCanvas === 'function') {
+      opts.renderCanvas(canvas, img, { cropMode, appliedCrop });
+    } else if (img) {
+      const iw = img.naturalWidth || img.width || 1;
+      const ih = img.naturalHeight || img.height || 1;
+      const scale = Math.min(1, 1100 / Math.max(iw, ih));
+      canvas.width = Math.max(1, Math.round(iw * scale));
+      canvas.height = Math.max(1, Math.round(ih * scale));
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    }
+    applyTransform();
+  }
+
+  function setZoom(nextZoom, anchorStageX, anchorStageY) {
+    const rect = getStageRect();
+    const { imgW, imgH } = getImgDims();
+    const sx = anchorStageX != null ? anchorStageX : rect.width / 2;
+    const sy = anchorStageY != null ? anchorStageY : rect.height / 2;
+    const res = PE.zoomAroundPoint({
+      zoom, nextZoom, panX, panY,
+      stageX: sx, stageY: sy,
+      stageW: rect.width, stageH: rect.height, imgW, imgH
+    });
+    zoom = res.zoom;
+    panX = res.panX;
+    panY = res.panY;
+    applyTransform();
+  }
+
+  function fit() {
+    zoom = 1;
+    panX = 0;
+    panY = 0;
+    applyTransform();
+  }
+
+  function enterCrop() {
+    if (!allowCrop) return;
+    cropMode = true;
+    fit();
+    draftCrop = { ...appliedCrop };
+    if (cropBar) cropBar.classList.remove('hidden');
+    if (cropOverlay) cropOverlay.classList.remove('hidden');
+    if (cropToggleBtn) cropToggleBtn.classList.add('btn-primary');
+    redraw();
+    renderCropBox();
+  }
+
+  function exitCrop() {
+    cropMode = false;
+    if (cropBar) cropBar.classList.add('hidden');
+    if (cropOverlay) cropOverlay.classList.add('hidden');
+    if (cropToggleBtn) cropToggleBtn.classList.remove('btn-primary');
+    redraw();
+  }
+
+  function applyCropNow() {
+    const prev = { ...appliedCrop };
+    const { imgW, imgH } = getImgDims();
+    appliedCrop = PE.clampCropRect(draftCrop, aspect, imgW, imgH);
+    cropMode = false;
+    if (cropBar) cropBar.classList.add('hidden');
+    if (cropOverlay) cropOverlay.classList.add('hidden');
+    if (cropToggleBtn) cropToggleBtn.classList.remove('btn-primary');
+    if (typeof opts.onCropApply === 'function') {
+      opts.onCropApply({ crop: { ...appliedCrop }, prevCrop: prev, rememberCrop, isFull: isFullCrop(appliedCrop) });
+    }
+    fit();
+    redraw();
+  }
+
+  function resetCropNow() {
+    const prev = { ...appliedCrop };
+    draftCrop = { x: 0, y: 0, w: 1, h: 1 };
+    aspect = 'free';
+    container.querySelectorAll('[data-pv-aspect]').forEach(b => {
+      b.classList.toggle('btn-primary', b.dataset.pvAspect === 'free');
+      b.classList.toggle('btn-secondary', b.dataset.pvAspect !== 'free');
+    });
+    if (cropMode) {
+      renderCropBox();
+    } else {
+      appliedCrop = { ...draftCrop };
+      if (typeof opts.onCropApply === 'function') {
+        opts.onCropApply({ crop: { ...appliedCrop }, prevCrop: prev, rememberCrop, isFull: true });
+      }
+      redraw();
+    }
+  }
+
+  // Toolbar buttons
+  container.querySelector('[data-pv-zoom-in]')?.addEventListener('click', () => setZoom(zoom * 1.35));
+  container.querySelector('[data-pv-zoom-out]')?.addEventListener('click', () => setZoom(zoom / 1.35));
+  container.querySelector('[data-pv-fit]')?.addEventListener('click', () => fit());
+  cropToggleBtn?.addEventListener('click', () => {
+    if (cropMode) exitCrop();
+    else enterCrop();
+  });
+  container.querySelector('[data-pv-crop-cancel]')?.addEventListener('click', () => exitCrop());
+  container.querySelector('[data-pv-crop-apply]')?.addEventListener('click', () => applyCropNow());
+  container.querySelector('[data-pv-crop-reset]')?.addEventListener('click', () => resetCropNow());
+  container.querySelector('[data-pv-remember-crop]')?.addEventListener('change', (e) => {
+    rememberCrop = !!e.target.checked;
+  });
+  container.querySelectorAll('[data-pv-aspect]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      aspect = btn.dataset.pvAspect || 'free';
+      container.querySelectorAll('[data-pv-aspect]').forEach(b => {
+        b.classList.toggle('btn-primary', b === btn);
+        b.classList.toggle('btn-secondary', b !== btn);
+      });
+      const { imgW, imgH } = getImgDims();
+      draftCrop = PE.clampCropRect(draftCrop, aspect, imgW, imgH);
+      renderCropBox();
+    });
+  });
+
+  // Wheel zoom around cursor
+  const onWheel = (e) => {
+    if (cropMode) return;
+    e.preventDefault();
+    const rect = getStageRect();
+    const factor = e.deltaY < 0 ? 1.18 : 1 / 1.18;
+    setZoom(zoom * factor, e.clientX - rect.left, e.clientY - rect.top);
+  };
+  stage.addEventListener('wheel', onWheel, { passive: false });
+
+  // Multi-touch pinch + pan & single-pointer drag/tap
+  const activePointers = new Map();
+  let gesture = null;
+
+  const onPointerDown = (e) => {
+    if (cropMode) return;
+    if (e.target.closest('.studio-pin')) return;
+    stage.setPointerCapture?.(e.pointerId);
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (activePointers.size === 2) {
+      const pts = [...activePointers.values()];
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+      const rect = getStageRect();
+      gesture = {
+        type: 'pinch',
+        startDist: dist,
+        startZoom: zoom,
+        startPanX: panX,
+        startPanY: panY,
+        startMidX: (pts[0].x + pts[1].x) / 2 - rect.left,
+        startMidY: (pts[0].y + pts[1].y) / 2 - rect.top
+      };
+      stage.classList.add('is-panning');
+    } else if (activePointers.size === 1) {
+      gesture = {
+        type: 'single',
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        startPanX: panX,
+        startPanY: panY,
+        moved: false
+      };
+    }
+  };
+
+  const onPointerMove = (e) => {
+    if (cropMode || !activePointers.has(e.pointerId)) return;
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (gesture && gesture.type === 'pinch' && activePointers.size >= 2) {
+      const pts = [...activePointers.values()];
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y) || 1;
+      const rect = getStageRect();
+      const midX = (pts[0].x + pts[1].x) / 2 - rect.left;
+      const midY = (pts[0].y + pts[1].y) / 2 - rect.top;
+      const { imgW, imgH } = getImgDims();
+      const nextZ = gesture.startZoom * (dist / gesture.startDist);
+      const res = PE.zoomAroundPoint({
+        zoom: gesture.startZoom,
+        nextZoom: nextZ,
+        panX: gesture.startPanX + (midX - gesture.startMidX),
+        panY: gesture.startPanY + (midY - gesture.startMidY),
+        stageX: midX,
+        stageY: midY,
+        stageW: rect.width,
+        stageH: rect.height,
+        imgW,
+        imgH
+      });
+      zoom = res.zoom;
+      panX = res.panX;
+      panY = res.panY;
+      applyTransform();
+      return;
+    }
+
+    if (gesture && gesture.type === 'single' && gesture.pointerId === e.pointerId) {
+      const dx = e.clientX - gesture.startX;
+      const dy = e.clientY - gesture.startY;
+      if (Math.hypot(dx, dy) > 6) {
+        gesture.moved = true;
+        if (zoom > 1.001) {
+          stage.classList.add('is-panning');
+          panX = gesture.startPanX + dx;
+          panY = gesture.startPanY + dy;
+          applyTransform();
+        }
+      }
+    }
+  };
+
+  const onPointerUp = (e) => {
+    if (cropMode) return;
+    activePointers.delete(e.pointerId);
+    stage.classList.remove('is-panning');
+
+    if (gesture && gesture.type === 'single' && gesture.pointerId === e.pointerId && !gesture.moved) {
+      const rect = getStageRect();
+      const { imgW, imgH } = getImgDims();
+      const mapped = PE.clientToImageNorm({
+        clientX: e.clientX,
+        clientY: e.clientY,
+        rect,
+        zoom, panX, panY,
+        stageW: rect.width, stageH: rect.height, imgW, imgH
+      });
+      if (typeof opts.onTap === 'function') {
+        opts.onTap({ ...mapped, clientX: e.clientX, clientY: e.clientY, event: e });
+      }
+    }
+    if (activePointers.size === 0) gesture = null;
+  };
+
+  stage.addEventListener('pointerdown', onPointerDown);
+  stage.addEventListener('pointermove', onPointerMove);
+  stage.addEventListener('pointerup', onPointerUp);
+  stage.addEventListener('pointercancel', onPointerUp);
+
+  // Crop drag & corner-handle resize
+  if (cropOverlay && cropBox) {
+    let cropDrag = null;
+    cropOverlay.addEventListener('pointerdown', (e) => {
+      if (!cropMode) return;
+      const handleEl = e.target.closest('[data-h]');
+      const inBox = e.target.closest('[data-pv-crop-box]');
+      if (!handleEl && !inBox) return;
+      e.preventDefault();
+      e.stopPropagation();
+      cropOverlay.setPointerCapture?.(e.pointerId);
+      cropDrag = {
+        mode: handleEl ? handleEl.dataset.h : 'move',
+        startX: e.clientX,
+        startY: e.clientY,
+        startCrop: { ...draftCrop }
+      };
+    });
+    cropOverlay.addEventListener('pointermove', (e) => {
+      if (!cropDrag) return;
+      const rect = getStageRect();
+      const { imgW, imgH } = getImgDims();
+      const fitRect = PE.computeFitRect(rect.width, rect.height, imgW, imgH);
+      const dx = (e.clientX - cropDrag.startX) / fitRect.drawW;
+      const dy = (e.clientY - cropDrag.startY) / fitRect.drawH;
+      const s = cropDrag.startCrop;
+      let next = { ...s };
+      if (cropDrag.mode === 'move') {
+        next.x = Math.max(0, Math.min(1 - s.w, s.x + dx));
+        next.y = Math.max(0, Math.min(1 - s.h, s.y + dy));
+      } else {
+        const minS = 0.08;
+        if (cropDrag.mode.includes('w')) {
+          const nx = Math.max(0, Math.min(s.x + s.w - minS, s.x + dx));
+          next.w = s.x + s.w - nx;
+          next.x = nx;
+        }
+        if (cropDrag.mode.includes('e')) {
+          next.w = Math.max(minS, Math.min(1 - s.x, s.w + dx));
+        }
+        if (cropDrag.mode.includes('n')) {
+          const ny = Math.max(0, Math.min(s.y + s.h - minS, s.y + dy));
+          next.h = s.y + s.h - ny;
+          next.y = ny;
+        }
+        if (cropDrag.mode.includes('s')) {
+          next.h = Math.max(minS, Math.min(1 - s.y, s.h + dy));
+        }
+      }
+      draftCrop = PE.clampCropRect(next, aspect, imgW, imgH);
+      renderCropBox();
+    });
+    const endCropDrag = () => { cropDrag = null; };
+    cropOverlay.addEventListener('pointerup', endCropDrag);
+    cropOverlay.addEventListener('pointercancel', endCropDrag);
+  }
+
+  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => applyTransform()) : null;
+  ro?.observe(stage);
+
+  redraw();
+
+  return {
+    canvas,
+    stage,
+    pinsLayer,
+    setImage(nextImg) { img = nextImg; redraw(); },
+    setAppliedCrop(crop) {
+      appliedCrop = crop ? PE.clampCropRect(crop, 'free', 1, 1) : { x: 0, y: 0, w: 1, h: 1 };
+      draftCrop = { ...appliedCrop };
+    },
+    setZoom,
+    fit,
+    redraw,
+    enterCrop,
+    exitCrop,
+    applyCrop: applyCropNow,
+    resetCrop: resetCropNow,
+    getState() { return { zoom, panX, panY, cropMode, appliedCrop: { ...appliedCrop }, draftCrop: { ...draftCrop }, rememberCrop }; },
+    imageNormToStage(nx, ny) {
+      const rect = getStageRect();
+      const { imgW, imgH } = getImgDims();
+      return PE.imageNormToStage({ nx, ny, zoom, panX, panY, stageW: rect.width, stageH: rect.height, imgW, imgH });
+    },
+    destroy() { ro?.disconnect(); }
+  };
+}
+
+return { createPhotoViewport, cropImageToCanvas, isFullCrop };
+})();
+
 // --- Module: src/views/photoRecipe.js ---
 __modules['src/views/photoRecipe.js'] = (function () {
 // ==========================================================================
@@ -12802,6 +13826,7 @@ __modules['src/views/photoRecipe.js'] = (function () {
 // ==========================================================================
 const { compressImageFile, loadImage } = __modules['src/utils/image.js'];
 const PP = __modules['src/utils/photoPalette.js'];
+const PV = __modules['src/views/photoViewport.js'];
 const RT = __modules['src/state/recipeTools.js'];
 const { normalizeHex, deltaE2000, hexToLab, matchQuality } = __modules['src/utils/color.js'];
 const { uid } = __modules['src/db/storage.js'];
@@ -12846,7 +13871,12 @@ async function openPhotoRecipeWizard(opts = {}) {
   const s = {
     dataUrl: opts.dataUrl || null,
     jobId: opts.jobId || '',
+    photoId: opts.photoId || '',
+    origImg: null,
     img: null,
+    userCrop: opts.initialCrop ? { ...opts.initialCrop } : null,
+    vp: null,
+    vpView: { zoom: 1, panX: 0, panY: 0 },
     rgba: null, w: 0, h: 0,
     gains: null, wbMode: 'none', // 'none' | 'tap' | 'auto'
     buf: null, sel: null,
@@ -12854,7 +13884,7 @@ async function openPhotoRecipeWizard(opts = {}) {
     tool: 'part', // 'part' (new part) | 'add' (add area) | 'erase' | 'wb'
     parts: [],
     activeId: null,
-    history: [], // undo stack of { type, partId }
+    history: [], // undo stack of { type, partId } | { type: 'crop', prevCrop }
     showSettings: false,
     previewMask: null,
     overrides: new Map(), // "partId:stepIdx" -> paintId
@@ -12936,9 +13966,42 @@ async function openPhotoRecipeWizard(opts = {}) {
     s.history.push({ type: 'erase', partId: part.id });
   }
 
-  function undo() {
+  async function applyUserCrop(crop, { recordHistory = true, rememberCrop = false } = {}) {
+    if (!s.origImg) return;
+    const prevCrop = s.userCrop ? { ...s.userCrop } : { x: 0, y: 0, w: 1, h: 1 };
+    const nextCrop = crop && !PV.isFullCrop(crop) ? { ...crop } : null;
+    if (recordHistory) s.history.push({ type: 'crop', prevCrop });
+    s.userCrop = nextCrop;
+    if (nextCrop) {
+      const { canvas } = PV.cropImageToCanvas(s.origImg, nextCrop);
+      s.img = await loadImage(canvas.toDataURL('image/jpeg', 0.92));
+    } else {
+      s.img = s.origImg;
+    }
+    const { rgba, w, h } = PP.imageToRgba(s.img);
+    s.rgba = rgba; s.w = w; s.h = h;
+    s.parts = []; s.activeId = null; s.overrides.clear(); s.previewMask = null;
+    s.vpView = { zoom: 1, panX: 0, panY: 0 };
+    rebuildAnalysis();
+    if (rememberCrop && s.jobId && s.photoId) {
+      const job = store.state.jobs.find(j => j.id === s.jobId);
+      const ph = (job?.photos || []).find(p => p.id === s.photoId);
+      if (ph) {
+        store.pushUndo('Crop job photo');
+        ph.lastCrop = nextCrop ? { ...nextCrop } : null;
+        await store.persist();
+      }
+    }
+  }
+
+  async function undo() {
     const last = s.history.pop();
     if (!last) return;
+    if (last.type === 'crop') {
+      await applyUserCrop(last.prevCrop, { recordHistory: false });
+      toast('Crop undone', 'info');
+      return;
+    }
     const part = s.parts.find(p => p.id === last.partId);
     if (!part) return;
     if (last.type === 'part') { s.parts = s.parts.filter(p => p !== part); s.activeId = s.parts[s.parts.length - 1]?.id || null; }
@@ -12947,29 +14010,37 @@ async function openPhotoRecipeWizard(opts = {}) {
     if (s.parts.includes(part)) refreshPart(part);
   }
 
-  async function setPhoto(dataUrl) {
+  async function setPhoto(dataUrl, initialCrop = null) {
     s.busy = true; render();
     try {
       s.dataUrl = dataUrl;
-      s.img = await loadImage(dataUrl);
+      s.origImg = await loadImage(dataUrl);
       // Phone screenshot: trim the app's bars above and below the photo
-      const crop = PP.findScreenshotCrop(s.img);
+      const crop = PP.findScreenshotCrop(s.origImg);
       s.cropped = false;
       if (crop) {
         const c = document.createElement('canvas');
         c.width = crop.w; c.height = crop.h;
-        c.getContext('2d').drawImage(s.img, crop.x, crop.y, crop.w, crop.h, 0, 0, crop.w, crop.h);
+        c.getContext('2d').drawImage(s.origImg, crop.x, crop.y, crop.w, crop.h, 0, 0, crop.w, crop.h);
         s.dataUrl = c.toDataURL('image/jpeg', 0.88);
-        s.img = await loadImage(s.dataUrl);
+        s.origImg = await loadImage(s.dataUrl);
         s.cropped = true;
+      }
+      s.userCrop = initialCrop && !PV.isFullCrop(initialCrop) ? { ...initialCrop } : null;
+      if (s.userCrop) {
+        const { canvas } = PV.cropImageToCanvas(s.origImg, s.userCrop);
+        s.img = await loadImage(canvas.toDataURL('image/jpeg', 0.92));
+      } else {
+        s.img = s.origImg;
       }
       const { rgba, w, h } = PP.imageToRgba(s.img);
       s.rgba = rgba; s.w = w; s.h = h;
       s.gains = null; s.wbMode = 'none'; s.parts = []; s.activeId = null; s.history = []; s.tool = 'part'; s.overrides.clear(); s.previewMask = null;
+      s.vpView = { zoom: 1, panX: 0, panY: 0 };
       rebuildAnalysis();
     } catch (err) {
       toast('Could not read that image. Try a JPEG or PNG.', 'error');
-      s.dataUrl = null; s.img = null;
+      s.dataUrl = null; s.img = null; s.origImg = null;
     }
     s.busy = false;
     render();
@@ -13080,7 +14151,7 @@ async function openPhotoRecipeWizard(opts = {}) {
   function stageHtml(ap) {
     return `
       <div class="pw-stage">
-        <canvas id="pw-canvas" style="cursor:crosshair; touch-action:manipulation;"></canvas>
+        <div id="pw-vp-mount"></div>
         <div class="pw-rail">${toolsHtml(ap)}</div>
         <div class="pw-hint">${hintText(ap)}</div>
       </div>`;
@@ -13251,15 +14322,17 @@ async function openPhotoRecipeWizard(opts = {}) {
     drawCanvas();
   }
 
-  function drawCanvas() {
-    const canvas = document.getElementById('pw-canvas');
-    if (!canvas || !s.img) return;
-    const iw = s.img.naturalWidth || s.img.width, ih = s.img.naturalHeight || s.img.height;
+  function drawCanvas(targetCanvas, _img, vpOpts) {
+    const canvas = targetCanvas || document.getElementById('pw-canvas');
+    const inCrop = vpOpts ? vpOpts.cropMode : (s.vp && s.vp.getState().cropMode);
+    const drawImg = inCrop ? (s.origImg || s.img) : s.img;
+    if (!canvas || !drawImg) return;
+    const iw = drawImg.naturalWidth || drawImg.width, ih = drawImg.naturalHeight || drawImg.height;
     const sc = Math.min(1, 900 / Math.max(iw, ih));
     canvas.width = Math.round(iw * sc); canvas.height = Math.round(ih * sc);
     const ctx = canvas.getContext('2d');
-    ctx.drawImage(s.img, 0, 0, canvas.width, canvas.height);
-    if (s.parts.length || s.previewMask) {
+    ctx.drawImage(drawImg, 0, 0, canvas.width, canvas.height);
+    if (!inCrop && (s.parts.length || s.previewMask)) {
       const ov = PP.renderPartsOverlay(s.w, s.h, s.parts, s.previewMask);
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(ov, 0, 0, canvas.width, canvas.height);
@@ -13269,18 +14342,19 @@ async function openPhotoRecipeWizard(opts = {}) {
 
   function bind() {
     const body = document.getElementById('modal-body');
+    if (s.vp) { s.vp.destroy(); s.vp = null; }
     body.querySelector('#pw-file')?.addEventListener('change', e => takeFile(e.target.files?.[0]));
     body.querySelector('#pw-jobphoto')?.addEventListener('change', e => {
       const [jid, phid] = e.target.value.split('|');
       const job = store.state.jobs.find(j => j.id === jid);
       const ph = (job?.photos || []).find(p => p.id === phid);
       if (!ph) return;
-      s.jobId = jid; s.linkJob = true; s.fromScreenshot = false;
+      s.jobId = jid; s.photoId = phid; s.linkJob = true; s.fromScreenshot = false;
       if (!s.recipeName) s.recipeName = `${job.title} (from photo)`;
-      setPhoto(ph.dataUrl);
+      setPhoto(ph.dataUrl, ph.lastCrop || null);
     });
     body.querySelector('#pw-new-photo')?.addEventListener('click', () => {
-      s.img = null; s.dataUrl = null; s.parts = []; s.overrides.clear(); render();
+      s.img = null; s.origImg = null; s.dataUrl = null; s.userCrop = null; s.parts = []; s.overrides.clear(); render();
     });
     body.querySelectorAll('[data-pw-tool]').forEach(b => b.addEventListener('click', () => { s.tool = b.dataset.pwTool; render(); }));
     body.querySelector('#pw-wb-auto')?.addEventListener('click', () => {
@@ -13291,7 +14365,7 @@ async function openPhotoRecipeWizard(opts = {}) {
     body.querySelector('#pw-wb-reset')?.addEventListener('click', () => {
       s.gains = null; s.wbMode = 'none'; rebuildAnalysis(); render();
     });
-    body.querySelector('#pw-undo')?.addEventListener('click', () => { undo(); render(); });
+    body.querySelector('#pw-undo')?.addEventListener('click', async () => { await undo(); render(); });
     body.querySelector('#pw-settings-toggle')?.addEventListener('click', () => { s.showSettings = !s.showSettings; render(); });
     body.querySelectorAll('[data-pw-active]').forEach(el => el.addEventListener('click', e => {
       s.activeId = el.dataset.pwActive; render();
@@ -13303,25 +14377,45 @@ async function openPhotoRecipeWizard(opts = {}) {
       inp.addEventListener('change', e => { if (!part) return; part.size = Number(e.target.value); refreshPart(part); render(); });
     });
 
-    const canvas = body.querySelector('#pw-canvas');
-    canvas?.addEventListener('click', e => {
-      const rect = canvas.getBoundingClientRect();
-      const ax = Math.floor(((e.clientX - rect.left) / rect.width) * s.w);
-      const ay = Math.floor(((e.clientY - rect.top) / rect.height) * s.h);
-      if (s.tool === 'wb') {
-        const g = PP.whiteBalanceFromPatch(s.rgba, s.w, s.h, ax, ay, 3);
-        if (!g) return toast('Tap a spot inside the photo', 'error');
-        s.gains = g; s.wbMode = 'tap'; s.tool = 'part';
-        rebuildAnalysis();
-        toast('Colors corrected. Now tap the parts.', 'success');
-        render();
-        return;
+    const vpMount = body.querySelector('#pw-vp-mount');
+    if (vpMount && s.img) {
+      s.vp = PV.createPhotoViewport(vpMount, {
+        img: s.img,
+        canvasId: 'pw-canvas',
+        allowCrop: true,
+        initialCrop: s.userCrop || { x: 0, y: 0, w: 1, h: 1 },
+        showRememberCrop: Boolean(s.jobId && s.photoId),
+        rememberCropDefault: true,
+        renderCanvas: (c, _img, vpOpts) => drawCanvas(c, _img, vpOpts),
+        onTransform: ({ zoom, panX, panY }) => { s.vpView = { zoom, panX, panY }; },
+        onCropApply: async ({ crop, rememberCrop }) => {
+          await applyUserCrop(crop, { recordHistory: true, rememberCrop });
+          toast('Crop applied before analysis', 'success');
+          render();
+        },
+        onTap: ({ nx, ny, inside }) => {
+          if (!inside) return;
+          const ax = Math.min(s.w - 1, Math.max(0, Math.floor(nx * s.w)));
+          const ay = Math.min(s.h - 1, Math.max(0, Math.floor(ny * s.h)));
+          if (s.tool === 'wb') {
+            const g = PP.whiteBalanceFromPatch(s.rgba, s.w, s.h, ax, ay, 3);
+            if (!g) return toast('Tap a spot inside the photo', 'error');
+            s.gains = g; s.wbMode = 'tap'; s.tool = 'part';
+            rebuildAnalysis();
+            toast('Colors corrected. Now tap the parts.', 'success');
+            render();
+            return;
+          }
+          if (s.tool === 'erase') tapErase(ax, ay);
+          else if (s.tool === 'add') tapAddArea(ax, ay);
+          else tapNewPart(ax, ay);
+          render();
+        }
+      });
+      if (s.vpView && s.vpView.zoom > 1.001) {
+        s.vp.setZoom(s.vpView.zoom);
       }
-      if (s.tool === 'erase') tapErase(ax, ay);
-      else if (s.tool === 'add') tapAddArea(ax, ay);
-      else tapNewPart(ax, ay);
-      render();
-    });
+    }
 
     body.querySelectorAll('[data-pw-chip]').forEach(b => {
       const label = Number(b.dataset.pwChip);
@@ -13391,10 +14485,12 @@ async function openPhotoRecipeWizard(opts = {}) {
       source: {
         type: 'photo',
         thumb,
+        crop: s.userCrop ? { ...s.userCrop } : null,
         palette: s.parts.map(p => ({ name: p.name, shadow: p.tones.shadow.hex, mid: p.tones.mid.hex, highlight: p.tones.highlight.hex })),
         detail: prefs.detail,
         brand: prefs.brand,
         jobId: s.jobId || '',
+        photoId: s.photoId || '',
         at: new Date().toISOString()
       },
       sections: s.parts.map(part => ({
@@ -13434,7 +14530,7 @@ async function openPhotoRecipeWizard(opts = {}) {
   }
   document.addEventListener('paste', onPaste);
 
-  if (s.dataUrl) await setPhoto(s.dataUrl);
+  if (s.dataUrl) await setPhoto(s.dataUrl, s.userCrop);
   else render();
 }
 
@@ -13963,16 +15059,16 @@ function openMixFinder(opts = {}) {
       q.addEventListener('input', e => { s.query = e.target.value; renderPaintList(); });
       renderPaintList();
     } else if (s.source === 'photo') {
+      if (s.vp) { s.vp.destroy(); s.vp = null; }
       panel.innerHTML = `
         <div class="stack-sm">
           <input id="mf-photo-in" type="file" accept="image/*" class="hidden" />
           ${s.photoUrl ? `
             <div class="mf-photo-wrap" id="mf-photo-wrap">
-              <img id="mf-photo" src="${esc(s.photoUrl)}" alt="Your photo: tap a spot to use its color" draggable="false" />
-              <span class="mf-photo-marker hidden" id="mf-photo-marker"></span>
+              <div id="mf-vp-mount"></div>
             </div>
             <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-              <span style="font-size:12px; color:var(--text-muted); flex:1;">Tap the photo to sample a color (it averages a small area).</span>
+              <span style="font-size:12px; color:var(--text-muted); flex:1;">Zoom &amp; pan to inspect small areas, then tap to sample a color.</span>
               <button type="button" class="btn btn-sm btn-ghost" id="mf-photo-change">Change photo</button>
             </div>` : `
             <button type="button" class="btn btn-secondary" id="mf-photo-pick" style="min-height:44px;">Choose a photo</button>`}
@@ -13988,22 +15084,38 @@ function openMixFinder(opts = {}) {
       });
       panel.querySelector('#mf-photo-pick')?.addEventListener('click', () => fileIn.click());
       panel.querySelector('#mf-photo-change')?.addEventListener('click', () => fileIn.click());
-      const img = panel.querySelector('#mf-photo');
-      if (img) {
-        const pick = ev => {
-          const rect = img.getBoundingClientRect();
-          const pt = ev.touches ? ev.touches[0] : ev;
-          const x = (pt.clientX - rect.left) / rect.width, y = (pt.clientY - rect.top) / rect.height;
-          if (x < 0 || x > 1 || y < 0 || y > 1) return;
-          const radius = Math.max(2, Math.round((img.naturalWidth || 600) / 160));
-          const hex = sampleImageHexAtNormalizedPoint(img, x, y, radius);
-          s.marker = { x, y };
-          setTarget(hex, 'Sampled from your photo', { fromPhoto: true });
-        };
-        img.addEventListener('click', pick);
-        if (img.complete) renderMarker(); else img.addEventListener('load', renderMarker, { once: true });
+      const vpMount = panel.querySelector('#mf-vp-mount');
+      if (vpMount && s.photoUrl) {
+        const PV = __modules['src/views/photoViewport.js'];
+        const { loadImage } = __modules['src/utils/image.js'];
+        loadImage(s.photoUrl).then(img => {
+          if (!document.body.contains(vpMount)) return;
+          s.photoImg = img;
+          s.vp = PV.createPhotoViewport(vpMount, {
+            img,
+            canvasId: 'mf-photo',
+            allowCrop: false,
+            onTransform: () => renderMarker(),
+            onTap: ({ nx, ny, inside }) => {
+              if (!inside) return;
+              const radius = Math.max(2, Math.round((img.naturalWidth || 600) / 160));
+              const hex = sampleImageHexAtNormalizedPoint(img, nx, ny, radius);
+              s.marker = { x: nx, y: ny };
+              setTarget(hex, 'Sampled from your photo', { fromPhoto: true });
+            }
+          });
+          s.vp.canvas.complete = true;
+          s.vp.canvas.naturalWidth = img.naturalWidth || img.width;
+          s.vp.canvas.naturalHeight = img.naturalHeight || img.height;
+          const mk = document.createElement('span');
+          mk.id = 'mf-photo-marker';
+          mk.className = 'mf-photo-marker hidden';
+          s.vp.pinsLayer.appendChild(mk);
+          renderMarker();
+        }).catch(() => {});
       }
     } else {
+      if (s.vp) { s.vp.destroy(); s.vp = null; }
       panel.innerHTML = '';
     }
   }
@@ -14011,10 +15123,11 @@ function openMixFinder(opts = {}) {
   function renderMarker() {
     const m = root()?.querySelector('#mf-photo-marker');
     if (!m) return;
-    if (!s.marker) { m.classList.add('hidden'); return; }
+    if (!s.marker || !s.vp) { m.classList.add('hidden'); return; }
+    const pt = s.vp.imageNormToStage(s.marker.x, s.marker.y);
     m.classList.remove('hidden');
-    m.style.left = `${s.marker.x * 100}%`;
-    m.style.top = `${s.marker.y * 100}%`;
+    m.style.left = `${pt.x}px`;
+    m.style.top = `${pt.y}px`;
     m.style.background = s.hex;
   }
 
@@ -18504,7 +19617,155 @@ async function checkIncomingSharedRecipe({ onImported } = {}) {
   }
 }
 
-return { encodeQrMatrix, generateQrSvg, encodeRecipeToHash, decodeRecipeFromHash, buildPrintableRecipeHtml, printRecipeCard, openShareRecipeModal, checkIncomingSharedRecipe };
+// --- Palette URL-Hash & QR Sharing (Phase 5c) ---
+async function encodePaletteToHash(palette) {
+  const payload = {
+    v: 1,
+    n: String(palette.name || 'Shared Palette').slice(0, 80),
+    h: String(palette.harmony || 'custom'),
+    t: String(palette.notes || '').slice(0, 200),
+    c: (palette.colors || []).slice(0, 6).map(col => [
+      normalizeHex(col.hex || '#64748b').slice(1),
+      col.role || 'accent',
+      Math.round((Number(col.share) || 0) * 10) / 10
+    ])
+  };
+  const bytes = new TextEncoder().encode(JSON.stringify(payload));
+  const compressed = await compressRaw(bytes);
+  if (compressed && compressed.length < bytes.length) {
+    return 'z.' + bytesToBase64Url(compressed);
+  }
+  return 'u.' + bytesToBase64Url(bytes);
+}
+
+async function decodePaletteFromHash(hashOrToken) {
+  const raw = String(hashOrToken || '').trim().replace(/^#?palette=/, '');
+  if (!raw) throw new Error('Empty palette link');
+  let jsonBytes;
+  if (raw.startsWith('z.')) {
+    jsonBytes = await decompressRaw(base64UrlToBytes(raw.slice(2)));
+  } else if (raw.startsWith('u.')) {
+    jsonBytes = base64UrlToBytes(raw.slice(2));
+  } else {
+    throw new Error('Unknown palette format');
+  }
+  const data = JSON.parse(new TextDecoder().decode(jsonBytes));
+  if (!data || !Array.isArray(data.c) || !data.c.length) throw new Error('Invalid palette payload');
+  return {
+    name: String(data.n || 'Shared Palette'),
+    harmony: String(data.h || 'custom'),
+    notes: String(data.t || ''),
+    source: 'shared',
+    colors: data.c.slice(0, 6).map((row, idx) => ({
+      id: uid('pcol'),
+      hex: normalizeHex('#' + String(row[0] || '64748b').replace(/^#/, '')),
+      role: row[1] || (idx === 0 ? 'primary' : idx === 1 ? 'secondary' : 'accent'),
+      share: Number(row[2]) || 0,
+      locked: false,
+      paintId: '',
+      matchStatus: ''
+    }))
+  };
+}
+
+async function openSharePaletteModal(palette) {
+  if (!palette) return;
+  const token = await encodePaletteToHash(palette);
+  const baseUrl = `${location.origin}${location.pathname}`;
+  const shareUrl = `${baseUrl}#palette=${token}`;
+  const qrSvg = generateQrSvg(shareUrl);
+  const swatchesHtml = (palette.colors || []).map(c =>
+    `<div style="flex:1;height:40px;background:${esc(normalizeHex(c.hex))};border-radius:6px;border:1px solid rgba(255,255,255,.12);" title="${esc(c.hex)}"></div>`
+  ).join('');
+
+  showModal(`Share Palette · ${palette.name}`, `
+    <div class="stack-md">
+      <div style="display:flex; gap:6px;">${swatchesHtml}</div>
+      <p class="text-sm" style="color:var(--text-muted);">Scan this QR code or copy the link to open this palette on any device — no server required.</p>
+      ${qrSvg
+        ? `<div style="display:flex;justify-content:center;padding:12px;background:#fff;border-radius:12px;max-width:240px;margin:0 auto;">${qrSvg}</div>`
+        : `<p class="text-xs" style="color:var(--text-muted);">Payload is too long for a QR code, but the link below works anywhere.</p>`}
+      <div class="stack-sm">
+        <label class="field-label" for="pal-share-url">Shareable Link</label>
+        <div style="display:flex; gap:6px;">
+          <input id="pal-share-url" class="input input-sm mono text-xs" readonly value="${esc(shareUrl)}" style="flex:1;" />
+          <button type="button" class="btn btn-sm btn-primary" id="btn-copy-pal-url">Copy</button>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end;">
+        <button type="button" class="btn btn-secondary" id="btn-close-pal-share">Done</button>
+      </div>
+    </div>
+  `);
+  const body = document.getElementById('modal-body');
+  body?.querySelector('#btn-close-pal-share')?.addEventListener('click', closeModal);
+  body?.querySelector('#btn-copy-pal-url')?.addEventListener('click', async () => {
+    const inp = body.querySelector('#pal-share-url');
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      toast('Palette link copied!', 'success');
+    } catch {
+      if (inp) { inp.select(); document.execCommand('copy'); toast('Palette link copied!', 'success'); }
+    }
+  });
+}
+
+async function checkIncomingSharedPalette({ onImported } = {}) {
+  const hash = window.location.hash || '';
+  if (!hash.startsWith('#palette=')) return false;
+  try {
+    const rawPal = await decodePaletteFromHash(hash);
+    const clearHash = () => {
+      try { history.replaceState(null, '', location.pathname + location.search); } catch { /* ignore */ }
+    };
+    const swatches = rawPal.colors.map(c =>
+      `<div style="flex:1;min-width:44px;display:flex;flex-direction:column;align-items:center;gap:4px;">
+        <div style="width:100%;height:44px;border-radius:8px;background:${esc(c.hex)};border:1px solid rgba(255,255,255,.15);"></div>
+        <span class="mono text-xs">${esc(c.hex)}</span>
+      </div>`
+    ).join('');
+    showModal(`Import Shared Palette · ${rawPal.name}`, `
+      <div class="stack-md">
+        <div style="display:flex; gap:8px;">${swatches}</div>
+        <p class="text-sm" style="color:var(--text-muted);">Harmony: <strong>${esc(rawPal.harmony)}</strong> · ${rawPal.colors.length} colors</p>
+        ${rawPal.notes ? `<p class="text-xs" style="color:var(--text-muted);">${esc(rawPal.notes)}</p>` : ''}
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" class="btn btn-secondary" id="btn-cancel-pal-import">Cancel</button>
+          <button type="button" class="btn btn-primary" id="btn-confirm-pal-import">Save to Palettes</button>
+        </div>
+      </div>
+    `);
+    const body = document.getElementById('modal-body');
+    body?.querySelector('#btn-cancel-pal-import')?.addEventListener('click', () => { clearHash(); closeModal(); });
+    body?.querySelector('#btn-confirm-pal-import')?.addEventListener('click', async () => {
+      const imported = {
+        ...rawPal,
+        id: uid('pal'),
+        createdAt: Date.now(),
+        updatedAt: Date.now()
+      };
+      if (!Array.isArray(store.state.palettes)) store.state.palettes = [];
+      store.state.palettes.unshift(imported);
+      await store.persist();
+      store.notify();
+      clearHash();
+      closeModal();
+      toast(`Saved shared palette "${imported.name}"!`, 'success');
+      if (onImported) onImported(imported.id);
+    });
+    return true;
+  } catch {
+    toast('Could not read shared palette link', 'error');
+    try { history.replaceState(null, '', location.pathname + location.search); } catch { /* ignore */ }
+    return false;
+  }
+}
+
+return {
+  encodeQrMatrix, generateQrSvg, encodeRecipeToHash, decodeRecipeFromHash,
+  buildPrintableRecipeHtml, printRecipeCard, openShareRecipeModal, checkIncomingSharedRecipe,
+  encodePaletteToHash, decodePaletteFromHash, openSharePaletteModal, checkIncomingSharedPalette
+};
 })();
 
 // --- Module: src/utils/recipeParser.js ---
@@ -18833,6 +20094,719 @@ function parsePlainTextRecipe(text, ownedPaints = [], masterPaints = []) {
 return { SAMPLE_TEXT_RECIPE, inferTechniqueFromPaint, matchPaintName, parsePlainTextRecipe };
 })();
 
+// --- Module: src/views/paletteTools.js ---
+__modules['src/views/paletteTools.js'] = (function () {
+// ==========================================================================
+// Palette from Photo (5b) & Random Palette Generator (5c)
+// Reuses photoViewport (5a), photoPalette k-means++/WB/glare/backdrop,
+// paletteEngine (harmony, 60-30-10, L* value check, variations),
+// recipeTools owned-first matching + Kubelka-Munk mixes, and recipeShare QR.
+// ==========================================================================
+const { compressImageFile, loadImage } = __modules['src/utils/image.js'];
+const PP = __modules['src/utils/photoPalette.js'];
+const PE = __modules['src/utils/paletteEngine.js'];
+const PV = __modules['src/views/photoViewport.js'];
+const RT = __modules['src/state/recipeTools.js'];
+const { normalizeHex } = __modules['src/utils/color.js'];
+const { uid } = __modules['src/db/storage.js'];
+const { store, esc, toast, showModal, closeModal } = __modules['src/state/store.js'];
+
+const ROLE_LABELS = { primary: '60% Primary', secondary: '30% Secondary', accent: '10% Accent', neutral: 'Neutral' };
+
+function matchColorSlot(hex, prefs) {
+  const m = RT.matchTarget(normalizeHex(hex), {
+    family: 'opaque',
+    brand: prefs.brand,
+    threshold: prefs.threshold,
+    includeLow: prefs.includeLow
+  });
+  let badge = 'Buy?';
+  let badgeClass = 'stock-out';
+  let label = m.buy ? `${m.buy.paint.name} (${m.buy.paint.brand})` : 'No match';
+  let paintId = '';
+  if (m.status === 'match' && m.use) {
+    badge = 'Owned';
+    badgeClass = 'stock-in_stock';
+    label = `${m.use.name} (${m.use.brand})`;
+    paintId = m.use.id;
+  } else if (m.status === 'mix' && m.mix) {
+    badge = 'Mix';
+    badgeClass = 'stock-low';
+    label = m.mix.components.map(c => `${c.parts}× ${c.paint.name}`).join(' + ');
+    paintId = m.mix.components[0]?.paint?.id || '';
+  }
+  return { m, badge, badgeClass, label, paintId };
+}
+
+function renderValueCheckHtml(vc) {
+  return `
+    <div class="pal-value-bar ${vc.flat ? 'is-flat' : ''}" data-pal-value-check>
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span class="badge ${vc.flat ? 'stock-out' : vc.spreadL >= 48 ? 'stock-in_stock' : 'stock-low'}">${vc.flat ? '⚠ ' : '✓ '}${esc(vc.verdict)}</span>
+        <span class="mono text-xs muted">L* ${vc.minL}–${vc.maxL} (ΔL ${vc.spreadL})</span>
+      </div>
+      <span class="text-xs muted">${esc(vc.tip)}</span>
+    </div>
+  `;
+}
+
+async function savePaletteToStore(palObj, existingId = null) {
+  if (!Array.isArray(store.state.palettes)) store.state.palettes = [];
+  store.pushUndo(existingId ? 'Update palette' : 'Save palette');
+  const now = Date.now();
+  const idx = existingId ? store.state.palettes.findIndex(p => p.id === existingId) : -1;
+  const record = {
+    id: idx >= 0 ? store.state.palettes[idx].id : uid('pal'),
+    name: String(palObj.name || 'Untitled Palette').trim(),
+    source: palObj.source || 'generator',
+    harmony: palObj.harmony || 'custom',
+    notes: String(palObj.notes || ''),
+    colors: (palObj.colors || []).map((c, i) => ({
+      id: c.id || uid('pcol'),
+      hex: normalizeHex(c.hex),
+      role: c.role || (i === 0 ? 'primary' : i === 1 ? 'secondary' : 'accent'),
+      share: Number(c.share) || 0,
+      locked: !!c.locked,
+      paintId: c.paintId || '',
+      matchStatus: c.matchStatus || ''
+    })),
+    sourceMeta: palObj.sourceMeta ? { ...palObj.sourceMeta } : {},
+    createdAt: idx >= 0 ? store.state.palettes[idx].createdAt : now,
+    updatedAt: now
+  };
+  if (idx >= 0) store.state.palettes[idx] = record;
+  else store.state.palettes.unshift(record);
+  await store.persist();
+  store.notify();
+  toast(`Saved palette "${record.name}"`, 'success');
+  return record;
+}
+
+async function makeRecipeFromPalette(palObj, prefs) {
+  const colors = palObj.colors || [];
+  if (!colors.length) return toast('No colors in palette', 'error');
+  const name = `${String(palObj.name || 'Palette').trim()} Recipe`;
+  const spec = {
+    name,
+    notes: `Generated from ${palObj.source === 'photo' ? 'photo' : ''} palette (${PE.HARMONY_LABELS[palObj.harmony] || palObj.harmony}).`,
+    tags: ['from-palette'],
+    source: {
+      type: 'palette',
+      harmony: palObj.harmony || 'custom',
+      colors: colors.map(c => ({ hex: normalizeHex(c.hex), role: c.role })),
+      at: new Date().toISOString()
+    },
+    sections: colors.map((c, i) => {
+      const { m } = matchColorSlot(c.hex, prefs);
+      let paints = [];
+      if (m.status === 'mix' && m.mix) paints = m.mix.components.map(mc => ({ paintId: mc.paint.id, parts: mc.parts }));
+      else if (m.use) paints = [{ paintId: m.use.id, parts: 1 }];
+      else if (m.buy) paints = [{ brand: m.buy.paint.brand, name: m.buy.paint.name, hex: m.buy.paint.hex, paintType: m.buy.paint.paintType, parts: 1 }];
+      const partName = ROLE_LABELS[c.role] ? `${ROLE_LABELS[c.role]} (${i + 1})` : `Color ${i + 1}`;
+      return {
+        partName,
+        steps: paints.length ? [{
+          technique: i === 0 ? 'Basecoat' : 'Layer',
+          medium: 'Water 1:1',
+          note: `Target ${normalizeHex(c.hex)}`,
+          paints
+        }] : []
+      };
+    }).filter(sec => sec.steps.length)
+  };
+  const { recipe, addedPaintsCount } = RT.buildRecipeFromSpec(spec, {
+    folderId: store.state.folders[0]?.id || '',
+    missingStock: 'out'
+  });
+  store.pushUndo('Create recipe from palette');
+  store.state.recipes.push(recipe);
+  await store.persist();
+  store.notify();
+  toast(`Created recipe "${recipe.name}"${addedPaintsCount ? ` (${addedPaintsCount} paint(s) added as Out)` : ''}`, 'success');
+  return recipe;
+}
+
+async function addMissingPalettePaintsToShopping(colors, prefs) {
+  let added = 0;
+  for (const c of colors || []) {
+    const { m, badge } = matchColorSlot(c.hex, prefs);
+    if (badge === 'Buy?' && m.buy && m.buy.paint) {
+      const ok = await RT.addToShoppingList(m.buy.paint);
+      if (ok) added++;
+    }
+  }
+  if (added) toast(`Added ${added} missing paint(s) to Shopping List`, 'success');
+  else toast('All palette colors are already matched by owned paints or mixes!', 'info');
+  return added;
+}
+
+// ==========================================================================
+// 5b. Palette from Photo Modal
+// ==========================================================================
+async function openPaletteFromPhotoModal(opts = {}) {
+  const prefs = RT.loadMatchPrefs();
+  const s = {
+    dataUrl: opts.dataUrl || null,
+    jobId: opts.jobId || '',
+    photoId: opts.photoId || '',
+    origImg: null,
+    img: null,
+    userCrop: opts.initialCrop ? { ...opts.initialCrop } : null,
+    vp: null,
+    rgba: null, w: 0, h: 0,
+    gains: null, wbMode: 'none', wbTap: false,
+    count: Math.max(3, Math.min(6, Number(opts.count) || 4)),
+    name: opts.name || '',
+    colors: [],
+    harmony: 'custom',
+    valueCheck: null,
+    busy: false
+  };
+
+  function extractPalette() {
+    if (!s.rgba) return;
+    const buf = PP.buildLabBuffer(s.rgba, s.w, s.h, s.gains);
+    const km = PP.kmeansPalette(buf, { k: Math.min(9, s.count + 3), iters: 12, minFrac: 0.01 });
+    let clusters = (km.clusters || []).filter(c => !c.background);
+    if (clusters.length < 3) clusters = km.clusters || [];
+    const picked = clusters.slice(0, s.count);
+    const totalFrac = picked.reduce((sum, c) => sum + (c.frac || 0), 0) || 1;
+    const raw = picked.map((c, idx) => ({
+      id: uid('pcol'),
+      hex: normalizeHex(c.hex),
+      share: (c.frac || 0) / totalFrac,
+      locked: false
+    }));
+    s.colors = PE.assign603010Roles(raw);
+    s.harmony = PE.classifyHarmony(s.colors.map(c => c.hex));
+    s.valueCheck = PE.checkPaletteValueContrast(s.colors.map(c => c.hex));
+  }
+
+  async function applyCrop(crop, rememberCrop = false) {
+    if (!s.origImg) return;
+    const nextCrop = crop && !PV.isFullCrop(crop) ? { ...crop } : null;
+    s.userCrop = nextCrop;
+    if (nextCrop) {
+      const { canvas } = PV.cropImageToCanvas(s.origImg, nextCrop);
+      s.img = await loadImage(canvas.toDataURL('image/jpeg', 0.92));
+    } else {
+      s.img = s.origImg;
+    }
+    const { rgba, w, h } = PP.imageToRgba(s.img);
+    s.rgba = rgba; s.w = w; s.h = h;
+    extractPalette();
+    if (rememberCrop && s.jobId && s.photoId) {
+      const job = store.state.jobs.find(j => j.id === s.jobId);
+      const ph = (job?.photos || []).find(p => p.id === s.photoId);
+      if (ph) {
+        store.pushUndo('Crop job photo');
+        ph.lastCrop = nextCrop ? { ...nextCrop } : null;
+        await store.persist();
+      }
+    }
+  }
+
+  async function setPhoto(dataUrl, initialCrop = null) {
+    s.busy = true; render();
+    try {
+      s.dataUrl = dataUrl;
+      s.origImg = await loadImage(dataUrl);
+      s.userCrop = initialCrop && !PV.isFullCrop(initialCrop) ? { ...initialCrop } : null;
+      if (s.userCrop) {
+        const { canvas } = PV.cropImageToCanvas(s.origImg, s.userCrop);
+        s.img = await loadImage(canvas.toDataURL('image/jpeg', 0.92));
+      } else {
+        s.img = s.origImg;
+      }
+      const { rgba, w, h } = PP.imageToRgba(s.img);
+      s.rgba = rgba; s.w = w; s.h = h;
+      s.gains = null; s.wbMode = 'none'; s.wbTap = false;
+      extractPalette();
+    } catch {
+      toast('Could not read that image. Try a JPEG or PNG.', 'error');
+      s.img = null; s.origImg = null;
+    }
+    s.busy = false;
+    render();
+  }
+
+  async function takeFile(file) {
+    if (!file || !file.type.startsWith('image/')) return;
+    const { dataUrl } = await compressImageFile(file, { maxDim: 1280, quality: 0.85 });
+    await setPhoto(dataUrl);
+  }
+
+  function render() {
+    const jobsWithPhotos = store.state.jobs.filter(j => (j.photos || []).length);
+    const hasPhoto = Boolean(s.img);
+    const matched = s.colors.map(c => ({ ...c, match: matchColorSlot(c.hex, prefs) }));
+
+    showModal('🎨 Palette from Photo', `
+      <div class="stack-md" id="pfp-root">
+        ${!hasPhoto ? `
+          <div class="panel-inset stack-md" style="text-align:center; padding:22px;">
+            <p style="font-size:14px; font-weight:700;">Extract a miniature color palette from any photo</p>
+            <p style="font-size:12.5px; color:var(--text-muted);">Uses k-means++ with glare removal, backdrop exclusion, and white balance. Paste an image (Ctrl/Cmd+V), upload, or pick a job photo.</p>
+            <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+              <label class="btn btn-primary" style="cursor:pointer;">📷 Take or choose photo
+                <input id="pfp-file" type="file" accept="image/*" class="hidden" />
+              </label>
+              ${jobsWithPhotos.length ? `
+                <select id="pfp-jobphoto" class="select" style="width:auto; min-width:200px;">
+                  <option value="">…or use a job photo</option>
+                  ${jobsWithPhotos.map(j => j.photos.map((ph, i) => `<option value="${esc(j.id)}|${esc(ph.id)}">${esc(j.title)} — photo ${i + 1}</option>`).join('')).join('')}
+                </select>
+              ` : ''}
+            </div>
+            ${s.busy ? `<p class="text-xs" style="color:var(--accent-text);">Analyzing photo…</p>` : ''}
+          </div>
+        ` : `
+          <div id="pfp-vp-mount"></div>
+          <div class="toolbar" style="justify-content:space-between; flex-wrap:wrap; gap:8px;">
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span class="text-xs muted" style="font-weight:700;">COLORS:</span>
+              ${[3, 4, 5, 6].map(n => `<button type="button" data-pfp-count="${n}" class="btn btn-sm ${s.count === n ? 'btn-primary' : 'btn-secondary'}">${n}</button>`).join('')}
+              <span class="badge status-wip" id="pfp-harmony-badge" style="margin-left:6px;">${esc(PE.HARMONY_LABELS[s.harmony] || s.harmony)}</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <button type="button" id="pfp-wb-tap" class="btn btn-sm ${s.wbTap ? 'btn-primary' : 'btn-secondary'}">${s.wbTap ? 'Tap white/grey…' : '💧 White Balance Tap'}</button>
+              <button type="button" id="pfp-wb-auto" class="btn btn-sm ${s.wbMode === 'auto' ? 'btn-soft' : 'btn-secondary'}">Auto WB</button>
+              ${s.wbMode !== 'none' ? `<button type="button" id="pfp-wb-reset" class="btn btn-sm btn-ghost">Reset WB</button>` : ''}
+              <button type="button" id="pfp-change-photo" class="btn btn-sm btn-ghost">Change photo</button>
+            </div>
+          </div>
+
+          ${s.valueCheck ? renderValueCheckHtml(s.valueCheck) : ''}
+
+          <div class="pal-swatch-grid">
+            ${matched.map((c, idx) => `
+              <div class="pal-swatch-card" data-pfp-slot="${idx}">
+                <div class="pal-swatch-hero" style="background:${esc(c.hex)};">
+                  <span class="pal-role-pill">${esc(ROLE_LABELS[c.role] || c.role)}</span>
+                  <span class="pal-role-pill mono">${Math.round(c.share)}%</span>
+                </div>
+                <div class="pal-swatch-body">
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                    <span class="mono" style="font-weight:700;">${esc(c.hex)}</span>
+                    <span class="badge ${c.match.badgeClass}">${esc(c.match.badge)}</span>
+                  </div>
+                  <div class="truncate text-xs muted" title="${esc(c.match.label)}">${esc(c.match.label)}</div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="toolbar" style="justify-content:space-between; flex-wrap:wrap; gap:8px; padding-top:8px; border-top:1px solid var(--border-subtle);">
+            <input id="pfp-name" class="input input-sm" value="${esc(s.name)}" placeholder="Palette name (e.g. Grimdark Ultramarine)" style="flex:1; min-width:180px;" />
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" id="pfp-open-gen" class="btn btn-sm btn-secondary">🎲 Open in Generator</button>
+              <button type="button" id="pfp-shop" class="btn btn-sm btn-secondary">+ Shopping List</button>
+              <button type="button" id="pfp-make-rec" class="btn btn-sm btn-soft">Make Recipe</button>
+              <button type="button" id="pfp-save" class="btn btn-sm btn-primary">Save Palette</button>
+            </div>
+          </div>
+          ${opts.backLabel ? `<button id="pfp-back" type="button" class="btn btn-sm btn-ghost" style="align-self:flex-start;">${esc(opts.backLabel)}</button>` : ''}
+        `}
+      </div>
+    `, { xl: true });
+
+    bind(matched);
+  }
+
+  function bind(matched) {
+    const body = document.getElementById('modal-body');
+    if (s.vp) { s.vp.destroy(); s.vp = null; }
+    body.querySelector('#pfp-file')?.addEventListener('change', e => takeFile(e.target.files?.[0]));
+    body.querySelector('#pfp-jobphoto')?.addEventListener('change', e => {
+      const [jid, phid] = e.target.value.split('|');
+      const job = store.state.jobs.find(j => j.id === jid);
+      const ph = (job?.photos || []).find(p => p.id === phid);
+      if (!ph) return;
+      s.jobId = jid; s.photoId = phid;
+      if (!s.name) s.name = `${job.title} Palette`;
+      setPhoto(ph.dataUrl, ph.lastCrop || null);
+    });
+    const vpMount = body.querySelector('#pfp-vp-mount');
+    if (vpMount && s.img) {
+      s.vp = PV.createPhotoViewport(vpMount, {
+        img: s.img,
+        canvasId: 'pfp-canvas',
+        allowCrop: true,
+        initialCrop: s.userCrop || { x: 0, y: 0, w: 1, h: 1 },
+        showRememberCrop: Boolean(s.jobId && s.photoId),
+        rememberCropDefault: true,
+        renderCanvas: (c, _img, vpOpts) => {
+          const drawImg = vpOpts?.cropMode ? (s.origImg || s.img) : s.img;
+          if (!drawImg) return;
+          const iw = drawImg.naturalWidth || drawImg.width, ih = drawImg.naturalHeight || drawImg.height;
+          const sc = Math.min(1, 900 / Math.max(iw, ih));
+          c.width = Math.round(iw * sc); c.height = Math.round(ih * sc);
+          c.getContext('2d').drawImage(drawImg, 0, 0, c.width, c.height);
+        },
+        onCropApply: async ({ crop, rememberCrop }) => {
+          await applyCrop(crop, rememberCrop);
+          toast('Crop applied & palette refreshed', 'success');
+          render();
+        },
+        onTap: ({ nx, ny, inside }) => {
+          if (!inside || !s.wbTap) return;
+          const ax = Math.min(s.w - 1, Math.max(0, Math.floor(nx * s.w)));
+          const ay = Math.min(s.h - 1, Math.max(0, Math.floor(ny * s.h)));
+          const g = PP.whiteBalanceFromPatch(s.rgba, s.w, s.h, ax, ay, 3);
+          if (!g) return toast('Tap a neutral spot inside the photo', 'error');
+          s.gains = g; s.wbMode = 'tap'; s.wbTap = false;
+          extractPalette();
+          toast('White balance applied', 'success');
+          render();
+        }
+      });
+    }
+
+    body.querySelectorAll('[data-pfp-count]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        s.count = Number(btn.dataset.pfpCount);
+        extractPalette();
+        render();
+      });
+    });
+    body.querySelector('#pfp-wb-tap')?.addEventListener('click', () => { s.wbTap = !s.wbTap; render(); });
+    body.querySelector('#pfp-wb-auto')?.addEventListener('click', () => {
+      const g = PP.whiteBalanceGrayWorld(s.rgba, s.w, s.h);
+      if (!g) return toast('Could not auto-balance this photo', 'error');
+      s.gains = g; s.wbMode = 'auto'; s.wbTap = false;
+      extractPalette(); render();
+    });
+    body.querySelector('#pfp-wb-reset')?.addEventListener('click', () => {
+      s.gains = null; s.wbMode = 'none'; s.wbTap = false;
+      extractPalette(); render();
+    });
+    body.querySelector('#pfp-change-photo')?.addEventListener('click', () => {
+      s.img = null; s.origImg = null; s.colors = []; render();
+    });
+    body.querySelector('#pfp-name')?.addEventListener('input', e => { s.name = e.target.value; });
+    body.querySelector('#pfp-back')?.addEventListener('click', () => { if (opts.onBack) opts.onBack(); else closeModal(); });
+
+    const buildPalObj = () => ({
+      name: s.name.trim() || `Photo Palette ${new Date().toLocaleDateString()}`,
+      source: 'photo',
+      harmony: s.harmony,
+      colors: matched.map(c => ({
+        id: c.id, hex: c.hex, role: c.role, share: c.share, locked: false,
+        paintId: c.match.paintId, matchStatus: c.match.badge
+      })),
+      sourceMeta: { crop: s.userCrop, jobId: s.jobId, photoId: s.photoId }
+    });
+
+    body.querySelector('#pfp-save')?.addEventListener('click', async () => {
+      await savePaletteToStore(buildPalObj());
+      store.recipesFilters.subtab = 'palettes';
+      closeModal();
+      store.notify();
+    });
+    body.querySelector('#pfp-make-rec')?.addEventListener('click', async () => {
+      await makeRecipeFromPalette(buildPalObj(), prefs);
+      closeModal();
+    });
+    body.querySelector('#pfp-shop')?.addEventListener('click', async () => {
+      await addMissingPalettePaintsToShopping(s.colors, prefs);
+      render();
+    });
+    body.querySelector('#pfp-open-gen')?.addEventListener('click', () => {
+      openPaletteGeneratorModal({
+        name: s.name || 'Photo Palette',
+        source: 'photo',
+        colors: s.colors.map(c => ({ ...c, locked: false })),
+        harmony: s.harmony
+      });
+    });
+  }
+
+  function onPaste(e) {
+    if (!document.getElementById('pfp-root')) { document.removeEventListener('paste', onPaste); return; }
+    const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
+    if (!item) return;
+    e.preventDefault();
+    takeFile(item.getAsFile());
+  }
+  document.addEventListener('paste', onPaste);
+
+  if (s.dataUrl) await setPhoto(s.dataUrl, s.userCrop);
+  else render();
+}
+
+// ==========================================================================
+// 5c. Random Palette Generator Modal
+// ==========================================================================
+function openPaletteGeneratorModal(opts = {}) {
+  const prefs = RT.loadMatchPrefs();
+  const s = {
+    editingId: opts.id || null,
+    name: opts.name || '',
+    source: opts.source || 'generator',
+    count: Math.max(3, Math.min(6, (opts.colors && opts.colors.length) || Number(opts.count) || 4)),
+    requestedHarmony: opts.harmony && PE.HARMONY_KEYS.includes(opts.harmony) ? opts.harmony : 'any',
+    harmony: opts.harmony || 'complementary',
+    colors: [],
+    selectedIdx: 0,
+    valueCheck: null
+  };
+
+  if (Array.isArray(opts.colors) && opts.colors.length >= 3) {
+    s.colors = PE.assign603010Roles(opts.colors.slice(0, 6).map((c, i) => ({
+      id: c.id || uid('pcol'),
+      hex: normalizeHex(typeof c === 'string' ? c : c.hex),
+      locked: !!(c && c.locked),
+      role: c.role || (i === 0 ? 'primary' : i === 1 ? 'secondary' : 'accent')
+    })));
+    s.harmony = PE.classifyHarmony(s.colors.map(c => c.hex));
+    s.valueCheck = PE.checkPaletteValueContrast(s.colors.map(c => c.hex));
+  } else {
+    reroll();
+  }
+
+  function reroll(variation = null) {
+    const res = PE.generatePalette({
+      count: s.count,
+      harmony: s.requestedHarmony,
+      existing: s.colors,
+      variation
+    });
+    s.colors = res.colors;
+    s.harmony = res.harmony;
+    s.valueCheck = res.valueCheck;
+    if (s.selectedIdx >= s.colors.length) s.selectedIdx = 0;
+  }
+
+  function applyVariation(variation) {
+    const next = PE.applyPaletteVariation(s.colors, variation);
+    s.colors = PE.assign603010Roles(next);
+    s.harmony = PE.classifyHarmony(s.colors.map(c => c.hex));
+    s.valueCheck = PE.checkPaletteValueContrast(s.colors.map(c => c.hex));
+  }
+
+  function toggleLock(idx) {
+    if (s.colors[idx]) {
+      s.colors[idx].locked = !s.colors[idx].locked;
+      s.selectedIdx = idx;
+    }
+  }
+
+  function loadSeed(val) {
+    if (!val) return;
+    const [kind, id] = val.split(':');
+    if (kind === 'pal') {
+      const pal = (store.state.palettes || []).find(p => p.id === id);
+      if (!pal || !pal.colors?.length) return;
+      s.name = `${pal.name} (remix)`;
+      s.count = Math.max(3, Math.min(6, pal.colors.length));
+      s.colors = PE.assign603010Roles(pal.colors.slice(0, 6).map(c => ({ ...c, id: uid('pcol'), locked: false })));
+      s.harmony = PE.classifyHarmony(s.colors.map(c => c.hex));
+      s.valueCheck = PE.checkPaletteValueContrast(s.colors.map(c => c.hex));
+    } else if (kind === 'rec') {
+      const rec = (store.state.recipes || []).find(r => r.id === id);
+      if (!rec) return;
+      const hexes = [];
+      for (const sec of rec.sections || []) {
+        for (const st of sec.steps || []) {
+          const p = store.getPaint(st.paintId || st.components?.[0]?.paintId);
+          if (p && p.hex && !hexes.includes(normalizeHex(p.hex))) hexes.push(normalizeHex(p.hex));
+          if (hexes.length >= 6) break;
+        }
+        if (hexes.length >= 6) break;
+      }
+      if (hexes.length < 3) return toast('Recipe has fewer than 3 distinct paint colors', 'error');
+      s.name = `${rec.name} Palette`;
+      s.count = hexes.length;
+      s.colors = PE.assign603010Roles(hexes.map(hex => ({ id: uid('pcol'), hex, locked: false })));
+      s.harmony = PE.classifyHarmony(s.colors.map(c => c.hex));
+      s.valueCheck = PE.checkPaletteValueContrast(s.colors.map(c => c.hex));
+    }
+  }
+
+  function render() {
+    const matched = s.colors.map(c => ({ ...c, match: matchColorSlot(c.hex, prefs) }));
+    const savedPals = store.state.palettes || [];
+    const recs = store.state.recipes || [];
+
+    showModal('🎲 Palette Generator', `
+      <div class="stack-md" id="pg-root">
+        <div class="toolbar" style="justify-content:space-between; flex-wrap:wrap; gap:8px;">
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span class="text-xs muted" style="font-weight:700;">COUNT:</span>
+            ${[3, 4, 5, 6].map(n => `<button type="button" data-pg-count="${n}" class="btn btn-sm ${s.count === n ? 'btn-primary' : 'btn-secondary'}">${n}</button>`).join('')}
+            <select id="pg-harmony" class="select select-sm" style="width:auto;" aria-label="Harmony mode">
+              <option value="any" ${s.requestedHarmony === 'any' ? 'selected' : ''}>Any Harmony</option>
+              ${PE.HARMONY_KEYS.map(k => `<option value="${k}" ${s.requestedHarmony === k ? 'selected' : ''}>${esc(PE.HARMONY_LABELS[k])}</option>`).join('')}
+            </select>
+            <span class="badge status-wip" id="pg-harmony-label">${esc(PE.HARMONY_LABELS[s.harmony] || s.harmony)}</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <select id="pg-seed" class="select select-sm" style="width:auto; max-width:200px;" aria-label="Seed from saved palette or recipe">
+              <option value="">Seed from…</option>
+              ${savedPals.length ? `<optgroup label="Saved Palettes">${savedPals.map(p => `<option value="pal:${esc(p.id)}">${esc(p.name)}</option>`).join('')}</optgroup>` : ''}
+              ${recs.length ? `<optgroup label="Recipes">${recs.slice(0, 20).map(r => `<option value="rec:${esc(r.id)}">${esc(r.name)}</option>`).join('')}</optgroup>` : ''}
+            </select>
+            <button type="button" id="pg-reroll" class="btn btn-sm btn-primary" title="Shortcut: Space">🎲 Reroll</button>
+          </div>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <span class="text-xs muted" style="font-weight:700;">VARIATIONS:</span>
+          ${Object.entries(PE.VARIATION_LABELS).map(([k, lbl]) =>
+            `<button type="button" data-pg-var="${k}" class="btn btn-sm btn-secondary">${esc(lbl)}</button>`
+          ).join('')}
+          <span class="text-xs muted" style="margin-left:auto;">Shortcuts: <kbd>Space</kbd> Reroll · <kbd>L</kbd> Lock selected</span>
+        </div>
+
+        ${s.valueCheck ? renderValueCheckHtml(s.valueCheck) : ''}
+
+        <div class="pal-swatch-grid">
+          ${matched.map((c, idx) => `
+            <div class="pal-swatch-card ${c.locked ? 'is-locked' : ''} ${idx === s.selectedIdx ? 'is-selected' : ''}" data-pg-card="${idx}">
+              <div class="pal-swatch-hero" style="background:${esc(c.hex)};">
+                <span class="pal-role-pill">${esc(ROLE_LABELS[c.role] || c.role)}</span>
+                <button type="button" class="pal-lock-btn ${c.locked ? 'active' : ''}" data-pg-lock="${idx}" title="${c.locked ? 'Unlock swatch (L)' : 'Lock swatch (L)'}" aria-label="${c.locked ? 'Unlock' : 'Lock'} swatch ${idx + 1}">
+                  ${c.locked ? '🔒' : '🔓'}
+                </button>
+              </div>
+              <div class="pal-swatch-body">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                  <input type="color" data-pg-color="${idx}" value="${esc(c.hex.toLowerCase())}" aria-label="Adjust swatch ${idx + 1} color" style="width:28px; height:24px; border:0; background:none; padding:0; cursor:pointer;" />
+                  <span class="mono" style="font-weight:700; flex:1;">${esc(c.hex)}</span>
+                  <span class="badge ${c.match.badgeClass}">${esc(c.match.badge)}</span>
+                </div>
+                <div class="truncate text-xs muted" title="${esc(c.match.label)}">${esc(c.match.label)}</div>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="toolbar" style="justify-content:space-between; flex-wrap:wrap; gap:8px; padding-top:8px; border-top:1px solid var(--border-subtle);">
+          <input id="pg-name" class="input input-sm" value="${esc(s.name)}" placeholder="Palette name (e.g. Emerald & Brass)" style="flex:1; min-width:180px;" />
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" id="pg-share" class="btn btn-sm btn-secondary">📱 Share / QR</button>
+            <button type="button" id="pg-shop" class="btn btn-sm btn-secondary">+ Shopping List</button>
+            <button type="button" id="pg-make-rec" class="btn btn-sm btn-soft">Make Recipe</button>
+            <button type="button" id="pg-save" class="btn btn-sm btn-primary">${s.editingId ? 'Update Palette' : 'Save Palette'}</button>
+          </div>
+        </div>
+      </div>
+    `, { xl: true });
+
+    bind(matched);
+  }
+
+  function bind(matched) {
+    const body = document.getElementById('modal-body');
+    body.querySelectorAll('[data-pg-count]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        s.count = Number(btn.dataset.pgCount);
+        reroll();
+        render();
+      });
+    });
+    body.querySelector('#pg-harmony')?.addEventListener('change', e => {
+      s.requestedHarmony = e.target.value;
+      reroll();
+      render();
+    });
+    body.querySelector('#pg-seed')?.addEventListener('change', e => {
+      if (!e.target.value) return;
+      loadSeed(e.target.value);
+      render();
+    });
+    body.querySelector('#pg-reroll')?.addEventListener('click', () => { reroll(); render(); });
+    body.querySelectorAll('[data-pg-var]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        applyVariation(btn.dataset.pgVar);
+        render();
+      });
+    });
+    body.querySelectorAll('[data-pg-card]').forEach(card => {
+      card.addEventListener('click', e => {
+        if (e.target.closest('[data-pg-lock]') || e.target.closest('[data-pg-color]')) return;
+        s.selectedIdx = Number(card.dataset.pgCard);
+        render();
+      });
+    });
+    body.querySelectorAll('[data-pg-lock]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        toggleLock(Number(btn.dataset.pgLock));
+        render();
+      });
+    });
+    body.querySelectorAll('[data-pg-color]').forEach(inp => {
+      inp.addEventListener('change', () => {
+        const idx = Number(inp.dataset.pgColor);
+        if (s.colors[idx]) {
+          s.colors[idx].hex = normalizeHex(inp.value);
+          s.colors[idx].locked = true;
+          s.harmony = PE.classifyHarmony(s.colors.map(c => c.hex));
+          s.valueCheck = PE.checkPaletteValueContrast(s.colors.map(c => c.hex));
+          render();
+        }
+      });
+    });
+    body.querySelector('#pg-name')?.addEventListener('input', e => { s.name = e.target.value; });
+
+    const buildPalObj = () => ({
+      name: s.name.trim() || `${PE.HARMONY_LABELS[s.harmony] || 'Custom'} Palette`,
+      source: s.source,
+      harmony: s.harmony,
+      colors: matched.map(c => ({
+        id: c.id, hex: c.hex, role: c.role, share: c.share || c.targetShare || 0, locked: !!c.locked,
+        paintId: c.match.paintId, matchStatus: c.match.badge
+      }))
+    });
+
+    body.querySelector('#pg-save')?.addEventListener('click', async () => {
+      await savePaletteToStore(buildPalObj(), s.editingId);
+      store.recipesFilters.subtab = 'palettes';
+      closeModal();
+      store.notify();
+    });
+    body.querySelector('#pg-make-rec')?.addEventListener('click', async () => {
+      await makeRecipeFromPalette(buildPalObj(), prefs);
+      closeModal();
+    });
+    body.querySelector('#pg-shop')?.addEventListener('click', async () => {
+      await addMissingPalettePaintsToShopping(s.colors, prefs);
+      render();
+    });
+    body.querySelector('#pg-share')?.addEventListener('click', () => {
+      __modules['src/utils/recipeShare.js'].openSharePaletteModal(buildPalObj());
+    });
+  }
+
+  // Keyboard shortcuts: Space to reroll, L to lock selected swatch (ignored while typing)
+  function onKeyDown(e) {
+    if (!document.getElementById('pg-root')) { document.removeEventListener('keydown', onKeyDown); return; }
+    const tag = (e.target?.tagName || '').toUpperCase();
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
+    if (e.code === 'Space' || e.key === ' ') {
+      e.preventDefault();
+      reroll();
+      render();
+    } else if (e.key === 'l' || e.key === 'L') {
+      e.preventDefault();
+      toggleLock(s.selectedIdx);
+      render();
+    }
+  }
+  document.addEventListener('keydown', onKeyDown);
+
+  render();
+}
+
+return {
+  openPaletteFromPhotoModal,
+  openPaletteGeneratorModal,
+  savePaletteToStore,
+  makeRecipeFromPalette,
+  addMissingPalettePaintsToShopping
+};
+})();
+
 // --- Module: src/views/recipesView.js ---
 __modules['src/views/recipesView.js'] = (function () {
 // ==========================================================================
@@ -19058,11 +21032,62 @@ function openDryTimeSettingsModal() {
   });
 }
 
+function renderSavedPalettesHtml(palettes) {
+  const PE = __modules['src/utils/paletteEngine.js'];
+  if (!palettes.length) {
+    return `
+      <div class="empty-state">
+        <p style="font-size:15px; font-weight:700; color:var(--text-primary); margin-bottom:6px;">No saved palettes yet</p>
+        <p style="font-size:13px; margin-bottom:14px;">Extract a palette from any miniature photo or roll one in the Palette Generator.</p>
+        <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+          <button type="button" id="btn-empty-pal-photo" class="btn btn-soft">🎨 Palette from Photo</button>
+          <button type="button" id="btn-empty-pal-gen" class="btn btn-primary">🎲 Palette Generator</button>
+        </div>
+      </div>
+    `;
+  }
+  return `
+    <div id="saved-palettes-grid" class="pal-saved-grid">
+      ${palettes.map(pal => {
+        const colors = pal.colors || [];
+        const vc = PE.checkPaletteValueContrast(colors.map(c => c.hex));
+        return `
+          <div class="pal-saved-card" data-pal-card="${esc(pal.id)}">
+            <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
+              <div style="min-width:0;">
+                <p class="truncate" style="font-size:14px; font-weight:700;">${esc(pal.name)}</p>
+                <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:4px;">
+                  <span class="badge status-wip">${esc(PE.HARMONY_LABELS[pal.harmony] || pal.harmony)}</span>
+                  <span class="pill-meta">${esc(pal.source || 'generator')}</span>
+                  <span class="badge ${vc.flat ? 'stock-out' : 'stock-in_stock'}">ΔL ${vc.spreadL}</span>
+                </div>
+              </div>
+              <button type="button" data-pal-del="${esc(pal.id)}" class="btn btn-sm btn-ghost" style="color:var(--rose);" title="Delete palette">✕</button>
+            </div>
+            <div class="pal-strip">
+              ${colors.map(c => `<div style="background:${esc(c.hex)};" title="${esc(c.hex)} (${esc(c.role || '')})"></div>`).join('')}
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              ${colors.map(c => `<span class="mono text-xs pill-meta" style="display:inline-flex; align-items:center; gap:4px;"><span class="swatch-dot" style="background:${esc(c.hex)}; width:10px; height:10px;"></span>${esc(c.hex)}</span>`).join('')}
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:auto; padding-top:6px; border-top:1px solid var(--border-subtle);">
+              <button type="button" data-pal-open="${esc(pal.id)}" class="btn btn-sm btn-secondary" style="flex:1;">🎲 Open in Generator</button>
+              <button type="button" data-pal-rec="${esc(pal.id)}" class="btn btn-sm btn-soft">Make Recipe</button>
+              <button type="button" data-pal-share="${esc(pal.id)}" class="btn btn-sm btn-secondary" title="Share via Link or QR">📱 Share</button>
+            </div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
 function renderRecipesView() {
   const root = document.getElementById('view-recipes');
   if (!root) return;
 
   const rf = store.recipesFilters;
+  if (!rf.subtab) rf.subtab = 'recipes';
   const q = rf.search.trim().toLowerCase();
 
   const filtered = store.state.recipes.filter(r => {
@@ -19074,6 +21099,13 @@ function renderRecipesView() {
     return true;
   });
 
+  const allPalettes = Array.isArray(store.state.palettes) ? store.state.palettes : [];
+  const filteredPalettes = allPalettes.filter(pal => {
+    if (!q) return true;
+    const hay = [pal.name, pal.harmony, pal.source, pal.notes, ...(pal.colors || []).map(c => c.hex)].join(' ').toLowerCase();
+    return hay.includes(q);
+  });
+
   if (!studioSelectedId || !filtered.some(r => r.id === studioSelectedId)) {
     studioSelectedId = filtered[0]?.id || null;
   }
@@ -19082,17 +21114,13 @@ function renderRecipesView() {
   root.innerHTML = `
     <div class="stack-md">
       <div class="toolbar" style="justify-content:space-between;">
-        <div class="toolbar" style="flex:1;">
-          <div class="search-wrap">
-            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-            <input id="rec-search-in" type="search" value="${esc(rf.search)}" placeholder="Search schemes, notes, or tags..." class="input" />
-          </div>
-          <select id="rec-folder-sel" class="select" style="width:auto; min-width:165px;">
-            <option value="all">All Folders</option>
-            ${store.state.folders.map(f => `<option value="${esc(f.id)}" ${rf.folder === f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}
-          </select>
+        <div class="toolbar" style="gap:6px;">
+          <button type="button" data-rec-subtab="recipes" class="btn btn-sm ${rf.subtab === 'recipes' ? 'btn-primary' : 'btn-secondary'}">Recipes (${store.state.recipes.length})</button>
+          <button type="button" data-rec-subtab="palettes" class="btn btn-sm ${rf.subtab === 'palettes' ? 'btn-primary' : 'btn-secondary'}">🎨 Saved Palettes (${allPalettes.length})</button>
         </div>
         <div class="toolbar">
+          <button id="btn-palette-from-photo" type="button" class="btn btn-sm btn-soft" title="Extract a 3–6 paint color palette from a photo">🎨 Palette from Photo</button>
+          <button id="btn-palette-generator" type="button" class="btn btn-sm btn-soft" title="Generate and remix color-theory paint palettes">🎲 Palette Generator</button>
           <button id="btn-paste-recipe" type="button" class="btn btn-sm btn-soft" title="Paste plain-language paint notes or tutorial text to build a recipe">Text</button>
           <button id="btn-photo-recipe" type="button" class="btn btn-sm btn-soft" title="Build a recipe from a photo of a painted miniature">📷 From Photo</button>
           <button id="btn-blend-ladder" type="button" class="btn btn-sm btn-soft" title="Mix two paints into an even shadow-to-highlight ladder">🎚 Blend Ladder</button>
@@ -19107,7 +21135,22 @@ function renderRecipesView() {
         </div>
       </div>
 
-      ${filtered.length ? (() => {
+      <div class="toolbar" style="justify-content:space-between;">
+        <div class="toolbar" style="flex:1;">
+          <div class="search-wrap">
+            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+            <input id="rec-search-in" type="search" value="${esc(rf.search)}" placeholder="${rf.subtab === 'palettes' ? 'Search saved palettes, harmonies, or hex…' : 'Search schemes, notes, or tags...'}" class="input" />
+          </div>
+          ${rf.subtab === 'recipes' ? `
+            <select id="rec-folder-sel" class="select" style="width:auto; min-width:165px;">
+              <option value="all">All Folders</option>
+              ${store.state.folders.map(f => `<option value="${esc(f.id)}" ${rf.folder === f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}
+            </select>
+          ` : ''}
+        </div>
+      </div>
+
+      ${rf.subtab === 'palettes' ? renderSavedPalettesHtml(filteredPalettes) : (filtered.length ? (() => {
         const stepProfiles = store.getStepTimeProfiles();
         return `
         <div class="recipes-studio-grid">
@@ -19154,12 +21197,19 @@ function renderRecipesView() {
           <p style="font-weight:600;">No paint recipes match your filter</p>
           <p style="font-size:12.5px; color:var(--text-muted);">Build multi-part schemes with custom mix ratios, or tap <strong>Text</strong> to turn plain notes into a recipe.</p>
         </div>
-      `}
+      `)}
     </div>
   `;
 
+  root.querySelectorAll('[data-rec-subtab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      store.recipesFilters.subtab = btn.dataset.recSubtab;
+      renderRecipesView();
+    });
+  });
+
   const searchIn = document.getElementById('rec-search-in');
-  searchIn.addEventListener('input', e => {
+  searchIn?.addEventListener('input', e => {
     store.recipesFilters.search = e.target.value;
     const pos = e.target.selectionStart;
     renderRecipesView();
@@ -19167,10 +21217,43 @@ function renderRecipesView() {
     if (nextIn) { nextIn.focus(); nextIn.setSelectionRange(pos, pos); }
   });
 
-  document.getElementById('rec-folder-sel').addEventListener('change', e => {
+  document.getElementById('rec-folder-sel')?.addEventListener('change', e => {
     store.recipesFilters.folder = e.target.value;
     renderRecipesView();
   });
+
+  const openPalFromPhoto = () => __modules['src/views/paletteTools.js'].openPaletteFromPhotoModal();
+  const openPalGen = (opts) => __modules['src/views/paletteTools.js'].openPaletteGeneratorModal(opts);
+  document.getElementById('btn-palette-from-photo')?.addEventListener('click', openPalFromPhoto);
+  document.getElementById('btn-palette-generator')?.addEventListener('click', () => openPalGen());
+  document.getElementById('btn-empty-pal-photo')?.addEventListener('click', openPalFromPhoto);
+  document.getElementById('btn-empty-pal-gen')?.addEventListener('click', () => openPalGen());
+
+  root.querySelectorAll('[data-pal-open]').forEach(btn => btn.addEventListener('click', () => {
+    const pal = (store.state.palettes || []).find(p => p.id === btn.dataset.palOpen);
+    if (pal) openPalGen(pal);
+  }));
+  root.querySelectorAll('[data-pal-rec]').forEach(btn => btn.addEventListener('click', async () => {
+    const pal = (store.state.palettes || []).find(p => p.id === btn.dataset.palRec);
+    if (!pal) return;
+    const RT = __modules['src/state/recipeTools.js'];
+    const rec = await __modules['src/views/paletteTools.js'].makeRecipeFromPalette(pal, RT.loadMatchPrefs());
+    if (rec) { store.recipesFilters.subtab = 'recipes'; studioSelectedId = rec.id; renderRecipesView(); }
+  }));
+  root.querySelectorAll('[data-pal-share]').forEach(btn => btn.addEventListener('click', () => {
+    const pal = (store.state.palettes || []).find(p => p.id === btn.dataset.palShare);
+    if (pal) __modules['src/utils/recipeShare.js'].openSharePaletteModal(pal);
+  }));
+  root.querySelectorAll('[data-pal-del]').forEach(btn => btn.addEventListener('click', async () => {
+    const id = btn.dataset.palDel;
+    const pal = (store.state.palettes || []).find(p => p.id === id);
+    if (!pal) return;
+    store.pushUndo(`Delete palette "${pal.name}"`);
+    store.state.palettes = (store.state.palettes || []).filter(p => p.id !== id);
+    await store.persist();
+    store.notify();
+    toast(`Deleted palette "${pal.name}"`, 'info');
+  }));
 
   document.getElementById('btn-paste-recipe').addEventListener('click', () => openPasteTextRecipeModal(activeRec?.id || null));
 
@@ -19188,6 +21271,7 @@ function renderRecipesView() {
       sections: [{ id: uid('sec'), partName: 'Main Armor / Body', steps: [] }]
     };
     store.state.recipes.unshift(fresh);
+    store.recipesFilters.subtab = 'recipes';
     store.recipesFilters.search = '';
     studioSelectedId = fresh.id;
     pendingFocusRecName = true;
@@ -19221,7 +21305,7 @@ function renderRecipesView() {
     });
   });
 
-  if (activeRec) {
+  if (rf.subtab === 'recipes' && activeRec) {
     bindStudioEditorEvents(activeRec);
   }
 
@@ -23238,13 +25322,8 @@ async function openPhotoStudioModal(jobId, photoId) {
 
         <!-- Interactive Canvas Stage -->
         <div class="studio-stage">
-          <div id="studio-wrap" class="studio-canvas-wrap" style="cursor:crosshair;">
-            <canvas id="studio-canvas"></canvas>
-            ${(photo.pins || []).map((pin, idx) => `
-              <button type="button" data-st-pin="${esc(pin.id)}" class="pin-marker ${activePinId === pin.id ? 'active' : ''}" style="left:${pin.x * 100}%; top:${pin.y * 100}%;" title="${esc(pin.label || 'Pin ' + (idx + 1))}">
-                ${idx + 1}
-              </button>
-            `).join('')}
+          <div id="studio-wrap" class="studio-canvas-wrap" style="width:100%;">
+            <div id="studio-vp-mount"></div>
           </div>
         </div>
 
@@ -23356,16 +25435,56 @@ async function openPhotoStudioModal(jobId, photoId) {
         ` : ''}
 
         <div style="display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap;">
+          <button id="st-palette-photo" type="button" class="btn btn-secondary" title="Extract a 3–6 paint color palette from this photo">🎨 Palette from Photo</button>
           <button id="st-photo-recipe" type="button" class="btn btn-soft" title="Tap the parts of this photo and get a recipe from your paints">📷 Build Recipe from This Photo</button>
           <button id="st-back-job" type="button" class="btn btn-primary">← Back to Job Details</button>
         </div>
       </div>
     `, { xl: true });
 
-    const canvas = document.getElementById('studio-canvas');
-    if (canvas) renderFilteredPhotoToCanvas(canvas, img, filterMode);
-
     const body = document.getElementById('modal-body');
+    const vpMount = body.querySelector('#studio-vp-mount');
+    let studioVp = null;
+    const renderStudioPins = () => {
+      if (!studioVp) return;
+      studioVp.pinsLayer.innerHTML = (photo.pins || []).map((pin, idx) => {
+        const pt = studioVp.imageNormToStage(pin.x, pin.y);
+        return `<button type="button" data-st-pin="${esc(pin.id)}" class="pin-marker studio-pin ${activePinId === pin.id ? 'active' : ''}" style="left:${pt.x}px; top:${pt.y}px;" title="${esc(pin.label || 'Pin ' + (idx + 1))}">${idx + 1}</button>`;
+      }).join('');
+    };
+    if (vpMount) {
+      const PV = __modules['src/views/photoViewport.js'];
+      studioVp = PV.createPhotoViewport(vpMount, {
+        img,
+        canvasId: 'studio-canvas',
+        allowCrop: false,
+        renderCanvas: (c) => renderFilteredPhotoToCanvas(c, img, filterMode),
+        onTransform: () => renderStudioPins(),
+        onTap: async ({ nx, ny, inside }) => {
+          if (!inside) return;
+          if (toolMode === 'eyedropper') {
+            sampledHex = sampleImageHexAtNormalizedPoint(img, nx, ny, 2);
+            renderStudioModal();
+          } else {
+            photo.pins = photo.pins || [];
+            const newPin = {
+              id: uid('pin'),
+              x: Number(nx.toFixed(4)),
+              y: Number(ny.toFixed(4)),
+              label: `Area ${photo.pins.length + 1}`,
+              sectionId: allSections[0]?.id || '',
+              paintId: ''
+            };
+            photo.pins.push(newPin);
+            activePinId = newPin.id;
+            await store.persist();
+            renderStudioModal();
+          }
+        }
+      });
+      renderStudioPins();
+    }
+
     body.querySelectorAll('[data-st-tool]').forEach(btn => {
       btn.addEventListener('click', () => {
         toolMode = btn.dataset.stTool;
@@ -23380,35 +25499,24 @@ async function openPhotoStudioModal(jobId, photoId) {
       });
     });
 
-    canvas?.addEventListener('click', async e => {
-      const rect = canvas.getBoundingClientRect();
-      const nx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-      const ny = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
-
-      if (toolMode === 'eyedropper') {
-        sampledHex = sampleImageHexAtNormalizedPoint(img, nx, ny, 2);
-        renderStudioModal();
-      } else {
-        photo.pins = photo.pins || [];
-        const newPin = {
-          id: uid('pin'),
-          x: Number(nx.toFixed(4)),
-          y: Number(ny.toFixed(4)),
-          label: `Area ${photo.pins.length + 1}`,
-          sectionId: allSections[0]?.id || '',
-          paintId: ''
-        };
-        photo.pins.push(newPin);
-        activePinId = newPin.id;
-        await store.persist();
-        renderStudioModal();
-      }
+    document.getElementById('st-palette-photo')?.addEventListener('click', () => {
+      __modules['src/views/paletteTools.js']?.openPaletteFromPhotoModal({
+        dataUrl: photo.dataUrl,
+        jobId,
+        photoId,
+        initialCrop: photo.lastCrop || null,
+        name: `${job.title} Palette`,
+        backLabel: '← Back to Photo Studio',
+        onBack: () => openPhotoStudioModal(jobId, photoId)
+      });
     });
 
     document.getElementById('st-photo-recipe')?.addEventListener('click', () => {
       __modules['src/views/photoRecipe.js'].openPhotoRecipeWizard({
         dataUrl: photo.dataUrl,
         jobId,
+        photoId,
+        initialCrop: photo.lastCrop || null,
         name: `${job.title} (from photo)`,
         backLabel: '← Back to Photo Studio',
         onBack: () => openPhotoStudioModal(jobId, photoId)
@@ -25804,9 +27912,17 @@ async function bootstrap() {
   registerPwaServiceWorker();
   startSyncWatchers();
 
-  const handleSharedHash = () => __modules['src/utils/recipeShare.js'].checkIncomingSharedRecipe({
-    onImported: () => switchTab('recipes')
-  });
+  const handleSharedHash = async () => {
+    const shareMod = __modules['src/utils/recipeShare.js'];
+    const handledRecipe = await shareMod.checkIncomingSharedRecipe({
+      onImported: () => { store.recipesFilters.subtab = 'recipes'; switchTab('recipes'); }
+    });
+    if (!handledRecipe) {
+      await shareMod.checkIncomingSharedPalette({
+        onImported: () => { store.recipesFilters.subtab = 'palettes'; switchTab('recipes'); }
+      });
+    }
+  };
   await handleSharedHash();
   window.addEventListener('hashchange', handleSharedHash);
 }

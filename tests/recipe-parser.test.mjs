@@ -9,13 +9,13 @@ function loadModules() {
 
   const loadSlice = (startMarker, endMarker) => {
     const start = html.indexOf(startMarker);
-    const end = html.indexOf(endMarker);
-    if (start < 0 || end < 0) throw new Error(`Missing slice ${startMarker} -> ${endMarker}`);
+    const end = endMarker ? html.indexOf(endMarker) : html.indexOf('// --- Module:', start + startMarker.length);
+    if (start < 0 || end < 0) throw new Error(`Missing slice ${startMarker} -> ${endMarker || 'next module'}`);
     new Function('__modules', html.slice(start, end))(modules);
   };
 
   loadSlice('// --- Module: src/data/masterPaints.js ---', '// --- Module: src/data/presetRecipes.js ---');
-  loadSlice('// --- Module: src/utils/recipeParser.js ---', '// --- Module: src/views/recipesView.js ---');
+  loadSlice('// --- Module: src/utils/recipeParser.js ---');
   return {
     MASTER_PAINTS: modules['src/data/masterPaints.js'].MASTER_PAINTS,
     ...modules['src/utils/recipeParser.js']

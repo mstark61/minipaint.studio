@@ -45,6 +45,9 @@ function baseState() {
       }
     ],
     shoppingExtras: [],
+    palettes: [
+      { id: 'pal_1', name: 'Ultramarine Triad', source: 'generator', harmony: 'triadic', notes: '', colors: [{ id: 'c1', hex: '#0D407F', role: 'primary', share: 60, locked: false, paintId: 'pnt_1', matchStatus: 'Owned' }], sourceMeta: {}, createdAt: 1, updatedAt: 1 }
+    ],
     activeTimer: null,
     updatedAt: 1
   };
@@ -88,7 +91,7 @@ function canonical(state) {
   const s = structuredClone(state);
   delete s.syncMeta;
   delete s.updatedAt;
-  for (const coll of ['folders', 'paints', 'recipes', 'jobs', 'shoppingExtras']) {
+  for (const coll of ['folders', 'paints', 'recipes', 'jobs', 'shoppingExtras', 'palettes']) {
     s[coll] = (s[coll] || []).slice().sort((x, y) => String(x.id).localeCompare(String(y.id)));
   }
   for (const j of s.jobs) {
@@ -98,6 +101,7 @@ function canonical(state) {
     for (const k of ['timeLogs', 'photos', 'subAssemblies', 'stepSamples']) j[k] = [...(j[k] || [])].sort((x, y) => x.id.localeCompare(y.id));
     for (const k of Object.keys(j.batchMatrix)) j.batchMatrix[k] = [...j.batchMatrix[k]].sort();
   }
+  for (const pal of s.palettes) delete pal.updatedAt;
   return s;
 }
 
@@ -332,6 +336,27 @@ test('step timestamps (stepDoneAt, batchDoneAt) and stepSamples merge across two
   assert.ok(deepEqual(canonical(a.state), canonical(b.state)));
 });
 
+test('palettes sync across two devices with per-field edits and deletion tombstones', () => {
+  const { a, b } = pair();
+  a.edit(s => {
+    s.palettes.push({ id: 'pal_a', name: 'Crimson Gold', source: 'photo', harmony: 'complementary', notes: '', colors: [{ id: 'ca1', hex: '#B91C1C', role: 'primary', share: 60, locked: false, paintId: '', matchStatus: 'Buy?' }], sourceMeta: {}, createdAt: 10, updatedAt: 10 });
+  });
+  b.edit(s => {
+    s.palettes[0].name = 'Ultramarine Updated';
+  });
+  a.pull(b);
+  b.pull(a);
+  assert.equal(a.state.palettes.length, 2);
+  assert.equal(a.state.palettes.find(p => p.id === 'pal_1').name, 'Ultramarine Updated');
+  assert.ok(b.state.palettes.some(p => p.id === 'pal_a'));
+
+  // Delete pal_a on device B -> stays deleted on device A
+  b.edit(s => { s.palettes = s.palettes.filter(p => p.id !== 'pal_a'); });
+  a.pull(b);
+  assert.equal(a.state.palettes.find(p => p.id === 'pal_a'), undefined);
+  assert.ok(deepEqual(canonical(a.state), canonical(b.state)));
+});
+
 // ---------------------------------------------------------------------------
 // Randomized check: devices converge whatever order they sync in
 // ---------------------------------------------------------------------------
@@ -362,7 +387,10 @@ function randomEdit(d, r, n) {
     s => { const p = pick(s.paints); if (p) p.stock = pick(['in_stock', 'low', 'out']); },
     s => { s.jobs.push({ ...structuredClone(baseState().jobs[1]), id: `job_${d.name}_${n}`, title: `New ${n}`, queueOrder: 100 + n }); },
     s => { if (s.jobs.length > 1) s.jobs.splice(Math.floor(r() * s.jobs.length), 1); },
-    s => { const p = pick(s.paints); if (p) p.hex = '#' + Math.floor(r() * 0xffffff).toString(16).padStart(6, '0'); }
+    s => { const p = pick(s.paints); if (p) p.hex = '#' + Math.floor(r() * 0xffffff).toString(16).padStart(6, '0'); },
+    s => { s.palettes = s.palettes || []; s.palettes.push({ id: `pal_${d.name}_${n}`, name: `Pal ${n}`, source: 'generator', harmony: pick(['complementary', 'triadic', 'analogous']), notes: '', colors: [{ id: `c_${n}`, hex: '#2563EB', role: 'primary', share: 60, locked: false, paintId: '', matchStatus: 'Owned' }], sourceMeta: {}, createdAt: n, updatedAt: n }); },
+    s => { const pal = pick(s.palettes || []); if (pal) pal.name = `Renamed ${n}`; },
+    s => { if (s.palettes && s.palettes.length > 1) s.palettes.splice(Math.floor(r() * s.palettes.length), 1); }
   ];
   d.edit(pick(ops));
 }
