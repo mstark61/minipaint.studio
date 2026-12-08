@@ -2277,7 +2277,7 @@ body.ra-open { overflow: hidden; }
       </button>
       <button id="btn-open-desk-mobile" type="button" class="mobile-nav-btn" style="color:var(--accent-text);">
         <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
-        <span>Desk</span>
+        <span>Focus</span>
       </button>
       <button type="button" data-nav-tab="recipes" class="mobile-nav-btn">
         <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
@@ -12373,6 +12373,13 @@ function getSessionToolsState() {
   return sessionTools;
 }
 
+// Pomodoro is switched off in the UI (see "Pomodoro (switched off)" in the
+// Focus view). The engine below still runs any block already in progress.
+const POMODORO_FLAG_KEY = 'minipaint_feature_pomodoro';
+function isPomodoroEnabled() {
+  try { return localStorage.getItem(POMODORO_FLAG_KEY) === '1'; } catch { return false; }
+}
+
 function getPomodoroPrefs() {
   return { ...sessionTools.pomodoroPrefs };
 }
@@ -12908,6 +12915,7 @@ if (typeof document !== 'undefined') {
     stopAndLogTimer,
     discardTimer,
     getSessionToolsState,
+    isPomodoroEnabled,
     getPomodoroPrefs,
     savePomodoroPrefs,
     startPomodoro,
@@ -15917,7 +15925,7 @@ const { uid } = __modules['src/db/storage.js'];
 const { store, STATUS_FLOW, STATUS_LABELS, STOCK_LABELS, formatHMS, formatMinutes, esc, toast, showModal, closeModal } = __modules['src/state/store.js'];
 const {
   getActiveTimerElapsedMs, startTimerForJob, pauseTimer, resumeTimer, stopAndLogTimer,
-  getSessionToolsState, getPomodoroPrefs, savePomodoroPrefs, startPomodoro, skipPomodoroBreak, stopPomodoro,
+  getSessionToolsState, isPomodoroEnabled, getPomodoroPrefs, savePomodoroPrefs, startPomodoro, skipPomodoroBreak, stopPomodoro,
   startFixedCountdown, cancelFixedCountdown, getCountdownRemainingMs, getPomodoroRemainingMs,
   setActivePlan, setActivePlanIndex, clearActivePlan, describeTimeLeft, formatCountdownMMSS
 } = __modules['src/state/timer.js'];
@@ -16092,12 +16100,12 @@ async function handleVoicePhrase(phrase) {
       return;
     }
   }
-  if (phrase.includes('start pomodoro') || phrase.includes('begin pomodoro')) {
+  if (isPomodoroEnabled() && (phrase.includes('start pomodoro') || phrase.includes('begin pomodoro'))) {
     await startPomodoro({ jobId: job.id });
     renderDeskOverlay();
     return;
   }
-  if (phrase.includes('skip break')) {
+  if (isPomodoroEnabled() && phrase.includes('skip break')) {
     await skipPomodoroBreak();
     renderDeskOverlay();
     return;
@@ -16755,35 +16763,7 @@ async function renderDeskOverlay() {
                   </div>
                 ` : ''}
 
-                <div id="desk-pomodoro-box" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border-subtle);" class="stack-sm">
-                  <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
-                    <span style="font-size:11.5px; font-weight:700; color:var(--text-muted); text-transform:uppercase;">🍅 Pomodoro Focus</span>
-                    ${pomo ? `
-                      <div style="display:flex; align-items:center; gap:6px;">
-                        <span class="badge ${pomo.phase === 'break' ? 'stock-low' : 'status-wip'}">
-                          ${pomo.phase === 'break' ? '☕ Break' : `🍅 Block #${pomo.blockCount || 1}`} · <span id="desk-pomo-clock" class="mono">${formatCountdownMMSS(getPomodoroRemainingMs())}</span>
-                        </span>
-                        ${pomo.phase === 'break' ? `<button id="desk-pomo-skip" type="button" class="btn btn-sm btn-soft" style="min-height:28px; padding:0 8px;">Skip Break</button>` : ''}
-                        <button id="desk-pomo-stop" type="button" class="btn btn-sm btn-ghost" style="min-height:28px; padding:0 8px; color:var(--text-muted);">Stop</button>
-                      </div>
-                    ` : `
-                      <div style="display:flex; gap:5px; flex-wrap:wrap;">
-                        <button type="button" data-pomo-preset="25:5" class="btn btn-sm ${prefs.workMin === 25 && prefs.breakMin === 5 ? 'btn-soft' : 'btn-secondary'}" style="min-height:28px; padding:0 8px;">25/5</button>
-                        <button type="button" data-pomo-preset="15:3" class="btn btn-sm ${prefs.workMin === 15 && prefs.breakMin === 3 ? 'btn-soft' : 'btn-secondary'}" style="min-height:28px; padding:0 8px;">15/3</button>
-                        <button type="button" data-pomo-preset="50:10" class="btn btn-sm ${prefs.workMin === 50 && prefs.breakMin === 10 ? 'btn-soft' : 'btn-secondary'}" style="min-height:28px; padding:0 8px;">50/10</button>
-                      </div>
-                    `}
-                  </div>
-                  ${!pomo ? `
-                    <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
-                      <label style="font-size:11.5px; color:var(--text-muted);">Work</label>
-                      <input id="desk-pomo-work" type="number" min="1" max="180" value="${prefs.workMin}" class="input input-sm mono" style="width:62px; min-height:32px; font-size:16px;" aria-label="Pomodoro work minutes" />
-                      <label style="font-size:11.5px; color:var(--text-muted);">Break</label>
-                      <input id="desk-pomo-break" type="number" min="1" max="60" value="${prefs.breakMin}" class="input input-sm mono" style="width:58px; min-height:32px; font-size:16px;" aria-label="Pomodoro break minutes" />
-                      <button id="desk-pomo-start" type="button" class="btn btn-sm btn-primary" style="margin-left:auto;">▶ Start Pomodoro</button>
-                    </div>
-                  ` : ''}
-                </div>
+                ${isPomodoroEnabled() ? renderDeskPomodoroBox(pomo, prefs) : ''}
               `;
             })()}
           </div>
@@ -17136,7 +17116,7 @@ async function renderDeskOverlay() {
       sq.addJobToDeskSession(m.jobId);
       added++;
     }
-    if (added) toast(`Added ${added} job${added === 1 ? '' : 's'} to Desk tray`, 'success');
+    if (added) toast(`Added ${added} job${added === 1 ? '' : 's'} to the Focus tray`, 'success');
     renderDeskOverlay();
   });
 
@@ -17241,6 +17221,47 @@ async function renderDeskOverlay() {
       }
     });
   });
+}
+
+// ==========================================================================
+// Pomodoro (switched off)
+// The Pomodoro panel was removed from Focus as redundant with the session
+// timer and the timed session. The engine in src/state/timer.js and this panel
+// are kept intact; set localStorage "minipaint_feature_pomodoro" to "1" to
+// bring the panel and its voice commands back.
+// ==========================================================================
+function renderDeskPomodoroBox(pomo, prefs) {
+  return `
+      <div id="desk-pomodoro-box" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border-subtle);" class="stack-sm">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+          <span style="font-size:11.5px; font-weight:700; color:var(--text-muted); text-transform:uppercase;">🍅 Pomodoro Focus</span>
+          ${pomo ? `
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span class="badge ${pomo.phase === 'break' ? 'stock-low' : 'status-wip'}">
+                ${pomo.phase === 'break' ? '☕ Break' : `🍅 Block #${pomo.blockCount || 1}`} · <span id="desk-pomo-clock" class="mono">${formatCountdownMMSS(getPomodoroRemainingMs())}</span>
+              </span>
+              ${pomo.phase === 'break' ? `<button id="desk-pomo-skip" type="button" class="btn btn-sm btn-soft" style="min-height:28px; padding:0 8px;">Skip Break</button>` : ''}
+              <button id="desk-pomo-stop" type="button" class="btn btn-sm btn-ghost" style="min-height:28px; padding:0 8px; color:var(--text-muted);">Stop</button>
+            </div>
+          ` : `
+            <div style="display:flex; gap:5px; flex-wrap:wrap;">
+              <button type="button" data-pomo-preset="25:5" class="btn btn-sm ${prefs.workMin === 25 && prefs.breakMin === 5 ? 'btn-soft' : 'btn-secondary'}" style="min-height:28px; padding:0 8px;">25/5</button>
+              <button type="button" data-pomo-preset="15:3" class="btn btn-sm ${prefs.workMin === 15 && prefs.breakMin === 3 ? 'btn-soft' : 'btn-secondary'}" style="min-height:28px; padding:0 8px;">15/3</button>
+              <button type="button" data-pomo-preset="50:10" class="btn btn-sm ${prefs.workMin === 50 && prefs.breakMin === 10 ? 'btn-soft' : 'btn-secondary'}" style="min-height:28px; padding:0 8px;">50/10</button>
+            </div>
+          `}
+        </div>
+        ${!pomo ? `
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+            <label style="font-size:11.5px; color:var(--text-muted);">Work</label>
+            <input id="desk-pomo-work" type="number" min="1" max="180" value="${prefs.workMin}" class="input input-sm mono" style="width:62px; min-height:32px; font-size:16px;" aria-label="Pomodoro work minutes" />
+            <label style="font-size:11.5px; color:var(--text-muted);">Break</label>
+            <input id="desk-pomo-break" type="number" min="1" max="60" value="${prefs.breakMin}" class="input input-sm mono" style="width:58px; min-height:32px; font-size:16px;" aria-label="Pomodoro break minutes" />
+            <button id="desk-pomo-start" type="button" class="btn btn-sm btn-primary" style="margin-left:auto;">▶ Start Pomodoro</button>
+          </div>
+        ` : ''}
+      </div>
+  `;
 }
 
 function openTimeBoxModal(initialMinutes = 20) {
@@ -23222,7 +23243,7 @@ function renderQueueView() {
       <div class="spotlight-card">
         <div class="stack-sm" style="min-width:220px; flex:1;">
           <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <span style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.06em; color:var(--accent-hover);">Up Next on the Desk</span>
+            <span style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.06em; color:var(--accent-hover);">Up Next</span>
             <span class="badge status-${upNext.status}">${STATUS_LABELS[upNext.status]}</span>
             ${!readiness.ready
               ? `<button type="button" data-equiv-paint="${esc(readiness.outPaints[0].id)}" class="badge stock-out">⚠ ${esc(readiness.outPaints[0].name)} Out · ⇄ Sub</button>`
@@ -23275,13 +23296,13 @@ function renderQueueView() {
         }
         return `
         <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
-          <p style="font-size:12px; color:#94a3b8;">Use <strong>↑ / ↓</strong> (or drag on desktop) to reorder · Tick 2–4 jobs to paint them together at the Desk.</p>
+          <p style="font-size:12px; color:#94a3b8;">Use <strong>↑ / ↓</strong> (or drag on desktop) to reorder · Tick 2–4 jobs to paint them together in Focus.</p>
           ${selIds.size >= 2 ? `
             <div style="display:flex; align-items:center; gap:6px;">
-              <button id="btn-queue-launch-multi" type="button" class="btn btn-sm btn-primary">🚀 Launch Multi-Job Desk (${selIds.size})</button>
+              <button id="btn-queue-launch-multi" type="button" class="btn btn-sm btn-primary">Focus on ${selIds.size} jobs</button>
               <button id="btn-queue-clear-sel" type="button" class="btn btn-sm btn-ghost">Clear</button>
             </div>
-          ` : selIds.size === 1 ? `<span class="pill-meta" style="font-size:11px;">Select 1–3 more jobs to launch a multi-job Desk session</span>` : ''}
+          ` : selIds.size === 1 ? `<span class="pill-meta" style="font-size:11px;">Select 1–3 more jobs to paint them together in Focus</span>` : ''}
         </div>
         <div id="queue-rows-container" class="stack-sm">
           ${queued.map((job, idx) => {
@@ -23309,7 +23330,7 @@ function renderQueueView() {
                     <button type="button" data-move-job="${esc(job.id)}" data-dir="-1" aria-label="Move ${esc(job.title)} up" title="Move up" class="btn btn-sm btn-secondary row-menu-btn" ${idx === 0 ? 'disabled' : ''}>${QUEUE_ICONS.up}</button>
                     <button type="button" data-move-job="${esc(job.id)}" data-dir="1" aria-label="Move ${esc(job.title)} down" title="Move down" class="btn btn-sm btn-secondary row-menu-btn" ${idx === queued.length - 1 ? 'disabled' : ''}>${QUEUE_ICONS.down}</button>
                     ${menuHtml({ ariaLabel: `More actions for ${job.title}`, btnClass: 'btn btn-sm btn-ghost row-menu-btn', items: [
-                      { label: 'Paint at Desk', desc: 'Open Focus on this job', attrs: `data-launch-desk="${esc(job.id)}"` },
+                      { label: 'Open in Focus', desc: 'Paint this job one step at a time', attrs: `data-launch-desk="${esc(job.id)}"` },
                       ...(idx > 0 ? [{ label: 'Move to top', desc: 'Make it Up Next', attrs: `data-move-job-top="${esc(job.id)}"` }] : []),
                       { label: 'Details', attrs: `data-open-job="${esc(job.id)}"` },
                       { sep: true },
@@ -23353,7 +23374,7 @@ function renderQueueView() {
       if (chk.checked) {
         if (selIds.size >= 4) {
           chk.checked = false;
-          return toast('Desk Mode supports up to 4 jobs at once', 'error');
+          return toast('Focus supports up to 4 jobs at once', 'error');
         }
         selIds.add(id);
       } else {
@@ -27389,7 +27410,7 @@ const TOUR_STEPS = [
   { tab: 'recipes', label: 'Recipes', targets: ['[data-nav-tab="recipes"]'], title: 'Save your recipes', body: 'Build a scheme step by step, or use Paste / write recipe to drop in text from a forum comment. You can start from a photo too.' },
   { tab: 'catalog', label: 'Home', targets: ['[data-nav-tab="catalog"]'], title: 'Add your paint jobs', body: 'Tap + New Job for each unit or model, apply a recipe, and move it from Box to Done as you work.' },
   { tab: 'queue', label: 'Queue', targets: ['[data-nav-tab="queue"]'], title: 'Line up what’s next', body: 'Add jobs to the Queue and order them with ↑ / ↓. The top job is Up Next. Short on time? Tap I have X min to plan a quick session.' },
-  { tab: null, label: 'Desk', targets: ['#btn-open-desk-mobile', '#btn-open-desk-top'], title: 'Paint at the Desk', body: 'Focus mode shows one step at a time with a timer. Tap Done · Next to move on, and dry-time alerts tell you when a layer is ready.' }
+  { tab: null, label: 'Focus', targets: ['#btn-open-desk-mobile', '#btn-open-desk-top'], title: 'Paint in Focus', body: 'Focus shows one step at a time with a timer. Tap Done · Next to move on, and dry-time alerts tell you when a layer is ready.' }
 ];
 
 // ---------------------------------------------------------------- Welcome
@@ -27425,7 +27446,7 @@ function openWelcome() {
         <div class="welcome-tile">${icon('jobs', '#fcd34d')}<strong>Jobs &amp; queue</strong><span>Follow each model from Box to Done and line up what’s next.</span></div>
         <div class="welcome-tile">${icon('recipes', '#6ee7b7')}<strong>Recipes</strong><span>Save step-by-step schemes, even from a forum post or photo.</span></div>
         <div class="welcome-tile">${icon('paints', '#7dd3fc')}<strong>Paint rack</strong><span>Know what you own. Missing paints land on your shopping list.</span></div>
-        <div class="welcome-tile">${icon('desk', '#fda4af')}<strong>Focus desk</strong><span>One step at a time, with a timer and dry-time alerts.</span></div>
+        <div class="welcome-tile">${icon('desk', '#fda4af')}<strong>Focus mode</strong><span>One step at a time, with a timer and dry-time alerts.</span></div>
       </div>
       <p class="welcome-fine">Works offline. Everything stays on this device unless you turn on sync.</p>
       <div class="welcome-sign"><span>Thanks and enjoy painting.</span><span class="welcome-signature">– Matthew</span></div>
@@ -27624,7 +27645,7 @@ const TOOL_SECTIONS = [
   ] },
   { label: 'Settings', tools: [
     { id: 'tool-dry-times', name: 'Dry Times', desc: 'Default dry times between steps and the palette idle timeout.', icon: 'clock', tint: ['rgba(148,163,184,0.14)', '#cbd5e1'] },
-    { id: 'tool-tour', name: 'Take the tour', desc: 'A quick 5-step walk through the app, from your paints to the Desk.', icon: 'compass', tint: ['rgba(245,158,11,0.14)', '#fcd34d'] }
+    { id: 'tool-tour', name: 'Take the tour', desc: 'A quick 5-step walk through the app, from your paints to Focus.', icon: 'compass', tint: ['rgba(245,158,11,0.14)', '#fcd34d'] }
   ] }
 ];
 
@@ -28487,7 +28508,7 @@ function bindGlobalEvents() {
       const usedBy = store.state.jobs.filter(j => (j.appliedRecipeIds || []).includes(rec.id)).length;
       confirmDialog({
         title: 'Delete this recipe?',
-        message: `"${rec.name}" and its steps will be removed.${usedBy ? ` ${usedBy} job${usedBy === 1 ? ' uses' : 's use'} it and will no longer show its steps at the Desk.` : ''} You can undo right after deleting.`,
+        message: `"${rec.name}" and its steps will be removed.${usedBy ? ` ${usedBy} job${usedBy === 1 ? ' uses' : 's use'} it and will no longer show its steps in Focus.` : ''} You can undo right after deleting.`,
         confirmLabel: 'Delete recipe',
         onConfirm: async () => {
           if (!store.state.recipes.some(r => r.id === rec.id)) return;

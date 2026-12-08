@@ -73,7 +73,7 @@ MiniPaint Studio tracks miniature painting projects and manages a paint inventor
 
 **Main views**
 - Home, Queue, Recipes & Mixes, Paint Rack, Tools, and Stats & Momentum.
-- On desktop (820 px and wider) they appear as tabs, including a Tools tab, and Stats & Momentum stays a tab. On phones there is a fixed bottom bar with six slots: Home, Queue, **Desk**, Recipes, Paints, **Tools**. Stats is not in the phone bar; open it with the 🏆 button in the header.
+- On desktop (820 px and wider) they appear as tabs, including a Tools tab, and Stats & Momentum stays a tab. On phones there is a fixed bottom bar with six slots: Home, Queue, **Focus**, Recipes, Paints, **Tools**. Stats is not in the phone bar; open it with the 🏆 button in the header.
 - Nav badges:
   - Queue shows the number of active jobs.
   - Paints shows "N Out" in warning style when any paints are out, and the total paint count otherwise.
@@ -376,7 +376,7 @@ Voice Control details:
 - Live session timer (Start, Pause / Resume, Stop & Log).
 - **Dry timer**: 5, 10 or 15 minutes (in addition to automatic per-part dry timers). Plays a two-note chime when time is up.
 - **Fixed-window countdown**: shows remaining time for an active "I have X minutes" session.
-- **Pomodoro Focus**: presets `25/5`, `15/3`, `50/10` plus custom work/break lengths (saved on device), with Start, Skip Break, and Stop.
+- **Pomodoro** (switched off): the panel was removed from Focus as redundant with the session timer and timed sessions. Its code is kept; setting localStorage `minipaint_feature_pomodoro` to `1` brings back the presets (`25/5`, `15/3`, `50/10`), custom lengths, Start / Skip Break / Stop, and the "start pomodoro" / "skip break" voice commands.
 - **Reference & Value Check**: Color, Luminance or 5-Band view of the job photo. 📷 Snap and + Photo are available, and the photo shows its pins.
 - Sub-assembly checklist.
 - If no recipe is attached, you can pick one and attach it from here.

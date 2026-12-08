@@ -80,9 +80,11 @@ test('I have X minutes modal: keyboard shortcut T, quick buttons, Reroll gives d
   await context.close();
 });
 
-test('Pomodoro custom presets, work block auto-logging across a reload, and voice commands', async () => {
+test('Pomodoro custom presets, work block auto-logging across a reload, and voice commands (feature switched on)', async () => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
+  // Pomodoro is switched off in the UI by default; this test turns it back on.
+  await context.addInitScript(() => localStorage.setItem('minipaint_feature_pomodoro', '1'));
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
 
@@ -164,5 +166,17 @@ test('Pomodoro custom presets, work block auto-logging across a reload, and voic
   assert.equal(afterSkip.timerJobId, 'job_2');
 
   assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('Focus hides the Pomodoro panel by default', async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  await page.goto(APP_URL);
+  await page.waitForFunction(() => window.__MINIPAINT_BOOTED);
+  await page.evaluate(() => window.__modules['src/views/deskMode.js'].openDeskMode('job_2'));
+  await page.locator('#desk-live-clock').waitFor();
+  assert.equal(await page.locator('#desk-pomodoro-box').count(), 0);
+  assert.equal(await page.locator('.mobile-nav-btn#btn-open-desk-mobile span').textContent(), 'Focus');
   await context.close();
 });
