@@ -62,6 +62,7 @@ test('multi-job Desk tray from Queue, auto concurrent dry timers surviving reloa
   // Switch to job_1 via the Switch Banner button, and mark a step done to start a SECOND concurrent dry timer
   await page.locator('#desk-switch-go').click();
   await page.locator('#desk-check-step').click();
+  await page.waitForFunction(() => document.querySelectorAll('[data-part-dry-chip]').length >= 2);
 
   const chipsCount = await page.locator('[data-part-dry-chip]').count();
   assert.ok(chipsCount >= 2, `expected >= 2 concurrent dry timers, got ${chipsCount}`);

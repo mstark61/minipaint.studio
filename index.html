@@ -20486,16 +20486,19 @@ async function openPaletteFromPhotoModal(opts = {}) {
     body.querySelector('#pfp-name')?.addEventListener('input', e => { s.name = e.target.value; });
     body.querySelector('#pfp-back')?.addEventListener('click', () => { if (opts.onBack) opts.onBack(); else closeModal(); });
 
-    const buildPalObj = () => ({
-      name: s.name.trim() || `Photo Palette ${new Date().toLocaleDateString()}`,
-      source: 'photo',
-      harmony: s.harmony,
-      colors: matched.map(c => ({
-        id: c.id, hex: c.hex, role: c.role, share: c.share, locked: false,
-        paintId: c.match.paintId, matchStatus: c.match.badge
-      })),
-      sourceMeta: { crop: s.userCrop, jobId: s.jobId, photoId: s.photoId }
-    });
+    const buildPalObj = () => {
+      const liveName = (body.querySelector('#pfp-name')?.value ?? s.name).trim();
+      return {
+        name: liveName || `Photo Palette ${new Date().toLocaleDateString()}`,
+        source: 'photo',
+        harmony: s.harmony,
+        colors: matched.map(c => ({
+          id: c.id, hex: c.hex, role: c.role, share: c.share, locked: false,
+          paintId: c.match.paintId, matchStatus: c.match.badge
+        })),
+        sourceMeta: { crop: s.userCrop, jobId: s.jobId, photoId: s.photoId }
+      };
+    };
 
     body.querySelector('#pfp-save')?.addEventListener('click', async () => {
       await savePaletteToStore(buildPalObj());

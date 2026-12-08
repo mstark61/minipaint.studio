@@ -60,6 +60,7 @@ test('5a/5b/5c: Photo zoom/crop, Palette from Photo, Random Palette Generator, a
   await page.locator('[data-pv-crop-toggle]').click();
   await page.locator('[data-pv-aspect="1:1"]').click();
   await page.locator('[data-pv-crop-apply]').click();
+  await page.locator('[data-pv-crop-bar]').waitFor({ state: 'hidden' });
 
   // Verify extracted swatches, harmony badge, and L* value check bar
   await page.locator('#pfp-harmony-badge').waitFor();
@@ -70,6 +71,7 @@ test('5a/5b/5c: Photo zoom/crop, Palette from Photo, Random Palette Generator, a
   // Save photo palette
   await page.locator('#pfp-name').fill('Test Photo Scheme');
   await page.locator('#pfp-save').click();
+  await page.locator('#pfp-root').waitFor({ state: 'hidden' });
 
   // Verify it appears under Saved Palettes sub-tab
   await page.locator('#saved-palettes-grid').waitFor();
