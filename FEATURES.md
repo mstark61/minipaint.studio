@@ -310,18 +310,17 @@ Seven view modes:
 
 ## 6. Painting Queue
 
-- Summary line: active jobs, total models, and a **velocity forecast** of how long the whole queue will take.
+- Summary line: active jobs, total models, and a **velocity forecast** of how long the whole queue will take. A **Filter** button sits beside it.
 - **Up Next on the Desk** spotlight card:
   - Shows status, ✓ Paints Ready or a "⚠ X Out · ⇄ Sub" button, logged time and estimated time left (with confidence label).
-  - Buttons: ⏱ I have X min, Details, Focus, and ▶ Start Painting (Stop & Log while timing).
-- Queue rows:
-  - Multi-select checkbox (pick 2–4 jobs) and **🎯 Desk (N/4)** button to launch a multi-job Desk session directly from the queue.
-  - Drag handle, rank number and inline stage dropdown.
-  - Out-of-stock warning, logged time and time left.
-  - Buttons: → next stage, ⤒ move to top, ↑ / ↓, ✕ remove from queue (the job is not deleted).
-- **Drag-and-drop** reordering. The order applies across all folders even while a folder filter is on.
-- Folder filter and a Show Done toggle.
-- **+ Add to Queue** modal: add jobs one at a time, or **+ Add All**.
+  - A full-width **▶ Start Painting** button (Stop & Log while timing), with Focus, I have X min and Details below it. On wide screens they sit in one row.
+- Queue rows (two lines, built to fit a phone):
+  - Top line: multi-select checkbox (pick 2–4 jobs, then **🎯 Desk (N/4)** launches a multi-job Desk session), drag handle (desktop only), rank number, title (wraps to two lines), and folder · models · time left.
+  - Top line, right side: **↑ / ↓** reorder buttons (disabled at the ends) and a **⋯** menu with Paint at Desk, Move to top, Details and Remove from queue (the job is not deleted).
+  - Bottom line: inline stage dropdown, **→ next stage** button, and an out-of-stock "X out · Sub" button.
+- **Drag-and-drop** reordering on desktop. The order applies across all folders even while a folder filter is on.
+- **Filter** sheet: folder, and a "Show finished jobs" toggle. Active filters appear as removable chips.
+- **+ Add** in the header opens the Add to Queue modal: add jobs one at a time, or **+ Add All**.
 
 ## 7. "At the Desk" Focus Mode
 
