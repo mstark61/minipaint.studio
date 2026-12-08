@@ -22,7 +22,7 @@ async function openApp() {
   await page.goto(APP_URL);
   await page.waitForFunction(() => window.__MINIPAINT_BOOTED);
   await page.locator('[data-nav-tab="paints"]:visible').first().click();
-  await page.waitForSelector('#btn-rack-audit');
+  await page.waitForSelector('#view-actions [data-menu-toggle]');
   return { page, errors, context };
 }
 
@@ -40,11 +40,12 @@ async function swipe(page, dx, dy) {
 
 test('rack audit: tap, swipe, resume, summary, undo', async () => {
   const { page, errors, context } = await openApp();
-  const total = await page.evaluate(() => document.querySelector('[data-paint-subtab="rack"]').textContent.match(/\((\d+)\)/)[1]).then(Number);
+  const total = await page.evaluate(() => document.querySelector('[data-paint-subtab="rack"]').dataset.count).then(Number);
   assert.ok(total >= 4, `rack has ${total} paints`);
 
   const stocks = () => page.evaluate(() => [...document.querySelectorAll('#view-paints [data-cycle-stock]')].map(b => b.className));
   const original = await stocks();
+  await page.locator('#view-actions [data-menu-toggle]').click();
   await page.locator('#btn-rack-audit').click();
   await page.waitForSelector('#rack-audit [data-ra-start]');
   await page.locator('[data-ra-start]').click();
@@ -78,6 +79,7 @@ test('rack audit: tap, swipe, resume, summary, undo', async () => {
   assert.ok(rows.some(r => r.text.includes(first) && /stock-out/.test(r.cls)), 'first paint is Out in the rack');
   assert.ok(rows.some(r => r.text.includes(second) && /stock-in_stock/.test(r.cls)), 'second paint is In stock in the rack');
 
+  await page.locator('#view-actions [data-menu-toggle]').click();
   await page.locator('#btn-rack-audit').click();
   assert.match(await page.locator('[data-ra-resume]').textContent(), new RegExp(`Resume \\(2 of ${total}\\)`));
   await page.locator('[data-ra-resume]').click();

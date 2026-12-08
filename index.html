@@ -1148,6 +1148,40 @@ button:disabled {
   padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
 }
 
+/* Focus thumb bar (C3): the tools you reach for mid-stroke sit at the bottom,
+   within thumb reach, with one big Done button. */
+.desk-thumbbar {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.9fr);
+  gap: 6px;
+  padding: 8px 10px 10px;
+  background: var(--bg-elevated);
+  border-top: 1px solid var(--border-default);
+}
+.desk-thumb-btn {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  min-height: 60px; border-radius: 14px; border: 1px solid transparent; background: transparent;
+  color: var(--text-secondary); font-size: 11.5px; font-weight: 600; cursor: pointer; padding: 0 2px;
+}
+.desk-thumb-btn svg { width: 22px; height: 22px; }
+@media (hover: hover) { .desk-thumb-btn:hover { background: var(--bg-hover); } }
+.desk-grid > *, .desk-col { min-width: 0; }
+.desk-step-hero h2 { overflow-wrap: anywhere; }
+.desk-thumb-btn.on { color: var(--accent-text); background: var(--accent-soft); border-color: var(--accent-border); }
+.desk-thumb-btn.on-sky { color: var(--sky); background: var(--sky-soft); border-color: var(--sky-border); }
+.desk-done-btn { min-height: 60px; border-radius: 14px; font-size: 15px; font-weight: 800; }
+@media (min-width: 900px) {
+  .desk-thumbbar { max-width: 760px; width: 100%; margin: 0 auto 12px; border: 1px solid var(--border-default); border-radius: 18px; }
+}
+.desk-title-select {
+  appearance: none; -webkit-appearance: none; background: transparent; border: 0; color: var(--text-primary);
+  font-size: 18px; font-weight: 800; font-family: inherit; padding: 2px 22px 2px 0; max-width: 100%; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23cbd5e1' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 2px center;
+}
+.desk-title-select option { color: #0f172a; }
+
 .desk-topbar {
   padding: 12px 18px;
   background: var(--bg-surface);
@@ -2025,6 +2059,80 @@ body.ra-open { overflow: hidden; }
     .pal-saved-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
     .pal-strip { display: flex; height: 34px; border-radius: 8px; overflow: hidden; border: 1px solid rgba(255,255,255,.1); }
     .pal-strip > div { flex: 1; }
+
+    /* ============================
+       Simplified UI kit: per-view header actions, ⋯ menus,
+       segmented tabs, filter button & removable filter chips
+       ============================ */
+    .show-xs { display: none !important; }
+    @media (max-width: 600px) { .show-xs { display: inline !important; } }
+    .view-actions { display: flex; align-items: center; gap: 8px; }
+    .view-actions:empty { display: none; }
+    .icon-btn { width: 40px; min-width: 40px; padding: 0 !important; justify-content: center; }
+    .icon-btn svg { width: 18px; height: 18px; }
+    .header-icon-btn { min-height: 40px; }
+
+    .menu-wrap { position: relative; display: inline-flex; }
+    .menu-pop {
+      display: none; position: absolute; top: calc(100% + 6px); right: 0; z-index: 45;
+      min-width: 240px; max-width: min(320px, calc(100vw - 24px));
+      background: var(--bg-elevated); border: 1px solid var(--border-default); border-radius: 14px;
+      padding: 6px; box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+      flex-direction: column;
+    }
+    .menu-wrap.align-left .menu-pop { right: auto; left: 0; }
+    .menu-wrap.open .menu-pop { display: flex; }
+    .menu-heading { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); padding: 8px 12px 4px; }
+    .menu-item {
+      display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%;
+      text-align: left; padding: 10px 12px; border-radius: 10px; color: var(--text-primary);
+      font-size: 14px; font-weight: 600; cursor: pointer; background: transparent; border: 0;
+    }
+    .menu-item:hover, .menu-item:focus-visible { background: var(--bg-hover); outline: none; }
+    .menu-item-desc { font-size: 12px; font-weight: 400; color: #94a3b8; line-height: 1.35; }
+    .menu-item.danger { color: var(--rose); }
+    .menu-sep { height: 1px; background: var(--border-subtle); margin: 4px 6px; }
+    .split-btn { display: inline-flex; }
+    .split-btn > .btn:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+    .split-btn .menu-wrap > .btn { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 1px solid rgba(9, 13, 22, 0.25); width: 30px; min-width: 30px; padding: 0; }
+    .split-btn .menu-wrap > .btn svg { width: 14px; height: 14px; }
+
+    .seg { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--bg-inset); border: 1px solid var(--border-subtle); }
+    .seg-btn { flex: 1 1 0; min-width: 0; min-height: 36px; border-radius: 9px; font-size: 13.5px; font-weight: 500; color: #94a3b8; background: transparent; border: 0; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 8px; }
+    .seg-btn.active { background: var(--border-subtle); color: var(--accent-text); font-weight: 600; }
+    @media (min-width: 820px) { .seg { max-width: 460px; } }
+
+    .search-row { display: flex; align-items: center; gap: 8px; }
+    .search-row .search-wrap { min-width: 0; }
+    .filter-btn { position: relative; flex-shrink: 0; }
+    .filter-btn svg { width: 16px; height: 16px; }
+    .count-badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: #090d16; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+    .filter-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .filter-chips:empty { display: none; }
+    .filter-chip { min-height: 30px; padding: 0 10px; border-radius: 15px; font-size: 12.5px; font-weight: 600; background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent-text); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .filter-sheet-group + .filter-sheet-group { margin-top: 16px; }
+    .filter-sheet-label { font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #94a3b8; margin-bottom: 8px; }
+    .filter-sheet-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chips-fade { position: relative; }
+    .chips-fade::after { content: ''; position: absolute; top: 0; right: 0; bottom: 4px; width: 32px; background: linear-gradient(90deg, rgba(6, 9, 17, 0), var(--bg-canvas)); pointer-events: none; }
+    .chip.warn { background: var(--rose-soft); border-color: var(--rose-border); color: #fda4af; }
+    .chip.warn.active { background: var(--rose); border-color: var(--rose); color: #1a0508; }
+
+    .card.has-menu { overflow: visible; }
+    .card:has(.menu-wrap.open), .recipe-list-card:has(.menu-wrap.open) { position: relative; z-index: 6; }
+    .row-menu-btn { width: 36px; min-width: 36px; min-height: 36px; padding: 0; color: var(--text-secondary); }
+    .row-menu-btn svg { width: 16px; height: 16px; }
+    .tool-section + .tool-section { margin-top: 20px; }
+    .tool-section-label { font-size: 11.5px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: #94a3b8; margin-bottom: 8px; }
+    .tool-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    @media (min-width: 720px) { .tool-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .tool-card { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 14px; border-radius: 14px; background: var(--bg-surface); border: 1px solid var(--border-subtle); color: var(--text-primary); cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+    .tool-card:hover { border-color: var(--border-strong); background: var(--bg-elevated); }
+    .tool-icon { width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+    .tool-icon svg { width: 22px; height: 22px; }
+    .tool-name { font-size: 15px; font-weight: 700; }
+    .tool-desc { font-size: 13px; color: #94a3b8; margin-top: 2px; line-height: 1.4; }
+    .tool-chev { margin-left: auto; color: var(--text-muted); flex-shrink: 0; }
   </style>
 </head>
 <body>
@@ -2036,9 +2144,10 @@ body.ra-open { overflow: hidden; }
         <div class="brand-logo">MP</div>
         <div class="truncate">
           <h1 class="brand-title truncate">
-            <span>MiniPaint Studio</span>
+            <span class="hide-xs">MiniPaint Studio</span>
+            <span id="view-title" class="show-xs">My Jobs</span>
           </h1>
-          <p id="storage-badge" class="brand-sub truncate">Local Storage Ready</p>
+          <p id="storage-badge" class="brand-sub truncate hide-xs">Local Storage Ready</p>
         </div>
       </div>
 
@@ -2061,17 +2170,14 @@ body.ra-open { overflow: hidden; }
         <button id="btn-open-desk-top" type="button" class="btn btn-sm btn-soft hide-xs" title="Hands-Free Focus (Press D)">
           <span>Focus</span>
         </button>
-        <button id="btn-achievements" type="button" class="btn btn-sm btn-ghost ach-header-btn" title="Achievements" aria-label="Achievements">
+        <div id="view-actions" class="view-actions"></div>
+        <button id="btn-achievements" type="button" class="btn btn-sm btn-ghost ach-header-btn" title="Stats &amp; achievements" aria-label="Stats and achievements">
           <span>🏆</span>
           <span data-ach-count class="hide-xs">0</span>
         </button>
-        <button id="btn-open-data" type="button" class="btn btn-sm btn-secondary" title="Linked Local File &amp; JSON Backup">
-          <span>⇄</span>
+        <button id="btn-open-data" type="button" class="btn btn-sm btn-secondary header-icon-btn" title="Linked Local File &amp; JSON Backup" aria-label="Sync and backup">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.3L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.3L21 8"/><path d="M21 3v5h-5"/><path d="M3 21v-5h5"/></svg>
           <span class="hide-xs">Sync</span>
-        </button>
-        <button id="btn-new-job" type="button" class="btn btn-sm btn-primary" title="Create Paint Job (Press N)">
-          <span>+</span>
-          <span>New Job</span>
         </button>
       </div>
     </div>
@@ -2087,6 +2193,7 @@ body.ra-open { overflow: hidden; }
           </button>
           <button type="button" data-nav-tab="recipes" class="nav-tab">Recipes &amp; Mixes</button>
           <button type="button" data-nav-tab="paints" class="nav-tab">Paint Rack</button>
+          <button type="button" data-nav-tab="tools" class="nav-tab">Tools</button>
           <button type="button" data-nav-tab="stats" class="nav-tab">Stats &amp; Momentum</button>
         </div>
         <span style="font-size:11px; color:var(--text-muted);" class="mono">Shortcuts: [/] Search · [N] New · [D] Focus · [T] Timed</span>
@@ -2100,6 +2207,7 @@ body.ra-open { overflow: hidden; }
     <section id="view-queue" class="hidden"></section>
     <section id="view-recipes" class="hidden"></section>
     <section id="view-paints" class="hidden"></section>
+    <section id="view-tools" class="hidden"></section>
     <section id="view-stats" class="hidden"></section>
   </main>
 
@@ -2126,9 +2234,9 @@ body.ra-open { overflow: hidden; }
         <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9 9 0 100-18 9 9 0 000 18z"/><circle cx="9" cy="10" r="1"/><circle cx="15" cy="10" r="1"/><circle cx="12" cy="15" r="1"/></svg>
         <span>Paints</span>
       </button>
-      <button type="button" data-nav-tab="stats" class="mobile-nav-btn">
-        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 20V10M12 20V4M6 20v-6"/></svg>
-        <span>Stats</span>
+      <button type="button" data-nav-tab="tools" class="mobile-nav-btn">
+        <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-.5-.5-2.5z"/></svg>
+        <span>Tools</span>
       </button>
     </div>
   </nav>
@@ -12035,7 +12143,114 @@ function downloadDataUrl(filename, dataUrl) {
 }
 
 
-  return { STATUS_FLOW, STATUS_LABELS, STOCK_LABELS, TECHNIQUES, store, esc, formatMinutes, formatHMS, createSeedState, toast, showModal, closeModal, confirmDialog, downloadFile, downloadDataUrl };
+// --------------------------------------------------------------------------
+// Simplified UI kit: ⋯ menus, split buttons, segmented tabs, filter button.
+// Menu items keep their own ids, so a view binds them like any other button.
+// One delegated listener (bindMenuEvents) opens/closes every menu.
+// --------------------------------------------------------------------------
+const UI_ICONS = {
+  dots: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+  chevron: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
+  filter: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>',
+  select: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m8 12 3 3 5-6"/></svg>',
+  search: '<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>'
+};
+
+// items: [{ id, label, desc, attrs, danger, heading, sep, html }]
+function menuItemsHtml(items) {
+  return items.map(it => {
+    if (it.sep) return '<div class="menu-sep" role="separator"></div>';
+    if (it.heading) return `<div class="menu-heading">${esc(it.heading)}</div>`;
+    if (it.html) return it.html;
+    return `<button type="button" role="menuitem" class="menu-item${it.danger ? ' danger' : ''}"${it.id ? ` id="${esc(it.id)}"` : ''} ${it.attrs || ''}>
+      <span>${esc(it.label)}</span>${it.desc ? `<span class="menu-item-desc">${esc(it.desc)}</span>` : ''}
+    </button>`;
+  }).join('');
+}
+
+function menuHtml({ items, label = '', ariaLabel = 'More actions', btnClass = 'btn btn-sm btn-secondary icon-btn header-icon-btn', icon = 'dots', align = 'right', wrapId = '' }) {
+  const iconHtml = icon ? UI_ICONS[icon] || '' : '';
+  return `<div class="menu-wrap${align === 'left' ? ' align-left' : ''}" data-menu${wrapId ? ` id="${esc(wrapId)}"` : ''}>
+    <button type="button" class="${btnClass}" data-menu-toggle aria-haspopup="menu" aria-expanded="false" aria-label="${esc(ariaLabel)}">${iconHtml}${label ? `<span>${esc(label)}</span>` : ''}</button>
+    <div class="menu-pop" role="menu">${menuItemsHtml(items)}</div>
+  </div>`;
+}
+
+// A primary button with a ▾ that opens more ways to do the same thing.
+function splitButtonHtml({ id, label, title = '', items, ariaLabel = 'More options' }) {
+  return `<div class="split-btn">
+    <button id="${esc(id)}" type="button" class="btn btn-sm btn-primary header-icon-btn"${title ? ` title="${esc(title)}"` : ''}>${esc(label)}</button>
+    ${menuHtml({ items, ariaLabel, btnClass: 'btn btn-sm btn-primary header-icon-btn', icon: 'chevron' })}
+  </div>`;
+}
+
+// opts: [{ value, label, count }]; attr: data attribute name (without data-).
+// count is kept as data-count (not shown) for code and tests that need it.
+function segHtml(opts, active, attr, ariaLabel = 'Views') {
+  return `<div class="seg" role="tablist" aria-label="${esc(ariaLabel)}">${opts.map(o =>
+    `<button type="button" role="tab" class="seg-btn${o.value === active ? ' active' : ''}" aria-selected="${o.value === active}" data-${attr}="${esc(o.value)}"${o.count != null ? ` data-count="${o.count}"` : ''}>${esc(o.label)}</button>`
+  ).join('')}</div>`;
+}
+
+function filterButtonHtml(id, count) {
+  return `<button id="${esc(id)}" type="button" class="btn btn-secondary filter-btn" aria-label="Filters${count ? `: ${count} active` : ''}">${UI_ICONS.filter}<span>Filter</span>${count ? `<span class="count-badge">${count}</span>` : ''}</button>`;
+}
+
+// chips: [{ key, label }] — rendered with data-clear-filter="key"
+function filterChipsHtml(chips) {
+  return `<div class="filter-chips">${chips.map(c => `<button type="button" class="filter-chip" data-clear-filter="${esc(c.key)}" aria-label="Remove filter ${esc(c.label)}">${esc(c.label)} <span aria-hidden="true">✕</span></button>`).join('')}</div>`;
+}
+
+// Fill the header's per-view action slot, only if that view is on screen.
+function setViewActions(tab, html) {
+  if (store.activeTab !== tab) return false;
+  const slot = document.getElementById('view-actions');
+  if (!slot) return false;
+  slot.innerHTML = html;
+  return true;
+}
+
+function closeAllMenus(except = null) {
+  document.querySelectorAll('.menu-wrap.open').forEach(w => {
+    if (w === except) return;
+    w.classList.remove('open');
+    w.querySelector('[data-menu-toggle]')?.setAttribute('aria-expanded', 'false');
+  });
+}
+
+let menuEventsBound = false;
+function bindMenuEvents() {
+  if (menuEventsBound) return;
+  menuEventsBound = true;
+  document.addEventListener('click', e => {
+    const toggle = e.target.closest('[data-menu-toggle]');
+    if (toggle) {
+      const wrap = toggle.closest('[data-menu]');
+      const willOpen = !wrap.classList.contains('open');
+      closeAllMenus(wrap);
+      wrap.classList.toggle('open', willOpen);
+      toggle.setAttribute('aria-expanded', String(willOpen));
+      // Keep the popover on screen: nudge it sideways if it would spill off an edge.
+      const pop = wrap.querySelector('.menu-pop');
+      if (pop && willOpen) {
+        pop.style.transform = '';
+        const r = pop.getBoundingClientRect();
+        const vw = document.documentElement.clientWidth;
+        if (r.left < 8) pop.style.transform = `translateX(${Math.ceil(8 - r.left)}px)`;
+        else if (r.right > vw - 8) pop.style.transform = `translateX(${Math.floor(vw - 8 - r.right)}px)`;
+      }
+      if (willOpen) wrap.querySelector('.menu-item')?.focus({ preventScroll: true });
+      return;
+    }
+    // Picking an item, or tapping anywhere else, closes open menus.
+    closeAllMenus();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && document.querySelector('.menu-wrap.open')) closeAllMenus();
+  });
+}
+
+  return { STATUS_FLOW, STATUS_LABELS, STOCK_LABELS, TECHNIQUES, store, esc, formatMinutes, formatHMS, createSeedState, toast, showModal, closeModal, confirmDialog, downloadFile, downloadDataUrl, UI_ICONS, menuHtml, menuItemsHtml, splitButtonHtml, segHtml, filterButtonHtml, filterChipsHtml, setViewActions, closeAllMenus, bindMenuEvents };
 })();
 
 // --- Module: src/state/timer.js ---
@@ -16126,28 +16341,23 @@ async function renderDeskOverlay() {
   root.innerHTML = `
     <div class="desk-overlay">
       <!-- Top Bar -->
-      <div class="desk-topbar">
-        <div style="display:flex; align-items:center; gap:8px; min-width:0; flex-wrap:wrap;">
-          <span class="badge status-wip" style="padding:4px 10px; font-size:12px;">FOCUS</span>
-          <select id="desk-job-select" class="select select-sm" style="width:auto; max-width:240px; font-weight:700;">
-            ${store.state.jobs.map(j => `<option value="${esc(j.id)}" ${j.id === job.id ? 'selected' : ''}>${esc(j.title)} (${STATUS_LABELS[j.status]})</option>`).join('')}
+      <div class="desk-topbar" style="flex-wrap:nowrap; padding:10px 14px;">
+        <div style="min-width:0; flex:1;">
+          <p style="font-size:11px; font-weight:700; letter-spacing:0.08em; color:var(--accent-text);">FOCUS</p>
+          <label for="desk-job-select" class="hidden">Job</label>
+          <select id="desk-job-select" class="desk-title-select" aria-label="Switch job">
+            ${store.state.jobs.map(j => `<option value="${esc(j.id)}" ${j.id === job.id ? 'selected' : ''}>${esc(j.title)}</option>`).join('')}
           </select>
-          <select id="desk-status-select" class="status-select-pill status-${job.status}" aria-label="Job stage" title="Change job stage">
-            ${STATUS_FLOW.map(s => `<option value="${s}" ${job.status === s ? 'selected' : ''}>${STATUS_LABELS[s]}</option>`).join('')}
-          </select>
+          <div style="display:flex; align-items:center; gap:8px; margin-top:2px; flex-wrap:wrap;">
+            <select id="desk-status-select" class="status-select-pill status-${job.status}" aria-label="Job stage" title="Change job stage">
+              ${STATUS_FLOW.map(s => `<option value="${s}" ${job.status === s ? 'selected' : ''}>${STATUS_LABELS[s]}</option>`).join('')}
+            </select>
+            ${steps.length ? `<span style="font-size:12.5px; color:#94a3b8;">Step ${ds.stepIdx + 1} of ${steps.length}</span>` : ''}
+          </div>
         </div>
-
-        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-          <button id="desk-timebox-btn" type="button" class="btn btn-sm btn-soft" title="Plan a timed mini-session (Press T)">⏱ I have X min</button>
-          <button id="desk-pull-paints-btn" type="button" class="btn btn-sm btn-soft" title="Open Session Prep paint pull tray">🧰 Pull Paints</button>
-          <button id="desk-wakelock-btn" type="button" class="btn btn-sm ${ds.wakeLockActive ? 'btn-emerald' : 'btn-secondary'}">
-            ${ds.wakeLockActive ? '☀ Screen Awake ON' : '☾ Keep Screen Awake'}
-          </button>
-          <button id="desk-voice-btn" type="button" class="btn btn-sm ${ds.voiceActive ? 'btn-sky' : 'btn-secondary'}">
-            ${ds.voiceActive ? '🎙 Voice Listening…' : '🎙 Voice Control'}
-          </button>
-          <button id="desk-exit-btn" type="button" class="btn btn-sm btn-secondary">✕ Exit Focus</button>
-        </div>
+        <button id="desk-exit-btn" type="button" class="btn btn-secondary icon-btn" aria-label="Exit Focus" title="Exit Focus">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
       </div>
 
       ${(() => {
@@ -16201,8 +16411,8 @@ async function renderDeskOverlay() {
 
         return `
           <!-- Multi-Job Desk Session Tray (2-4 jobs) -->
-          <div id="desk-multi-job-tray" style="display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:0 16px 10px;">
-            <span style="font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-muted); letter-spacing:0.05em;">Desk Tray (${loadedJobs.length}/4):</span>
+          <div id="desk-multi-job-tray" style="display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:10px 16px;">
+            <span style="font-size:11px; font-weight:700; text-transform:uppercase; color:#94a3b8; letter-spacing:0.05em;" title="Up to 4 jobs on the desk at once">Tray</span>
             ${loadedJobs.map(lj => {
               const isActive = lj.id === job.id;
               const jDry = dryTimers.some(t => t.jobId === lj.id && t.endsAt > now);
@@ -16379,12 +16589,9 @@ async function renderDeskOverlay() {
               ` : ''}
 
               <!-- Giant Hands-Friendly Controls -->
-              <div style="display:grid; grid-template-columns: 1fr 1.4fr 1fr; gap:10px; padding-top:4px;">
-                <button id="desk-prev-step" type="button" class="btn btn-lg btn-secondary" ${ds.stepIdx <= 0 ? 'disabled' : ''}>← Prev</button>
-                <button id="desk-check-step" type="button" class="btn btn-lg ${(job.completedSteps || []).includes(current.stepKey) ? 'btn-emerald' : 'btn-primary'}">
-                  ${(job.completedSteps || []).includes(current.stepKey) ? '✓ Step Done' : 'Mark Step Done'}
-                </button>
-                <button id="desk-next-step" type="button" class="btn btn-lg btn-secondary" ${ds.stepIdx >= steps.length - 1 ? 'disabled' : ''}>Next →</button>
+              <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; padding-top:4px;">
+                <button id="desk-prev-step" type="button" class="btn btn-secondary" ${ds.stepIdx <= 0 ? 'disabled' : ''}>← Prev step</button>
+                <button id="desk-next-step" type="button" class="btn btn-secondary" ${ds.stepIdx >= steps.length - 1 ? 'disabled' : ''}>Skip to next →</button>
               </div>
             </div>
 
@@ -16601,6 +16808,23 @@ async function renderDeskOverlay() {
             </div>
           ` : ''}
         </div>
+      </div>
+
+      <!-- Thumb bar: timer, pull paints, voice, screen awake, and Done -->
+      <div class="desk-thumbbar">
+        <button id="desk-timebox-btn" type="button" class="desk-thumb-btn" title="Plan a timed mini-session (Press T)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>Timer</button>
+        <button id="desk-pull-paints-btn" type="button" class="desk-thumb-btn" title="Checklist of paints to pull for this session">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8 8V5h8v3M3 13h18"/></svg>Pull</button>
+        <button id="desk-voice-btn" type="button" class="desk-thumb-btn ${ds.voiceActive ? 'on-sky' : ''}" aria-pressed="${ds.voiceActive ? 'true' : 'false'}" title="${ds.voiceActive ? 'Voice control is listening' : 'Voice control'}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>${ds.voiceActive ? 'Listening' : 'Voice'}</button>
+        <button id="desk-wakelock-btn" type="button" class="desk-thumb-btn ${ds.wakeLockActive ? 'on' : ''}" aria-pressed="${ds.wakeLockActive ? 'true' : 'false'}" title="${ds.wakeLockActive ? 'Screen stays awake' : 'Keep screen awake'}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Awake</button>
+        ${current ? `
+          <button id="desk-check-step" type="button" class="btn ${(current && (job.completedSteps || []).includes(current.stepKey)) ? 'btn-emerald' : 'btn-primary'} desk-done-btn">
+            ${(current && (job.completedSteps || []).includes(current.stepKey)) ? '✓ Step Done' : (ds.autoAdvance ? 'Done · Next' : 'Mark Done')}
+          </button>
+        ` : '<span></span>'}
       </div>
     </div>
   `;
@@ -17884,7 +18108,29 @@ __modules['src/views/paintsView.js'] = (function () {
 const { MASTER_PAINTS, PAINT_TYPES } = __modules['src/data/masterPaints.js'];
 const { normalizeHex, findClosestPaints } = __modules['src/utils/color.js'];
 const { uid, inferPaintType } = __modules['src/db/storage.js'];
-const { store, STOCK_LABELS, esc, toast, showModal, closeModal, downloadFile } = __modules['src/state/store.js'];
+const { store, STOCK_LABELS, esc, toast, showModal, closeModal, downloadFile, UI_ICONS, menuHtml, segHtml, filterButtonHtml, filterChipsHtml, setViewActions } = __modules['src/state/store.js'];
+
+// Header buttons for the Paints tab: one primary (+ Add) and a ⋯ menu for the
+// once-in-a-while rack chores.
+function renderPaintsActions() {
+  const shown = setViewActions('paints', `
+    ${menuHtml({ ariaLabel: 'More paint actions', items: [
+      { id: 'btn-rack-map', label: 'Rack Map', desc: 'Color coverage map & duplicate finder' },
+      { id: 'btn-rack-audit', label: 'Rack Audit', desc: 'Walk your shelf and confirm what you own' },
+      { sep: true },
+      { id: 'btn-import-paints-csv', label: 'Import CSV', desc: 'Add paints from a spreadsheet' },
+      { id: 'btn-export-paints-csv', label: 'Export CSV', desc: 'Download your rack as a spreadsheet' }
+    ] })}
+    <button id="btn-new-paint" type="button" class="btn btn-sm btn-primary header-icon-btn" title="Add a custom paint">+ Add</button>
+  `);
+  if (!shown) return;
+  document.getElementById('btn-new-paint').addEventListener('click', () => openPaintModal());
+  document.getElementById('btn-rack-map').addEventListener('click', () => __modules['src/views/rackMap.js'].openRackMapModal());
+  document.getElementById('btn-rack-audit').addEventListener('click', () => __modules['src/views/rackAudit.js'].openRackAudit());
+  document.getElementById('btn-import-paints-csv').addEventListener('click', openCsvImportModal);
+  document.getElementById('btn-export-paints-csv').addEventListener('click', exportPaintsCsv);
+}
+
 function renderPaintsView() {
   const root = document.getElementById('view-paints');
   if (!root) return;
@@ -17894,32 +18140,15 @@ function renderPaintsView() {
 
   root.innerHTML = `
     <div class="stack-md">
-      <!-- Sub-View Switcher + Actions -->
-      <div class="toolbar" style="justify-content:space-between;">
-        <div class="chips-row" style="padding-bottom:0;">
-          <button type="button" data-paint-subtab="rack" class="chip ${pf.subtab === 'rack' ? 'active' : ''}">
-            My Paint Rack (${store.state.paints.length})
-          </button>
-          <button type="button" data-paint-subtab="shopping" class="chip ${pf.subtab === 'shopping' ? 'active' : ''}">
-            🛒 Shopping List (${shop.totalCount})
-          </button>
-          <button type="button" data-paint-subtab="master" class="chip ${pf.subtab === 'master' ? 'active' : ''}">
-            📚 Master Catalog (${MASTER_PAINTS.length})
-          </button>
-        </div>
-
-        <div class="toolbar">
-          <button id="btn-rack-map" type="button" class="btn btn-sm btn-soft" title="Color coverage map & duplicate paint detector">🎨 Rack Map</button>
-          <button id="btn-rack-audit" type="button" class="btn btn-sm btn-soft">✅ Rack Audit</button>
-          <button id="btn-export-paints-csv" type="button" class="btn btn-sm btn-secondary">Export CSV</button>
-          <button id="btn-import-paints-csv" type="button" class="btn btn-sm btn-soft">Import CSV</button>
-          <button id="btn-new-paint" type="button" class="btn btn-sm btn-primary">+ Custom Paint</button>
-        </div>
-      </div>
-
+      ${segHtml([
+        { value: 'rack', label: 'Rack', count: store.state.paints.length },
+        { value: 'shopping', label: 'Shopping', count: shop.totalCount },
+        { value: 'master', label: 'Catalog', count: MASTER_PAINTS.length }
+      ], pf.subtab, 'paint-subtab', 'Paint views')}
       <div id="paints-subview-body"></div>
     </div>
   `;
+  renderPaintsActions();
 
   const body = document.getElementById('paints-subview-body');
   lastPaintsRender = { tab: 'paints', subtab: pf.subtab };
@@ -17935,11 +18164,52 @@ function renderPaintsView() {
     });
   });
 
-  document.getElementById('btn-new-paint').addEventListener('click', () => openPaintModal());
-  document.getElementById('btn-rack-map').addEventListener('click', () => __modules['src/views/rackMap.js'].openRackMapModal());
-  document.getElementById('btn-rack-audit').addEventListener('click', () => __modules['src/views/rackAudit.js'].openRackAudit());
-  document.getElementById('btn-import-paints-csv').addEventListener('click', openCsvImportModal);
-  document.getElementById('btn-export-paints-csv').addEventListener('click', exportPaintsCsv);
+}
+
+const STOCK_FILTER_LABELS = { in_stock: 'In Stock', low: 'Low', out: 'Out / Need' };
+
+function openRackFilterSheet(container) {
+  const pf = store.paintsFilters;
+  const brands = store.getAllBrands();
+  showModal('Filter paints', `
+    <div class="stack-md">
+      <div class="filter-sheet-group">
+        <label class="filter-sheet-label" for="rack-brand-sel">Brand</label>
+        <select id="rack-brand-sel" class="select">
+          <option value="all">All brands</option>
+          ${brands.map(b => `<option value="${esc(b)}" ${pf.brand === b ? 'selected' : ''}>${esc(b)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="filter-sheet-group">
+        <label class="filter-sheet-label" for="rack-type-sel">Finish</label>
+        <select id="rack-type-sel" class="select">
+          <option value="all">All finishes</option>
+          ${PAINT_TYPES.map(t => `<option value="${t.value}" ${pf.paintType === t.value ? 'selected' : ''}>${t.label}</option>`).join('')}
+        </select>
+      </div>
+      <div class="filter-sheet-group">
+        <label class="filter-sheet-label" for="rack-stock-sel">Stock</label>
+        <select id="rack-stock-sel" class="select">
+          <option value="all" ${pf.stock === 'all' ? 'selected' : ''}>Any stock</option>
+          ${Object.entries(STOCK_FILTER_LABELS).map(([v, l]) => `<option value="${v}" ${pf.stock === v ? 'selected' : ''}>${l}</option>`).join('')}
+        </select>
+      </div>
+      <div style="display:flex; justify-content:space-between; gap:8px; padding-top:4px;">
+        <button id="rack-filter-clear" type="button" class="btn btn-ghost">Clear all</button>
+        <button id="rack-filter-done" type="button" class="btn btn-primary">Done</button>
+      </div>
+    </div>
+  `);
+  const apply = () => renderRackSubView(container);
+  document.getElementById('rack-brand-sel').addEventListener('change', e => { store.paintsFilters.brand = e.target.value; apply(); });
+  document.getElementById('rack-type-sel').addEventListener('change', e => { store.paintsFilters.paintType = e.target.value; apply(); });
+  document.getElementById('rack-stock-sel').addEventListener('change', e => { store.paintsFilters.stock = e.target.value; apply(); });
+  document.getElementById('rack-filter-clear').addEventListener('click', () => {
+    Object.assign(store.paintsFilters, { brand: 'all', paintType: 'all', stock: 'all' });
+    closeModal();
+    apply();
+  });
+  document.getElementById('rack-filter-done').addEventListener('click', closeModal);
 }
 
 function renderRackSubView(container) {
@@ -17960,35 +18230,28 @@ function renderRackSubView(container) {
     })
     .sort((a, b) => a.brand.localeCompare(b.brand) || a.name.localeCompare(b.name));
 
+  const chips = [];
+  if (pf.brand !== 'all') chips.push({ key: 'brand', label: pf.brand });
+  if (pf.paintType !== 'all') chips.push({ key: 'paintType', label: (PAINT_TYPES.find(t => t.value === pf.paintType) || {}).label || pf.paintType });
+  if (pf.stock !== 'all') chips.push({ key: 'stock', label: STOCK_FILTER_LABELS[pf.stock] || pf.stock });
+  const narrowed = chips.length > 0 || Boolean(q);
+
   container.innerHTML = `
     <div class="stack-md">
-      <div class="toolbar">
+      <div class="search-row">
         <div class="search-wrap">
-          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-          <input id="rack-search-in" type="search" value="${esc(pf.search)}" placeholder="Search paint name, SKU, finish, or hex..." class="input" />
+          ${UI_ICONS.search}
+          <input id="rack-search-in" type="search" value="${esc(pf.search)}" placeholder="Search name, SKU, finish, or hex" class="input" aria-label="Search your paints" />
         </div>
-        <select id="rack-brand-sel" class="select" style="width:auto; min-width:155px;">
-          <option value="all">All Brands</option>
-          ${brands.map(b => `<option value="${esc(b)}" ${pf.brand === b ? 'selected' : ''}>${esc(b)}</option>`).join('')}
-        </select>
-        <select id="rack-type-sel" class="select" style="width:auto; min-width:135px;">
-          <option value="all">All Finishes</option>
-          ${PAINT_TYPES.map(t => `<option value="${t.value}" ${pf.paintType === t.value ? 'selected' : ''}>${t.label}</option>`).join('')}
-        </select>
-        <select id="rack-stock-sel" class="select" style="width:auto; min-width:125px;">
-          <option value="all" ${pf.stock === 'all' ? 'selected' : ''}>All Stock</option>
-          <option value="in_stock" ${pf.stock === 'in_stock' ? 'selected' : ''}>In Stock</option>
-          <option value="low" ${pf.stock === 'low' ? 'selected' : ''}>Low</option>
-          <option value="out" ${pf.stock === 'out' ? 'selected' : ''}>Out / Need</option>
-        </select>
+        ${filterButtonHtml('rack-filter-btn', chips.length)}
       </div>
-
-      <p style="font-size:12px; color:var(--text-muted);">Showing ${filtered.length} of ${store.state.paints.length} paints in your rack · Tap stock badge to cycle · Tap <strong>⇄ Sub</strong> for cross-brand equivalents</p>
+      ${chips.length ? filterChipsHtml(chips) : ''}
+      ${narrowed ? `<p id="rack-count-note" style="font-size:12.5px; color:#94a3b8;">Showing ${filtered.length} of ${store.state.paints.length} paints</p>` : ''}
 
       ${filtered.length ? `
         <div class="grid-cards">
           ${filtered.map(p => `
-            <div class="card card-hover" style="padding:12px 14px; display:flex; align-items:center; gap:12px;">
+            <div class="card card-hover has-menu" style="padding:12px 14px; display:flex; align-items:center; gap:12px;">
               <div class="swatch-box" style="background-color:${esc(p.hex)};"></div>
               <div style="min-width:0; flex:1;">
                 <h4 class="truncate" style="font-size:13.5px; font-weight:700;">${esc(p.name)}</h4>
@@ -17998,13 +18261,13 @@ function renderRackSubView(container) {
                   <span class="mono" style="color:var(--text-muted);">${esc(p.productNumber || '—')} · ${esc(p.hex)}</span>
                 </div>
               </div>
-              <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px; flex-shrink:0;">
+              <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
                 <button type="button" data-cycle-stock="${esc(p.id)}" title="Tap to cycle stock" class="badge stock-${p.stock}">${STOCK_LABELS[p.stock]}</button>
-                <div style="display:flex; gap:4px;">
-                  <button type="button" data-equiv-paint="${esc(p.id)}" title="Find cross-brand equivalents" class="btn btn-sm btn-ghost" style="padding:0 7px; min-height:26px; font-size:11px;">⇄ Sub</button>
-                  <button type="button" data-edit-paint="${esc(p.id)}" class="btn btn-sm btn-secondary" style="padding:0 8px; min-height:26px; font-size:11px;">Edit</button>
-                  <button type="button" data-delete-paint="${esc(p.id)}" class="btn btn-sm btn-ghost" style="padding:0 7px; min-height:26px; font-size:11px; color:var(--rose);">✕</button>
-                </div>
+                ${menuHtml({ ariaLabel: `Actions for ${p.name}`, btnClass: 'btn btn-sm btn-ghost row-menu-btn', items: [
+                  { label: 'Find substitutes', desc: 'Cross-brand equivalents', attrs: `data-equiv-paint="${esc(p.id)}"` },
+                  { label: 'Edit', attrs: `data-edit-paint="${esc(p.id)}"` },
+                  { label: 'Delete', danger: true, attrs: `data-delete-paint="${esc(p.id)}"` }
+                ] })}
               </div>
             </div>
           `).join('')}
@@ -18026,9 +18289,11 @@ function renderRackSubView(container) {
     const nextIn = document.getElementById('rack-search-in');
     if (nextIn) { nextIn.focus(); nextIn.setSelectionRange(pos, pos); }
   });
-  document.getElementById('rack-brand-sel').addEventListener('change', e => { store.paintsFilters.brand = e.target.value; renderRackSubView(container); });
-  document.getElementById('rack-type-sel').addEventListener('change', e => { store.paintsFilters.paintType = e.target.value; renderRackSubView(container); });
-  document.getElementById('rack-stock-sel').addEventListener('change', e => { store.paintsFilters.stock = e.target.value; renderRackSubView(container); });
+  document.getElementById('rack-filter-btn').addEventListener('click', () => openRackFilterSheet(container));
+  container.querySelectorAll('[data-clear-filter]').forEach(btn => btn.addEventListener('click', () => {
+    store.paintsFilters[btn.dataset.clearFilter] = 'all';
+    renderRackSubView(container);
+  }));
 }
 
 function renderShoppingSubView(container, shop) {
@@ -18241,14 +18506,13 @@ function refreshMasterCardStates() {
   }
 }
 
+// The sub-tabs no longer show counts on screen (they live in Stats); keep
+// their data-count in step for anything that reads it.
 function refreshPaintsSubtabCounts() {
-  const counts = {
-    rack: `My Paint Rack (${store.state.paints.length})`,
-    shopping: `🛒 Shopping List (${store.computeShoppingList().totalCount})`
-  };
+  const counts = { rack: store.state.paints.length, shopping: store.computeShoppingList().totalCount };
   document.querySelectorAll('#view-paints [data-paint-subtab]').forEach(el => {
-    const text = counts[el.dataset.paintSubtab];
-    if (text) el.textContent = text;
+    const n = counts[el.dataset.paintSubtab];
+    if (n != null) el.dataset.count = String(n);
   });
 }
 
@@ -18284,6 +18548,7 @@ function restoreScrollAnchor(root, saved) {
 let lastPaintsRender = { tab: null, subtab: null };
 function notePaintsViewHidden() { lastPaintsRender = { tab: null, subtab: null }; }
 function refreshPaintsView() {
+  renderPaintsActions();
   const root = document.getElementById('view-paints');
   const sameSubview = lastPaintsRender.tab === 'paints' && lastPaintsRender.subtab === store.paintsFilters.subtab;
   if (sameSubview && root?.querySelector('#master-grid')) {
@@ -20504,7 +20769,9 @@ async function openPaletteFromPhotoModal(opts = {}) {
       await savePaletteToStore(buildPalObj());
       store.recipesFilters.subtab = 'palettes';
       closeModal();
-      store.notify();
+      // Saved from the Tools tab: go show it in Recipes › Palettes.
+      if (store.activeTab !== 'recipes' && store.navigate) store.navigate('recipes');
+      else store.notify();
     });
     body.querySelector('#pfp-make-rec')?.addEventListener('click', async () => {
       await makeRecipeFromPalette(buildPalObj(), prefs);
@@ -20766,7 +21033,9 @@ function openPaletteGeneratorModal(opts = {}) {
       await savePaletteToStore(buildPalObj(), s.editingId);
       store.recipesFilters.subtab = 'palettes';
       closeModal();
-      store.notify();
+      // Saved from the Tools tab: go show it in Recipes › Palettes.
+      if (store.activeTab !== 'recipes' && store.navigate) store.navigate('recipes');
+      else store.notify();
     });
     body.querySelector('#pg-make-rec')?.addEventListener('click', async () => {
       await makeRecipeFromPalette(buildPalObj(), prefs);
@@ -20820,7 +21089,7 @@ const { PAINT_TYPES, MASTER_PAINTS } = __modules['src/data/masterPaints.js'];
 const { PRESET_RECIPES } = __modules['src/data/presetRecipes.js'];
 const { normalizeHex } = __modules['src/utils/color.js'];
 const { uid } = __modules['src/db/storage.js'];
-const { store, STATUS_LABELS, TECHNIQUES, esc, toast, showModal, closeModal, downloadFile } = __modules['src/state/store.js'];
+const { store, STATUS_LABELS, TECHNIQUES, esc, toast, showModal, closeModal, downloadFile, UI_ICONS, splitButtonHtml, segHtml, filterButtonHtml, filterChipsHtml, setViewActions } = __modules['src/state/store.js'];
 const { buildRecipeFromSpec, openConvertModal } = __modules['src/state/recipeTools.js'];
 const { openPhotoRecipeWizard } = __modules['src/views/photoRecipe.js'];
 const { SAMPLE_TEXT_RECIPE, inferTechniqueFromPaint, parsePlainTextRecipe } = __modules['src/utils/recipeParser.js'];
@@ -21114,44 +21383,33 @@ function renderRecipesView() {
   }
   const activeRec = filtered.find(r => r.id === studioSelectedId) || null;
 
+  // Header: one "+ New" with every way to start a recipe behind its ▾.
+  // The colour tools moved to the Tools tab; Dry Times lives there under Settings.
+  setViewActions('recipes', splitButtonHtml({
+    id: 'btn-new-recipe', label: '+ New', title: 'New blank recipe', ariaLabel: 'More ways to create a recipe',
+    items: [
+      { heading: 'Create a recipe' },
+      { id: 'btn-new-recipe-blank', label: 'Blank recipe', desc: 'Build it step by step' },
+      { id: 'btn-paste-recipe', label: 'Paste / write recipe', desc: 'Type or paste text, e.g. from a forum comment' },
+      { id: 'btn-photo-recipe', label: 'From a photo', desc: 'Of a painted miniature' },
+      { id: 'btn-preset-recipes', label: 'Preset schemes', desc: `${PRESET_RECIPES.length} ready-made schemes` },
+      { html: `<label class="menu-item" role="menuitem" style="cursor:pointer;" title="Import portable single-recipe JSON"><span>Import scheme file</span><span class="menu-item-desc">A recipe someone shared as .json</span><input id="rec-import-json-in" type="file" accept=".json" class="hidden" /></label>` }
+    ]
+  }));
+  const folderChips = rf.subtab === 'recipes' && rf.folder !== 'all' ? [{ key: 'folder', label: store.getFolderName(rf.folder) }] : [];
+
   root.innerHTML = `
     <div class="stack-md">
-      <div class="toolbar" style="justify-content:space-between;">
-        <div class="toolbar" style="gap:6px;">
-          <button type="button" data-rec-subtab="recipes" class="btn btn-sm ${rf.subtab === 'recipes' ? 'btn-primary' : 'btn-secondary'}">Recipes (${store.state.recipes.length})</button>
-          <button type="button" data-rec-subtab="palettes" class="btn btn-sm ${rf.subtab === 'palettes' ? 'btn-primary' : 'btn-secondary'}">🎨 Saved Palettes (${allPalettes.length})</button>
-        </div>
-        <div class="toolbar">
-          <button id="btn-palette-from-photo" type="button" class="btn btn-sm btn-soft" title="Extract a 3–6 paint color palette from a photo">🎨 Palette from Photo</button>
-          <button id="btn-palette-generator" type="button" class="btn btn-sm btn-soft" title="Generate and remix color-theory paint palettes">🎲 Palette Generator</button>
-          <button id="btn-paste-recipe" type="button" class="btn btn-sm btn-soft" title="Paste plain-language paint notes or tutorial text to build a recipe">Text</button>
-          <button id="btn-photo-recipe" type="button" class="btn btn-sm btn-soft" title="Build a recipe from a photo of a painted miniature">📷 From Photo</button>
-          <button id="btn-blend-ladder" type="button" class="btn btn-sm btn-soft" title="Mix two paints into an even shadow-to-highlight ladder">🎚 Blend Ladder</button>
-          <button id="btn-mix-finder" type="button" class="btn btn-sm btn-soft" title="Pick a target color and get paint mixes from your rack">🎯 Mix Finder</button>
-          <button id="btn-preset-recipes" type="button" class="btn btn-sm btn-soft">📚 Preset Schemes (${PRESET_RECIPES.length})</button>
-          <button id="btn-dry-settings" type="button" class="btn btn-sm btn-secondary" title="Edit default dry times & palette idle timeout">⏱ Dry Times</button>
-          <label class="btn btn-sm btn-secondary" style="cursor:pointer;" title="Import portable single-recipe JSON">
-            <span>⬆ Import Scheme</span>
-            <input id="rec-import-json-in" type="file" accept=".json" class="hidden" />
-          </label>
-          <button id="btn-new-recipe" type="button" class="btn btn-sm btn-primary">+ New Recipe</button>
-        </div>
-      </div>
+      ${segHtml([{ value: 'recipes', label: 'Recipes' }, { value: 'palettes', label: 'Palettes' }], rf.subtab, 'rec-subtab', 'Recipe views')}
 
-      <div class="toolbar" style="justify-content:space-between;">
-        <div class="toolbar" style="flex:1;">
-          <div class="search-wrap">
-            <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-            <input id="rec-search-in" type="search" value="${esc(rf.search)}" placeholder="${rf.subtab === 'palettes' ? 'Search saved palettes, harmonies, or hex…' : 'Search schemes, notes, or tags...'}" class="input" />
-          </div>
-          ${rf.subtab === 'recipes' ? `
-            <select id="rec-folder-sel" class="select" style="width:auto; min-width:165px;">
-              <option value="all">All Folders</option>
-              ${store.state.folders.map(f => `<option value="${esc(f.id)}" ${rf.folder === f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}
-            </select>
-          ` : ''}
+      <div class="search-row">
+        <div class="search-wrap">
+          ${UI_ICONS.search}
+          <input id="rec-search-in" type="search" value="${esc(rf.search)}" placeholder="${rf.subtab === 'palettes' ? 'Search palettes, harmonies, or hex' : 'Search schemes, notes, or tags'}" class="input" aria-label="Search" />
         </div>
+        ${rf.subtab === 'recipes' ? filterButtonHtml('rec-filter-btn', folderChips.length) : ''}
       </div>
+      ${folderChips.length ? filterChipsHtml(folderChips) : ''}
 
       ${rf.subtab === 'palettes' ? renderSavedPalettesHtml(filteredPalettes) : (filtered.length ? (() => {
         const stepProfiles = store.getStepTimeProfiles();
@@ -21198,7 +21456,7 @@ function renderRecipesView() {
       })() : `
         <div class="empty-state stack-sm">
           <p style="font-weight:600;">No paint recipes match your filter</p>
-          <p style="font-size:12.5px; color:var(--text-muted);">Build multi-part schemes with custom mix ratios, or tap <strong>Text</strong> to turn plain notes into a recipe.</p>
+          <p style="font-size:12.5px; color:var(--text-muted);">Tap <strong>+ New</strong> to build a scheme step by step, or use its menu to paste a recipe from text, start from a photo, or pick a preset.</p>
         </div>
       `)}
     </div>
@@ -21220,15 +21478,32 @@ function renderRecipesView() {
     if (nextIn) { nextIn.focus(); nextIn.setSelectionRange(pos, pos); }
   });
 
-  document.getElementById('rec-folder-sel')?.addEventListener('change', e => {
-    store.recipesFilters.folder = e.target.value;
-    renderRecipesView();
+  document.getElementById('rec-filter-btn')?.addEventListener('click', () => {
+    showModal('Filter recipes', `
+      <div class="stack-md">
+        <div class="filter-sheet-group">
+          <label class="filter-sheet-label" for="rec-folder-sel">Folder</label>
+          <select id="rec-folder-sel" class="select">
+            <option value="all">All folders</option>
+            ${store.state.folders.map(f => `<option value="${esc(f.id)}" ${store.recipesFilters.folder === f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}
+          </select>
+        </div>
+        <div style="display:flex; justify-content:flex-end;"><button id="rec-filter-done" type="button" class="btn btn-primary">Done</button></div>
+      </div>
+    `);
+    document.getElementById('rec-folder-sel').addEventListener('change', e => {
+      store.recipesFilters.folder = e.target.value;
+      renderRecipesView();
+    });
+    document.getElementById('rec-filter-done').addEventListener('click', closeModal);
   });
+  root.querySelectorAll('[data-clear-filter="folder"]').forEach(btn => btn.addEventListener('click', () => {
+    store.recipesFilters.folder = 'all';
+    renderRecipesView();
+  }));
 
   const openPalFromPhoto = () => __modules['src/views/paletteTools.js'].openPaletteFromPhotoModal();
   const openPalGen = (opts) => __modules['src/views/paletteTools.js'].openPaletteGeneratorModal(opts);
-  document.getElementById('btn-palette-from-photo')?.addEventListener('click', openPalFromPhoto);
-  document.getElementById('btn-palette-generator')?.addEventListener('click', () => openPalGen());
   document.getElementById('btn-empty-pal-photo')?.addEventListener('click', openPalFromPhoto);
   document.getElementById('btn-empty-pal-gen')?.addEventListener('click', () => openPalGen());
 
@@ -21258,9 +21533,9 @@ function renderRecipesView() {
     toast(`Deleted palette "${pal.name}"`, 'info');
   }));
 
-  document.getElementById('btn-paste-recipe').addEventListener('click', () => openPasteTextRecipeModal(activeRec?.id || null));
+  document.getElementById('btn-paste-recipe')?.addEventListener('click', () => openPasteTextRecipeModal(activeRec?.id || null));
 
-  document.getElementById('btn-new-recipe').addEventListener('click', async () => {
+  const createBlankRecipe = async () => {
     const folderId =
       (store.recipesFilters.folder !== 'all' && store.state.folders.some(f => f.id === store.recipesFilters.folder))
         ? store.recipesFilters.folder
@@ -21281,24 +21556,19 @@ function renderRecipesView() {
     await store.persist();
     store.notify();
     toast('Created new recipe — type paints below to add steps fast!', 'success');
-  });
+  };
+  document.getElementById('btn-new-recipe')?.addEventListener('click', createBlankRecipe);
+  document.getElementById('btn-new-recipe-blank')?.addEventListener('click', createBlankRecipe);
 
-  document.getElementById('btn-preset-recipes').addEventListener('click', openPresetRecipesModal);
-  document.getElementById('btn-dry-settings')?.addEventListener('click', openDryTimeSettingsModal);
-  document.getElementById('btn-blend-ladder').addEventListener('click', () => __modules['src/views/schemeTools.js'].openBlendLadder({
-    onSaved: id => { studioSelectedId = id; }
-  }));
-  document.getElementById('btn-mix-finder').addEventListener('click', () => __modules['src/views/mixFinder.js'].openMixFinder({
-    onSaved: id => { studioSelectedId = id; }
-  }));
-  document.getElementById('btn-photo-recipe').addEventListener('click', () => openPhotoRecipeWizard({
+  document.getElementById('btn-preset-recipes')?.addEventListener('click', openPresetRecipesModal);
+  document.getElementById('btn-photo-recipe')?.addEventListener('click', () => openPhotoRecipeWizard({
     onSaved: id => { studioSelectedId = id; }
   }));
   root.querySelectorAll('[data-convert-recipe]').forEach(btn => btn.addEventListener('click', () => {
     const rec = store.state.recipes.find(r => r.id === btn.dataset.convertRecipe);
     if (rec) openConvertModal({ recipe: rec }, { onSaved: id => { studioSelectedId = id; } });
   }));
-  document.getElementById('rec-import-json-in').addEventListener('change', handleSingleRecipeImport);
+  document.getElementById('rec-import-json-in')?.addEventListener('change', handleSingleRecipeImport);
 
   root.querySelectorAll('[data-select-recipe]').forEach(card => {
     card.addEventListener('click', e => {
@@ -22718,7 +22988,10 @@ function handleSingleRecipeImport(e) {
 }
 
 
-  return { renderRecipesView, applyRecipeToJob, openApplyRecipeModal, openRecipeModal, openPresetRecipesModal, openInventoryPaintPicker };
+  // Show a recipe in the studio (used by the Tools tab after a tool saves one).
+  function selectRecipe(id) { studioSelectedId = id; store.recipesFilters.subtab = 'recipes'; }
+
+  return { renderRecipesView, applyRecipeToJob, openApplyRecipeModal, openRecipeModal, openPresetRecipesModal, openInventoryPaintPicker, openDryTimeSettingsModal, selectRecipe };
 })();
 
 // --- Module: src/views/queueView.js ---
@@ -23996,7 +24269,7 @@ const { MASTER_PAINTS } = __modules['src/data/masterPaints.js'];
 const { findClosestPaints, suggestTriadFromPaints } = __modules['src/utils/color.js'];
 const { compressImageFile, loadImage, renderFilteredPhotoToCanvas, analyzePhotoValues, sampleImageHexAtNormalizedPoint, generateRecipeCardPng } = __modules['src/utils/image.js'];
 const { uid } = __modules['src/db/storage.js'];
-const { store, STATUS_FLOW, STATUS_LABELS, STOCK_LABELS, esc, formatMinutes, formatHMS, toast, showModal, closeModal, confirmDialog, downloadDataUrl } = __modules['src/state/store.js'];
+const { store, STATUS_FLOW, STATUS_LABELS, STOCK_LABELS, esc, formatMinutes, formatHMS, toast, showModal, closeModal, confirmDialog, downloadDataUrl, UI_ICONS, splitButtonHtml, filterButtonHtml, filterChipsHtml, setViewActions } = __modules['src/state/store.js'];
 const { getActiveTimerElapsedMs, startTimerForJob, pauseTimer, resumeTimer, stopAndLogTimer, discardTimer } = __modules['src/state/timer.js'];
 const { recordStepCompletion, recordBatchTick, effectiveSampleMinutes, formatStepMin } = __modules['src/state/stepProfile.js'];
 const { applyRecipeToJob } = __modules['src/views/recipesView.js'];
@@ -24041,40 +24314,43 @@ function renderCatalogView() {
   const selectedCount = bulkSelectedIds.size;
   const allVisibleSelected = filtered.length > 0 && filtered.every(j => bulkSelectedIds.has(j.id));
 
+  // Home is the only tab with + New Job; its ▾ holds the bulk ways to add jobs.
+  setViewActions('catalog', splitButtonHtml({
+    id: 'btn-new-job', label: '+ New Job', title: 'Create Paint Job (Press N)', ariaLabel: 'More ways to add jobs',
+    items: [
+      { id: 'btn-new-job-single', label: 'New Job', desc: 'One unit or model' },
+      { id: 'btn-mass-add', label: 'Mass Add', desc: 'Several jobs at once from a list' },
+      { id: 'btn-jobs-csv', label: 'Import / export CSV', desc: 'All jobs as a spreadsheet' }
+    ]
+  }));
+
+  // Jobs blocked by an out-of-stock paint get their own warning chip; the
+  // other counts moved to Stats.
+  const missingCount = store.state.jobs.filter(j => j.status !== 'done' && !store.getJobReadiness(j).ready).length;
+  const filterChips = [];
+  if (cf.folder !== 'all') filterChips.push({ key: 'folder', label: store.getFolderName(cf.folder) });
+  if (cf.readiness === 'ready') filterChips.push({ key: 'readiness', label: 'All paints on hand' });
+
   root.innerHTML = `
     <div class="stack-md">
-      <!-- Search & Filter Bar -->
-      <div class="toolbar">
+      <!-- Search, Filter & Select -->
+      <div class="search-row">
         <div class="search-wrap">
-          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
-          <input id="cat-search-in" type="search" value="${esc(cf.search)}" placeholder="Search paint jobs, tags, or notes... (press /)" class="input" />
+          ${UI_ICONS.search}
+          <input id="cat-search-in" type="search" value="${esc(cf.search)}" placeholder="Search jobs, tags, notes" class="input" aria-label="Search jobs (press /)" />
         </div>
-        <select id="cat-folder-sel" class="select" style="width:auto; min-width:165px;">
-          <option value="all">All Folders</option>
-          ${store.state.folders.map(f => `<option value="${esc(f.id)}" ${cf.folder === f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}
-        </select>
-        <select id="cat-ready-sel" class="select" style="width:auto; min-width:135px;">
-          <option value="all" ${cf.readiness === 'all' ? 'selected' : ''}>All Readiness</option>
-          <option value="ready" ${cf.readiness === 'ready' ? 'selected' : ''}>✓ Paints Ready</option>
-          <option value="blocked" ${cf.readiness === 'blocked' ? 'selected' : ''}>⚠ Missing Paint</option>
-        </select>
-        <button id="btn-manage-folders" type="button" class="btn btn-secondary">Folders & Goals</button>
-        <div class="bulk-toolbar-btns">
-          <button id="btn-bulk-select" type="button" class="btn ${bulkSelectMode ? 'btn-primary' : 'btn-secondary'}" title="Select multiple jobs to update status, recipe, folder, or queue at once">
-            ${bulkSelectMode ? '✓ Selecting' : '☑ Select'}
-          </button>
-          <button id="btn-mass-add" type="button" class="btn btn-soft" title="Add many jobs at once">⚡ Mass Add</button>
-          <button id="btn-jobs-csv" type="button" class="btn btn-secondary" title="Export or import all jobs as a CSV file">CSV</button>
-        </div>
+        ${filterButtonHtml('cat-filter-btn', filterChips.length)}
+        <button id="btn-bulk-select" type="button" class="btn ${bulkSelectMode ? 'btn-primary' : 'btn-secondary'} icon-btn" aria-pressed="${bulkSelectMode}" aria-label="${bulkSelectMode ? 'Stop selecting jobs' : 'Select several jobs'}" title="Select multiple jobs to update status, recipe, folder, or queue at once">${UI_ICONS.select}</button>
       </div>
+      ${filterChips.length ? filterChipsHtml(filterChips) : ''}
 
       <!-- Status Chips -->
-      <div class="chips-row">
-        <button type="button" data-cat-status="all" class="chip ${cf.status === 'all' ? 'active' : ''}">All (${store.state.jobs.length})</button>
-        ${STATUS_FLOW.map(s => {
-          const cnt = store.state.jobs.filter(j => j.status === s).length;
-          return `<button type="button" data-cat-status="${s}" class="chip ${cf.status === s ? 'active' : ''}">${STATUS_LABELS[s]} (${cnt})</button>`;
-        }).join('')}
+      <div class="chips-fade">
+        <div class="chips-row" style="padding-right:28px;">
+          <button type="button" data-cat-status="all" class="chip ${cf.status === 'all' && cf.readiness !== 'blocked' ? 'active' : ''}">All</button>
+          ${missingCount || cf.readiness === 'blocked' ? `<button type="button" id="cat-missing-chip" class="chip warn ${cf.readiness === 'blocked' ? 'active' : ''}" aria-pressed="${cf.readiness === 'blocked'}">Missing paint ${missingCount}</button>` : ''}
+          ${STATUS_FLOW.map(s => `<button type="button" data-cat-status="${s}" class="chip ${cf.status === s ? 'active' : ''}">${STATUS_LABELS[s]}</button>`).join('')}
+        </div>
       </div>
 
       ${bulkSelectMode ? `
@@ -24118,7 +24394,7 @@ function renderCatalogView() {
       ` : `
         <div class="empty-state stack-sm">
           <p style="font-weight:600;">No matching paint jobs found</p>
-          <p style="font-size:12.5px; color:var(--text-muted);">Adjust your filters, tap <strong>+ New Job</strong> in the header, or use <strong>⚡ Mass Add</strong> to add a whole list at once.</p>
+          <p style="font-size:12.5px; color:var(--text-muted);">Adjust your filters, or tap <strong>+ New Job</strong> in the header. Its ▾ menu has <strong>Mass Add</strong> for a whole list at once.</p>
         </div>
       `}
     </div>
@@ -24133,11 +24409,19 @@ function renderCatalogView() {
     if (nextIn) { nextIn.focus(); nextIn.setSelectionRange(pos, pos); }
   });
 
-  document.getElementById('cat-folder-sel').addEventListener('change', e => { store.catalogFilters.folder = e.target.value; renderCatalogView(); });
-  document.getElementById('cat-ready-sel').addEventListener('change', e => { store.catalogFilters.readiness = e.target.value; renderCatalogView(); });
-  document.getElementById('btn-manage-folders').addEventListener('click', openFoldersModal);
-  document.getElementById('btn-mass-add').addEventListener('click', openMassAddModal);
-  document.getElementById('btn-jobs-csv').addEventListener('click', openCsvModal);
+  document.getElementById('btn-new-job')?.addEventListener('click', openNewJobModal);
+  document.getElementById('btn-new-job-single')?.addEventListener('click', openNewJobModal);
+  document.getElementById('btn-mass-add')?.addEventListener('click', openMassAddModal);
+  document.getElementById('btn-jobs-csv')?.addEventListener('click', openCsvModal);
+  document.getElementById('cat-filter-btn').addEventListener('click', openCatalogFilterSheet);
+  root.querySelectorAll('[data-clear-filter]').forEach(btn => btn.addEventListener('click', () => {
+    store.catalogFilters[btn.dataset.clearFilter] = 'all';
+    renderCatalogView();
+  }));
+  document.getElementById('cat-missing-chip')?.addEventListener('click', () => {
+    store.catalogFilters.readiness = store.catalogFilters.readiness === 'blocked' ? 'all' : 'blocked';
+    renderCatalogView();
+  });
 
   document.getElementById('btn-bulk-select').addEventListener('click', () => {
     bulkSelectMode = !bulkSelectMode;
@@ -24255,9 +24539,48 @@ function renderCatalogView() {
   root.querySelectorAll('[data-cat-status]').forEach(btn => {
     btn.addEventListener('click', () => {
       store.catalogFilters.status = btn.dataset.catStatus;
+      if (btn.dataset.catStatus === 'all' && store.catalogFilters.readiness === 'blocked') store.catalogFilters.readiness = 'all';
       renderCatalogView();
     });
   });
+}
+
+// Folder and paint-stock filters, plus the way into Folders & Goals.
+function openCatalogFilterSheet() {
+  const cf = store.catalogFilters;
+  showModal('Filter jobs', `
+    <div class="stack-md">
+      <div class="filter-sheet-group">
+        <label class="filter-sheet-label" for="cat-folder-sel">Folder</label>
+        <select id="cat-folder-sel" class="select">
+          <option value="all">All folders</option>
+          ${store.state.folders.map(f => `<option value="${esc(f.id)}" ${cf.folder === f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}
+        </select>
+        <button id="btn-manage-folders" type="button" class="btn btn-sm btn-ghost" style="margin-top:6px; padding-left:0;">Manage folders &amp; goals…</button>
+      </div>
+      <div class="filter-sheet-group">
+        <label class="filter-sheet-label" for="cat-ready-sel">Paint stock</label>
+        <select id="cat-ready-sel" class="select">
+          <option value="all" ${cf.readiness === 'all' ? 'selected' : ''}>Any</option>
+          <option value="ready" ${cf.readiness === 'ready' ? 'selected' : ''}>All paints on hand</option>
+          <option value="blocked" ${cf.readiness === 'blocked' ? 'selected' : ''}>Missing paint</option>
+        </select>
+      </div>
+      <div style="display:flex; justify-content:space-between; gap:8px; padding-top:4px;">
+        <button id="cat-filter-clear" type="button" class="btn btn-ghost">Clear all</button>
+        <button id="cat-filter-done" type="button" class="btn btn-primary">Done</button>
+      </div>
+    </div>
+  `);
+  document.getElementById('cat-folder-sel').addEventListener('change', e => { store.catalogFilters.folder = e.target.value; renderCatalogView(); });
+  document.getElementById('cat-ready-sel').addEventListener('change', e => { store.catalogFilters.readiness = e.target.value; renderCatalogView(); });
+  document.getElementById('btn-manage-folders').addEventListener('click', () => { closeModal(); openFoldersModal(); });
+  document.getElementById('cat-filter-clear').addEventListener('click', () => {
+    Object.assign(store.catalogFilters, { folder: 'all', readiness: 'all' });
+    closeModal();
+    renderCatalogView();
+  });
+  document.getElementById('cat-filter-done').addEventListener('click', closeModal);
 }
 
 function renderJobCardHtml(job) {
@@ -26957,13 +27280,91 @@ function renderStatsView() {
 })();
 
 // --- Module: src/app.js ---
+__modules['src/views/toolsView.js'] = (function () {
+// ==========================================================================
+// Tools hub: the colour helpers that used to crowd the Recipes header,
+// each with a plain-language line on what it is for.
+// ==========================================================================
+const { store, esc, setViewActions } = __modules['src/state/store.js'];
+
+const TOOL_ICONS = {
+  photo: '<path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  dice: '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/>',
+  target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
+  ladder: '<rect x="4" y="4" width="4" height="16" rx="1"/><rect x="10" y="4" width="4" height="16" rx="1"/><rect x="16" y="4" width="4" height="16" rx="1"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  check: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8 12 3 3 5-6"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
+};
+
+// tint: [background, icon colour]
+const TOOL_SECTIONS = [
+  { label: 'Plan a palette', tools: [
+    { id: 'tool-palette-photo', name: 'Palette from Photo', desc: 'Pull 3–6 paint colors out of any photo or artwork.', icon: 'photo', tint: ['rgba(56,189,248,0.14)', '#7dd3fc'] },
+    { id: 'tool-palette-gen', name: 'Palette Generator', desc: 'Roll color-theory palettes and remix them with your paints.', icon: 'dice', tint: ['rgba(192,132,252,0.14)', '#d8b4fe'] }
+  ] },
+  { label: 'Mix & blend', tools: [
+    { id: 'tool-mix-finder', name: 'Mix Finder', desc: 'Pick a target color and get mixes you can make from your rack.', icon: 'target', tint: ['rgba(245,158,11,0.14)', '#fcd34d'] },
+    { id: 'tool-blend-ladder', name: 'Blend Ladder', desc: 'Mix two paints into an even shadow-to-highlight ramp.', icon: 'ladder', tint: ['rgba(251,113,133,0.14)', '#fda4af'] }
+  ] },
+  { label: 'Your rack', tools: [
+    { id: 'tool-rack-map', name: 'Rack Map', desc: 'See color coverage gaps and duplicate paints.', icon: 'grid', tint: ['rgba(16,185,129,0.14)', '#6ee7b7'] },
+    { id: 'tool-rack-audit', name: 'Rack Audit', desc: 'Walk your shelf and confirm what you really own.', icon: 'check', tint: ['rgba(16,185,129,0.14)', '#6ee7b7'] }
+  ] },
+  { label: 'Settings', tools: [
+    { id: 'tool-dry-times', name: 'Dry Times', desc: 'Default dry times between steps and the palette idle timeout.', icon: 'clock', tint: ['rgba(148,163,184,0.14)', '#cbd5e1'] }
+  ] }
+];
+
+function toolCardHtml(t) {
+  return `<button id="${esc(t.id)}" type="button" class="tool-card">
+    <span class="tool-icon" style="background:${t.tint[0]}; color:${t.tint[1]};"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TOOL_ICONS[t.icon]}</svg></span>
+    <span style="min-width:0;"><span class="tool-name" style="display:block;">${esc(t.name)}</span><span class="tool-desc" style="display:block;">${esc(t.desc)}</span></span>
+    <svg class="tool-chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+  </button>`;
+}
+
+// After a tool saves a recipe, show it in the Recipes studio.
+function showSavedRecipe(id) {
+  __modules['src/views/recipesView.js'].selectRecipe(id);
+  store.navigate?.('recipes');
+}
+
+function renderToolsView() {
+  const root = document.getElementById('view-tools');
+  if (!root) return;
+  setViewActions('tools', '');
+  root.innerHTML = `
+    <div id="tools-hub" style="max-width:820px;">
+      <p style="font-size:13.5px; color:#94a3b8; margin-bottom:16px;">Color helpers for planning schemes and keeping your rack in order.</p>
+      ${TOOL_SECTIONS.map(sec => `
+        <section class="tool-section">
+          <h2 class="tool-section-label">${esc(sec.label)}</h2>
+          <div class="tool-grid">${sec.tools.map(toolCardHtml).join('')}</div>
+        </section>`).join('')}
+    </div>
+  `;
+  const on = (id, fn) => document.getElementById(id)?.addEventListener('click', fn);
+  on('tool-palette-photo', () => __modules['src/views/paletteTools.js'].openPaletteFromPhotoModal());
+  on('tool-palette-gen', () => __modules['src/views/paletteTools.js'].openPaletteGeneratorModal());
+  on('tool-mix-finder', () => __modules['src/views/mixFinder.js'].openMixFinder({ onSaved: showSavedRecipe }));
+  on('tool-blend-ladder', () => __modules['src/views/schemeTools.js'].openBlendLadder({ onSaved: showSavedRecipe }));
+  on('tool-rack-map', () => __modules['src/views/rackMap.js'].openRackMapModal());
+  on('tool-rack-audit', () => __modules['src/views/rackAudit.js'].openRackAudit());
+  on('tool-dry-times', () => __modules['src/views/recipesView.js'].openDryTimeSettingsModal());
+}
+
+return { renderToolsView, TOOL_SECTIONS };
+})();
+
 __modules['src/app.js'] = (function () {
 // ==========================================================================
 // MiniPaint Studio v3 — Application Bootstrapper, Global Event Delegation,
 // Enhanced Local Backup / Smart Merge / Linked File Sync & PWA Registration
 // ==========================================================================
 const { uid, migrateStateToV2, mergeStates, adoptSyncedState, saveSnapshot, listSnapshots, supportsFileSystemSync, getLinkedFileHandle, linkNewSyncFile, linkExistingSyncFile, unlinkSyncFile, writeStateToHandle, readStateFromHandle, readSyncStatus, markSynced, hasUnsyncedChanges } = __modules['src/db/storage.js'];
-const { store, createSeedState, STATUS_FLOW, STATUS_LABELS, esc, toast, showModal, closeModal, confirmDialog, downloadFile } = __modules['src/state/store.js'];
+const { store, createSeedState, STATUS_FLOW, STATUS_LABELS, esc, toast, showModal, closeModal, confirmDialog, downloadFile, bindMenuEvents, closeAllMenus } = __modules['src/state/store.js'];
+const { renderToolsView } = __modules['src/views/toolsView.js'];
 const { startTimerForJob, stopAndLogTimer, syncTimerLoop, skipPomodoroBreak, stopPomodoro, cancelFixedCountdown } = __modules['src/state/timer.js'];
 const { renderCatalogView, openNewJobModal, openJobModal } = __modules['src/views/catalogView.js'];
 const { renderQueueView, moveJobInQueue, moveJobToTopInQueue, toggleJobInQueue } = __modules['src/views/queueView.js'];
@@ -26972,9 +27373,18 @@ const { renderPaintsView, refreshPaintsView, notePaintsViewHidden, openPaintModa
 const { renderStatsView } = __modules['src/views/statsView.js'];
 const { initAchievements, openAchievementsModal } = __modules['src/views/achievementsView.js'];
 const { openDeskMode, openTimeBoxModal, closeDeskMode, renderDeskOverlay, reacquireDeskWakeLock } = __modules['src/views/deskMode.js'];
+const VIEW_TITLES = { catalog: 'My Jobs', queue: 'Queue', recipes: 'Recipes', paints: 'Paints', tools: 'Tools', stats: 'Stats' };
+
 function switchTab(tab) {
+  store.navigate = switchTab;
   store.activeTab = tab;
-  ['catalog', 'queue', 'recipes', 'paints', 'stats'].forEach(t => {
+  closeAllMenus();
+  const titleEl = document.getElementById('view-title');
+  if (titleEl) titleEl.textContent = VIEW_TITLES[tab] || 'MiniPaint Studio';
+  // Each view fills the header's action slot with its own buttons when it renders.
+  const slot = document.getElementById('view-actions');
+  if (slot) slot.innerHTML = '';
+  ['catalog', 'queue', 'recipes', 'paints', 'tools', 'stats'].forEach(t => {
     const sec = document.getElementById(`view-${t}`);
     if (sec) sec.classList.toggle('hidden', t !== tab);
   });
@@ -27035,6 +27445,7 @@ function renderActiveView() {
   else if (store.activeTab === 'queue') renderQueueView();
   else if (store.activeTab === 'recipes') renderRecipesView();
   else if (store.activeTab === 'paints') refreshPaintsView();
+  else if (store.activeTab === 'tools') renderToolsView();
   else if (store.activeTab === 'stats') renderStatsView();
   if (store.activeTab !== 'paints') notePaintsViewHidden();
 }
@@ -27590,13 +28001,14 @@ async function openBackupSyncModal() {
 // Global Event Delegation & Keyboard Shortcuts
 // ==========================================================================
 function bindGlobalEvents() {
+  bindMenuEvents();
   document.querySelectorAll('[data-nav-tab]').forEach(btn => {
     btn.addEventListener('click', () => switchTab(btn.dataset.navTab));
   });
 
-  document.getElementById('btn-new-job')?.addEventListener('click', openNewJobModal);
   document.getElementById('btn-open-data')?.addEventListener('click', openBackupSyncModal);
-  document.getElementById('btn-achievements')?.addEventListener('click', openAchievementsModal);
+  // Stats left the bottom nav to make room for Tools: the trophy opens it.
+  document.getElementById('btn-achievements')?.addEventListener('click', () => switchTab('stats'));
   document.getElementById('btn-open-desk-top')?.addEventListener('click', () => openDeskMode());
   document.getElementById('btn-open-desk-mobile')?.addEventListener('click', () => openDeskMode());
 

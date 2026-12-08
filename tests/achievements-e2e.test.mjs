@@ -63,7 +63,8 @@ test('past work unlocks quietly, new work toasts, and unlocks persist', async ()
   assert.ok(rec && !rec.retro && rec.unlockedAt > 0);
 
   // The Achievements screen lists everything, with filters
-  await page.click('#btn-achievements');
+  await page.click('#btn-achievements'); // the trophy opens Stats
+  await page.click('[data-open-achievements]');
   await page.waitForSelector('#modal-body [data-achievements]');
   assert.equal(await page.locator('#modal-body [data-ach-cat] .ach-card').count(), total);
   const unlockedNow = await page.evaluate(() => window.__modules['src/state/store.js'].store.state.achievements.length);

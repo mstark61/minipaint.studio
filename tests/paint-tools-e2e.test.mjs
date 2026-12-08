@@ -78,7 +78,8 @@ test('ladder math: endpoints are pure paints and steps get steadily lighter', as
 
 test('Blend Ladder on an iPhone-sized screen builds and saves a 5-step recipe', async () => {
   const { page, errors, context } = await openRecipes({ width: 390, height: 844 });
-  await page.click('#btn-blend-ladder');
+  await page.locator('[data-nav-tab="tools"]:visible').first().click();
+  await page.click('#tool-blend-ladder');
   await page.waitForSelector('#bl-root');
   await pickFromRack(page, '[data-bl-pick="0"]', 'pnt_10'); // Dark Prussian Blue
   await page.click('[data-bl-suggest="2"]');                 // ✨ Suggest a highlight
@@ -107,7 +108,8 @@ test('Blend Ladder on an iPhone-sized screen builds and saves a 5-step recipe', 
 
 test('Blend Ladder can add the ladder to an existing recipe', async () => {
   const { page, errors, context } = await openRecipes({ width: 1280, height: 900 });
-  await page.click('#btn-blend-ladder');
+  await page.locator('[data-nav-tab="tools"]:visible').first().click();
+  await page.click('#tool-blend-ladder');
   await pickFromRack(page, '[data-bl-pick="0"]', 'pnt_10');
   await pickFromRack(page, '[data-bl-pick="2"]', 'pnt_8');
   await page.click('[data-bl-dest="add"]');

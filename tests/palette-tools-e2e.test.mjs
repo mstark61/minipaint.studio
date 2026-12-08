@@ -40,8 +40,8 @@ test('5a/5b/5c: Photo zoom/crop, Palette from Photo, Random Palette Generator, a
   });
 
   // 1) Navigate to Recipes & Mixes -> test 5b Palette from Photo + 5a zoom/crop
-  await page.locator('[data-nav-tab="recipes"]').first().click();
-  await page.locator('#btn-palette-from-photo').click();
+  await page.locator('[data-nav-tab="tools"]:visible').first().click();
+  await page.locator('#tool-palette-photo').click();
   await page.locator('#pfp-root').waitFor();
 
   // Inject test photo via file input
@@ -79,7 +79,8 @@ test('5a/5b/5c: Photo zoom/crop, Palette from Photo, Random Palette Generator, a
   assert.match(savedText, /Test Photo Scheme/);
 
   // 2) Test 5c Random Palette Generator: L lock, Space reroll, Variations, Save
-  await page.locator('#btn-palette-generator').click();
+  await page.locator('[data-nav-tab="tools"]:visible').first().click();
+  await page.locator('#tool-palette-gen').click();
   await page.locator('#pg-root').waitFor();
 
   const initialHex0 = await page.locator('[data-pg-card="0"] .mono').innerText();

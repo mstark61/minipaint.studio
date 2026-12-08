@@ -15,7 +15,7 @@ MiniPaint Studio tracks miniature painting projects and manages a paint inventor
 7. ["At the Desk" Focus Mode](#7-at-the-desk-focus-mode)
 8. [Session timer & time tracking](#8-session-timer--time-tracking)
 9. [Recipes & Mixes](#9-recipes--mixes)
-10. [Recipe tools: From Photo, Convert, Blend Ladder, Mix Finder, Text parser](#10-recipe-tools)
+10. [Recipe tools & Tools tab: From Photo, Convert, Blend Ladder, Mix Finder, Paste / write recipe](#10-recipe-tools)
 11. [Recipe sharing: QR, link, print card, JSON](#11-recipe-sharing)
 12. [Paint Rack, Shopping List & Master Catalog](#12-paint-rack-shopping-list--master-catalog)
 13. [Rack Audit & Rack Map](#13-rack-audit--rack-map)
@@ -62,19 +62,25 @@ MiniPaint Studio tracks miniature painting projects and manages a paint inventor
 
 ## 2. Navigation, header & shortcuts
 
-**Five main views**
-- Home, Queue, Recipes & Mixes, Paint Rack, Stats & Momentum.
-- On desktop (820 px and wider) they appear as tabs. On phones there is a fixed bottom bar with six slots: Home, Queue, **Desk**, Recipes, Paints, Stats.
+**Main views**
+- Home, Queue, Recipes & Mixes, Paint Rack, Tools, and Stats & Momentum.
+- On desktop (820 px and wider) they appear as tabs, including a Tools tab, and Stats & Momentum stays a tab. On phones there is a fixed bottom bar with six slots: Home, Queue, **Desk**, Recipes, Paints, **Tools**. Stats is not in the phone bar; open it with the 🏆 button in the header.
 - Nav badges:
   - Queue shows the number of active jobs.
   - Paints shows "N Out" in warning style when any paints are out, and the total paint count otherwise.
 
 **Header**
-- MP logo and storage/sync status badge. The badge shows the linked file name and messages such as "Synced 5m ago", "Unsynced changes", "Changes to review" or "Tap Sync to reconnect".
+- MP logo and title. On phones the title is the current screen's name (My Jobs, Queue, Recipes, Paints, Tools or Stats) instead of "MiniPaint Studio".
+- Storage/sync status text line. The line shows the linked file name and messages such as "Synced 5m ago", "Unsynced changes", "Changes to review" or "Tap Sync to reconnect". It is hidden on phones and still shown on desktop.
 - A live timer pill appears while a timer runs: "Job · HH:MM:SS", with Focus/Desk and Log buttons.
 - A live countdown / Pomodoro pill appears when a fixed-window session or Pomodoro is active, showing time left and quick Skip Break / Clear buttons.
-- Buttons: Focus (Desk Mode), 🏆 Achievements (with an x/124 count), Sync/Backup, and + New Job.
-- The Sync button lights up when something needs your attention.
+- Global buttons: Focus (Desk Mode), 🏆 (opens the Stats screen, where the achievements summary has a **View all** button; shows an x/124 count), and Sync/Backup.
+- The Sync button is an icon. A dot on it means there are unsynced changes, and it lights up when something needs your attention.
+- Each screen adds its own buttons to the header:
+  - **Home**: **+ New Job** with a ▾ menu (New Job, Mass Add, Import / export CSV).
+  - **Paints**: a **⋯** menu (Rack Map, Rack Audit, Import CSV, Export CSV) and **+ Add** (custom paint).
+  - **Recipes**: **+ New** (blank recipe) with a ▾ menu (Blank recipe, Paste / write recipe, From a photo, Preset schemes, Import scheme file).
+- **+ New Job** appears in the header only on Home. The `N` shortcut works on every screen.
 - A small shortcut hint is shown: `[/] Search · [N] New · [D] Focus · [T] Timed`.
 
 **Keyboard shortcuts**
@@ -134,10 +140,12 @@ Every job has one of 11 stages:
 
 **Toolbar and filters**
 - Live search across title, notes, tags and folder. Press `/` to focus it.
-- Folder filter.
-- Readiness filter: ✓ Paints Ready or ⚠ Missing Paint. "Ready" means every paint the job needs is in stock.
-- Status chips: "All (n)" plus one chip per stage with its count.
-- Buttons: **Folders & Goals**, **☑ Select**, **⚡ Mass Add**, **CSV**.
+- A single **Filter** button next to the search bar, with a badge showing the number of active filters. It opens a sheet with:
+  - **Folder**, plus a "Manage folders & goals…" link (this replaces the old Folders & Goals button).
+  - **Paint stock**: Any, All paints on hand, or Missing paint (formerly the "Readiness" dropdown). "All paints on hand" means every paint the job needs is in stock.
+- Active filters show as removable chips.
+- Status chips: "All" plus one chip per stage, without counts. A rose **Missing paint N** chip appears when any unfinished job needs an out-of-stock paint. Tapping it toggles the Missing paint filter.
+- **Select** is an icon button next to Filter. Mass Add and CSV import/export are in the header's **+ New Job ▾** menu.
 - Jobs are sorted by their queue order.
 
 **Job cards**
@@ -324,12 +332,18 @@ A full-screen view for hands-free painting.
 - It opens on the first unfinished step.
 
 **Top bar & Multi-Job Desk Tray**
-- Job switcher and **Multi-Job Desk Tray (2–4 jobs)**: load multiple jobs from the Queue or add jobs directly from Desk Mode. Each job remembers its current step, and switching jobs automatically logs the prior job's elapsed timer so time splits accurately across jobs.
-- Stage dropdown.
-- ⏱ I have X min (timed mini-session planner).
-- 🧰 Pull Paints.
-- ☾ **Keep Screen Awake** (Wake Lock). The lock is re-acquired when you come back to the app.
-- 🎙 **Voice Control** (Web Speech). Commands: "next", "back" or "previous", "check" / "done" / "complete", "start timer" or "resume", "pause" or "stop timer", "I have twenty minutes" (any duration), "start pomodoro", "skip break", "how long left".
+- A compact top bar: a FOCUS label, the job name as a dropdown (job switcher), the stage pill, "Step X of Y", and a ✕ icon to exit.
+- **Multi-Job Desk Tray (2–4 jobs)**, labelled just "Tray": load multiple jobs from the Queue or add jobs directly from Desk Mode. Each job remembers its current step, and switching jobs automatically logs the prior job's elapsed timer so time splits accurately across jobs.
+
+**Bottom thumb bar**
+- **Timer**: the timed mini-session planner (formerly "I have X min").
+- **Pull**: Pull Paints (🧰).
+- **Voice**: 🎙 **Voice Control** (Web Speech).
+- **Awake**: **Keep Screen Awake** (Wake Lock). It is lit while on, and the lock is re-acquired when you come back to the app.
+- A big **Done · Next** button. It reads "Mark Done" when Auto-next is off, and "✓ Step Done" when the step is already done.
+
+Voice Control details:
+-  Commands: "next", "back" or "previous", "check" / "done" / "complete", "start timer" or "resume", "pause" or "stop timer", "I have twenty minutes" (any duration), "start pomodoro", "skip break", "how long left".
 
 **Smart Queueing banners & Suggested Order**
 - **Concurrent part dry timers**: marking a step done whose learned or overridden dry time exceeds 2 minutes automatically starts a timestamped dry timer for that job and part. Multiple dry timers run simultaneously as countdown chips, survive reloads, and play a soft chime + change state when ready.
@@ -346,7 +360,7 @@ A full-screen view for hands-free painting.
 - Mix steps list each component's parts and stock. Tap a stock badge to cycle In Stock, Low, Out.
 - If a step's paint is Out, a banner suggests the closest in-stock substitute.
 - **Batch progress** buttons M1…Mn, plus Select All. Ticking every model completes the step.
-- Large controls: ← Prev, Mark Step Done, Next →.
+- ← Prev and Skip to next are in the step card. Marking a step done is the big button in the bottom thumb bar.
 - Jump list of every step in the recipe.
 - When every step is done, an "All N steps complete!" banner appears with ✓ Mark Complete.
 
@@ -367,7 +381,7 @@ A full-screen view for hands-free painting.
 - Manual entries are supported.
 - If the timed job is deleted, the timer clears itself.
 - **"I have X minutes" mini-session planner**:
-  - Open from the Queue spotlight card, Desk Mode top bar, keyboard shortcut `T`, or voice command ("I have twenty minutes").
+  - Open from the Queue spotlight card, the Desk Mode bottom bar's Timer button, keyboard shortcut `T`, or voice command ("I have twenty minutes").
   - Quick buttons for 10, 15, 20, 30, 45, and 60 minutes, plus a custom input.
   - Builds and ranks at least 5 alternative mini-sessions fitting the window minus a ~3 min cleanup buffer, using step time profiles and dry-time spacing.
   - Scores by window fit, queue priority, already-pulled paints, minimal palette changes, finishing steps/jobs, and estimate confidence.
@@ -404,20 +418,12 @@ A full-screen view for hands-free painting.
 
 **Layout: list plus live Studio editor**
 - **Recipe list**:
-  - Search and folder filter.
+  - Search bar with a single **Filter** button (badge = number of active filters) that opens a sheet with **Folder**. Active filters show as removable chips.
   - Each card shows a readiness badge (N Out, N Low or Ready), up to 6 swatch dots, a part count, an estimated `~X min/model` badge, and a Clone button.
-- **Sub-tabs**: **Recipes** and **🎨 Saved Palettes** (synced across devices via Smart Merge, with Open in Generator, Make Recipe, Share/QR, and Delete with Undo).
-- **Toolbar**:
-  - 🎨 Palette from Photo (camera, gallery, paste, or job photo through the shared zoom/pan/crop viewport; k-means++ with white balance, glare removal, and backdrop exclusion; 3–6 paints with Complementary / Split-Complementary / Analogous / Triadic harmony labels, 60-30-10 roles, L* value check, owned-first `Owned` / `Mix` / `Buy?` badges, Save Palette, Make Recipe, + Shopping List, and Open in Generator)
-  - 🎲 Palette Generator (from scratch or seeded from any saved palette or recipe; lock swatches with `L`, reroll unlocked with `Space`, apply Warmer / Cooler / Grimdark / Brighter / Higher Contrast variations, L* value check, owned-first matching, Save, Make Recipe, + Shopping List, and `#palette=` Link / QR sharing)
-  - Text
-  - 📷 From Photo (with shared zoom/pan/crop viewport — Free, 1:1, 4:5, 3:4 presets applied before ~110k-px analysis, undoable, stored with recipe thumbnail, optional "Remember crop" per job photo)
-  - 🎚 Blend Ladder
-  - 🎯 Mix Finder (photo tap uses the shared zoom/pan viewport)
-  - 💧 Dry Times (editable default dry minutes per paint type/technique, learned 25th-percentile times, and on-palette idle drop-off window)
-  - 📚 Preset Schemes (38)
-  - ⬆ Import Scheme
-  - + New Recipe
+- **Sub-tabs** (segmented tabs, without counts): **Recipes** and **Palettes** (saved palettes) (synced across devices via Smart Merge, with Open in Generator, Make Recipe, Share/QR, and Delete with Undo).
+- **Header buttons**:
+  - **+ New** creates a blank recipe. Its ▾ menu has: Blank recipe, **Paste / write recipe** (formerly the "Text" button), 📷 **From a photo** (with shared zoom/pan/crop viewport — Free, 1:1, 4:5, 3:4 presets applied before ~110k-px analysis, undoable, stored with recipe thumbnail, optional "Remember crop" per job photo), 📚 **Preset schemes** (38), and ⬆ **Import scheme file**.
+- **Tools tab**: the other recipe tools were moved out of the Recipes header into the Tools tab (see §10).
 - **Studio header**:
   - Inline name, folder, tags and notes.
   - Buttons: Apply to Job, 🔄 Convert to My Paints, 🖨 Print Card, 📱 Share / QR, Clone, Delete (can be undone).
@@ -462,6 +468,24 @@ A full-screen view for hands-free painting.
 - Recipes record where they came from. Photo recipes show the outlined photo thumbnail and the shadow/mid/highlight colors for each part. Converted recipes show "Converted from X".
 
 ## 10. Recipe tools
+
+**Tools tab**
+
+Most of these tools live on the **Tools** tab (a bottom-bar slot on phones, a tab on desktop). It shows cards, each with a one-line explanation, in groups:
+
+| Group | Cards |
+|---|---|
+| Plan a palette | Palette from Photo, Palette Generator |
+| Mix & blend | Mix Finder, Blend Ladder |
+| Your rack | Rack Map, Rack Audit |
+| Settings | Dry Times |
+
+- 🎨 **Palette from Photo**: camera, gallery, paste, or job photo through the shared zoom/pan/crop viewport; k-means++ with white balance, glare removal, and backdrop exclusion; 3–6 paints with Complementary / Split-Complementary / Analogous / Triadic harmony labels, 60-30-10 roles, L* value check, owned-first `Owned` / `Mix` / `Buy?` badges, Save Palette, Make Recipe, + Shopping List, and Open in Generator.
+- 🎲 **Palette Generator**: from scratch or seeded from any saved palette or recipe; lock swatches with `L`, reroll unlocked with `Space`, apply Warmer / Cooler / Grimdark / Brighter / Higher Contrast variations, L* value check, owned-first matching, Save, Make Recipe, + Shopping List, and `#palette=` Link / QR sharing.
+- 💧 **Dry Times**: editable default dry minutes per paint type/technique, learned 25th-percentile times, and on-palette idle drop-off window.
+- Saving a palette from Tools jumps to Recipes › Palettes. Saving a recipe from Mix Finder or Blend Ladder jumps to it in Recipes.
+- Recipe from Photo, Convert and the plain-language parser stay in Recipes (see the Recipes header **+ New** menu).
+
 
 All recipe tools share an **owned-first matching engine**:
 - **Owned** means In Stock, or Low if "Count Low as owned" is on. Paints marked Out / Need never count.
@@ -551,7 +575,7 @@ All recipe tools share an **owned-first matching engine**:
   - Also shows the single closest paint you own, noting when it is a near-exact match.
 - 💾 **Save as recipe** creates a new recipe or adds the mix as a step in an existing one.
 
-### Text: plain-language recipe parser
+### Paste / write recipe: plain-language recipe parser
 - Paste notes such as `Armor: Macragge Blue -> wash Nuln Oil -> Calgar Blue -> edge highlight Fenrisian Grey`. **Try Example** loads a sample.
 - **What it understands**:
 
@@ -601,13 +625,17 @@ All recipe tools share an **owned-first matching engine**:
   - Primer
   - Air
 
-**Toolbar**
-- 🎨 Rack Map, ✅ Rack Audit, Export CSV, Import CSV, + Custom Paint.
+**Header buttons**
+- A **⋯** menu (🎨 Rack Map, ✅ Rack Audit, Import CSV, Export CSV) and **+ Add** (custom paint). Rack Map and Rack Audit are also on the Tools tab.
+
+**Sub-views**
+- Segmented tabs without counts: **Rack**, **Shopping** and **Catalog**.
 
 **My Paint Rack**
 - Search by name, SKU, set, finish or hex.
-- Filters: brand, finish and stock.
-- Each card shows swatch, brand, set, finish, SKU and hex, with buttons for ⇄ Sub, Edit and ✕.
+- A single **Filter** button (badge = number of active filters) opens a sheet with **Brand**, **Finish** and **Stock**. Active filters show as removable chips.
+- The "Showing X of Y" line appears only when a search or filter is active.
+- Each row shows swatch, brand, set, finish, SKU and hex, with a **⋯** menu (Find substitutes, Edit, Delete). Tapping the stock badge still cycles stock.
 
 **🛒 Shopping List (built automatically)**
 - What goes on it: Out paints, Low paints, and wishlist extras added from the catalog.
@@ -690,7 +718,7 @@ All recipe tools share an **owned-first matching engine**:
   - Pile of Potential (models still in the box and models in progress).
   - Paint Time & Velocity (total time and average per model).
   - Force Points Painted.
-- **Achievements summary**: unlocked count, Hobby Score, the 6 most recent medals, and the closest one to unlocking.
+- **Achievements summary** (opened with the 🏆 header button; has a **View all** button): unlocked count, Hobby Score, the 6 most recent medals, and the closest one to unlocking.
 - **Hobby Momentum heatmap**:
   - The last 16 weeks (112 days), shaded by minutes painted: 0, under 30, under 60, under 120, 120 or more.
   - **Current streak** (still alive if you painted yesterday but not yet today), **best streak**, and **active days**.
