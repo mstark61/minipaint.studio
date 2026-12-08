@@ -30,6 +30,8 @@ jobs:
         run: node --test session-planner.test.mjs
       - name: Smart queue unit tests
         run: node --test smart-queue.test.mjs
+      - name: Palette tools unit tests
+        run: node --test palette-tools.test.mjs
       - name: Install Playwright
         run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
       - name: In-browser sync tests
@@ -58,3 +60,5 @@ jobs:
         run: node --test session-tools-e2e.test.mjs
       - name: In-browser smart queue tests
         run: node --test smart-queue-e2e.test.mjs
+      - name: In-browser palette tools tests
+        run: node --test palette-tools-e2e.test.mjs

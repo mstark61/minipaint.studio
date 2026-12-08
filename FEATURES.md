@@ -50,7 +50,7 @@ MiniPaint Studio tracks miniature painting projects and manages a paint inventor
 
 **Installable PWA**
 - Name: MiniPaint Studio. Short name: MiniPaint. Icons are 192 px, 512 px, 512 px maskable and SVG. The theme is dark (#060911) and any screen orientation works.
-- The service worker (`minipaint-shell-v5`):
+- The service worker (`minipaint-shell-v6`):
   - Loads the page from the network first, with a 3-second timeout before it falls back to the cached copy.
   - Serves icons and the manifest from the cache first.
   - Never caches sync JSON or user files.
@@ -276,6 +276,7 @@ Seven view modes:
   - Contrast score out of 100. The verdicts are Strong contrast (72 and above), Balanced range (48 and above) and Flat — push shadows & highlights (below 48).
   - Shadow, midtone and highlight percentages.
   - Dynamic range (5th to 95th percentile).
+- **Shared Photo Viewport (Zoom & Pan)**: pinch-zoom and two-finger pan on touch, wheel-zoom around cursor and drag-pan on desktop, plus `−` / `+` / `Fit` buttons; eyedropper taps and recipe pins map accurately at any zoom level.
 - **💧 Eyedropper Matcher**:
   - Averages a 5×5 pixel patch of the unfiltered photo.
   - Shows the closest 3 paints in your rack and the closest 3 in the Master Catalog.
@@ -284,7 +285,8 @@ Seven view modes:
 - **📍 Recipe Pins**:
   - Numbered pins on the photo, each with a label and an optional link to a recipe part.
   - In Desk Mode, tapping a pin jumps to the linked step.
-- **📷 Build Recipe from This Photo** opens the photo recipe wizard (see §10).
+- **🎨 Palette from Photo** extracts a 3–6 paint color palette from the photo (see §9).
+- **📷 Build Recipe from This Photo** opens the photo recipe wizard with zoom/pan and pre-analysis crop (see §10).
 
 **Before / After slider**
 - Choose any two photos. Drag, click or use the range slider to wipe between them.
@@ -404,11 +406,14 @@ A full-screen view for hands-free painting.
 - **Recipe list**:
   - Search and folder filter.
   - Each card shows a readiness badge (N Out, N Low or Ready), up to 6 swatch dots, a part count, an estimated `~X min/model` badge, and a Clone button.
+- **Sub-tabs**: **Recipes** and **🎨 Saved Palettes** (synced across devices via Smart Merge, with Open in Generator, Make Recipe, Share/QR, and Delete with Undo).
 - **Toolbar**:
+  - 🎨 Palette from Photo (camera, gallery, paste, or job photo through the shared zoom/pan/crop viewport; k-means++ with white balance, glare removal, and backdrop exclusion; 3–6 paints with Complementary / Split-Complementary / Analogous / Triadic harmony labels, 60-30-10 roles, L* value check, owned-first `Owned` / `Mix` / `Buy?` badges, Save Palette, Make Recipe, + Shopping List, and Open in Generator)
+  - 🎲 Palette Generator (from scratch or seeded from any saved palette or recipe; lock swatches with `L`, reroll unlocked with `Space`, apply Warmer / Cooler / Grimdark / Brighter / Higher Contrast variations, L* value check, owned-first matching, Save, Make Recipe, + Shopping List, and `#palette=` Link / QR sharing)
   - Text
-  - 📷 From Photo
+  - 📷 From Photo (with shared zoom/pan/crop viewport — Free, 1:1, 4:5, 3:4 presets applied before ~110k-px analysis, undoable, stored with recipe thumbnail, optional "Remember crop" per job photo)
   - 🎚 Blend Ladder
-  - 🎯 Mix Finder
+  - 🎯 Mix Finder (photo tap uses the shared zoom/pan viewport)
   - 💧 Dry Times (editable default dry minutes per paint type/technique, learned 25th-percentile times, and on-palette idle drop-off window)
   - 📚 Preset Schemes (38)
   - ⬆ Import Scheme
@@ -874,15 +879,16 @@ All recipe tools share an **owned-first matching engine**:
 
 ## 22. Tests & CI
 
-- There are **23 test files**, using Node's built-in test runner and Playwright with Chromium. The tests load the app's code straight from `index.html`.
+- There are **25 test files**, using Node's built-in test runner and Playwright with Chromium. The tests load the app's code straight from `index.html`.
 - **Unit tests**:
-  - Sync engine (19 tests, including step timestamps/samples merge and a randomized 300-run convergence test).
+  - Sync engine (20 tests, including step timestamps/samples merge, synced palettes with tombstones, and a randomized 300-run convergence test).
   - Photo palette engine.
   - Feature pack: contrast analysis, Rack Map, QR, link codec, backlog analytics.
   - Recipe parser.
   - Step time profile: pause subtraction, idle-gap exclusion, batch per-model math, 4 profiles, 5-level fallback chain, edit/exclude overrides.
   - Session planner: window fit with cleanup buffer, 5+ distinct ranked plans for Reroll, dry-time hook, low-confidence flags, spoken-minutes voice parsing.
   - Smart queueing: learned dry-time 25th-percentile blending & clamp, next-step ranking, color-run order preservation, and palette-change-minimizing optimizer (<50 ms for 4 jobs / ~40 steps).
+  - Palette tools: viewport zoom/pan coordinate inversion, crop aspect presets & pre-analysis RGBA slicing, harmony classification, 60-30-10 roles, L* value check, generator lock preservation & variations, and `#palette=` link/QR codec.
 - **End-to-end tests**:
   - Two-device sync.
   - iCloud / share-sheet sync.
@@ -898,4 +904,5 @@ All recipe tools share an **owned-first matching engine**:
   - Step time profile (timer pause/resume, sample recording, edit/exclude with Undo, Recipe/Job/Stats surfacing).
   - Session tools ("I have X minutes" shortcut `T` / quick buttons / Reroll / Start into Desk Mode, countdown survival across reload, Pomodoro auto-logging across reload, voice commands).
   - Smart queueing (multi-job Desk tray from Queue, concurrent part dry timers surviving reload, Switch Banner, Color Run Banner, Suggested Order).
-- **CI**: GitHub Actions on Node 22 runs all unit tests (including `recipe-parser.test.mjs`, `step-profile.test.mjs`, `session-planner.test.mjs`, and `smart-queue.test.mjs`) and Playwright E2E tests on every push to main and every pull request.
+  - Palette tools (photo zoom/crop, Palette from Photo extraction & Save, Random Palette Generator `L` lock / `Space` reroll / variations, and `#palette=` share link import).
+- **CI**: GitHub Actions on Node 22 runs all unit tests (including `recipe-parser.test.mjs`, `step-profile.test.mjs`, `session-planner.test.mjs`, `smart-queue.test.mjs`, and `palette-tools.test.mjs`) and Playwright E2E tests on every push to main and every pull request.
