@@ -28,6 +28,8 @@ jobs:
         run: node --test step-profile.test.mjs
       - name: Session planner unit tests
         run: node --test session-planner.test.mjs
+      - name: Smart queue unit tests
+        run: node --test smart-queue.test.mjs
       - name: Install Playwright
         run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
       - name: In-browser sync tests
@@ -54,3 +56,5 @@ jobs:
         run: node --test step-profile-e2e.test.mjs
       - name: In-browser session tools tests
         run: node --test session-tools-e2e.test.mjs
+      - name: In-browser smart queue tests
+        run: node --test smart-queue-e2e.test.mjs
