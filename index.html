@@ -372,6 +372,15 @@ button:disabled {
   }
 }
 
+/* Phones: a running timer / countdown pill gets its own row under the header
+   instead of pushing the header (and the whole page) wider than the screen. */
+@media (max-width: 600px) {
+  .header-inner { flex-wrap: wrap; height: auto; row-gap: 0; }
+  .header-inner > .brand-mark, .header-inner > .header-actions { min-height: 60px; }
+  .header-inner > .timer-pill:not(.hidden) { order: 3; flex: 1 1 100%; min-width: 0; max-width: none; margin-bottom: 8px; }
+  .header-inner > .timer-pill > .truncate { flex: 1; min-width: 0; }
+}
+
 /* ============================
    Main Container & Sections
    ============================ */
@@ -874,7 +883,7 @@ button:disabled {
 .drag-handle svg { width: 16px; height: 16px; }
 .queue-title { font-size: 15px; font-weight: 700; line-height: 1.25; cursor: pointer; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 @media (min-width: 601px) { .queue-row-bottom { padding-left: 92px; } }
-.spotlight-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; }
+.spotlight-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; }
 .spotlight-actions .spotlight-main { grid-column: 1 / -1; min-height: 48px; font-size: 15px; }
 @media (min-width: 820px) {
   .spotlight-actions { display: flex; width: auto; flex-wrap: wrap; }
@@ -994,6 +1003,63 @@ button:disabled {
     padding: calc(18px + env(safe-area-inset-top, 0px)) 18px calc(18px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+/* ---------- Quick session ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.qs-home-btn { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; text-align: left; background: var(--accent-soft); border: 1px solid var(--accent-border); border-radius: var(--radius-lg); color: var(--text-primary); cursor: pointer; font: inherit; transition: border-color .15s, background .15s; }
+.qs-home-btn:hover { border-color: var(--accent); }
+.qs-home-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.qs-home-btn.running { background: var(--sky-soft); border-color: var(--sky-border); }
+.qs-home-icon { flex: none; width: 44px; height: 44px; border-radius: 12px; background: var(--accent); color: #1a1205; display: grid; place-items: center; }
+.qs-home-btn.running .qs-home-icon { background: var(--sky); color: #04131c; }
+.qs-home-icon svg { width: 24px; height: 24px; }
+.qs-home-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.qs-home-title { font-weight: 700; font-size: 16px; }
+.qs-home-sub { font-size: 13px; color: var(--text-secondary); }
+.qs-home-chev { flex: none; width: 20px; height: 20px; color: var(--text-muted); }
+.qs-sheet { display: flex; flex-direction: column; gap: 16px; }
+.qs-label { margin: 0 0 8px; font-size: 13px; color: var(--text-secondary); font-weight: 600; }
+.qs-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.qs-chip { height: 56px; border-radius: 14px; background: var(--bg-elevated); border: 1px solid var(--border-default); color: var(--text-primary); font: inherit; font-weight: 700; font-size: 16px; cursor: pointer; }
+.qs-chip small { display: block; font-size: 11px; font-weight: 500; color: var(--text-muted); }
+.qs-chip.on { background: var(--accent); border-color: var(--accent); color: #1a1205; }
+.qs-chip.on small { color: #3b2a07; }
+.qs-chip:focus-visible { outline: 2px solid var(--accent-hover); outline-offset: 2px; }
+.qs-plan { background: var(--bg-elevated); border: 1px solid var(--border-default); border-radius: var(--radius-md); padding: 14px; }
+.qs-plan-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; min-width: 0; }
+.qs-badge { flex: none; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--accent-text); background: var(--accent-soft); border: 1px solid var(--accent-border); border-radius: 999px; padding: 2px 8px; }
+.qs-plan-job { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qs-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border-subtle, var(--border-default)); }
+.qs-row:first-of-type { border-top: 0; }
+.qs-num { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--bg-surface); color: var(--text-secondary); }
+.qs-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.qs-row-step { font-weight: 600; }
+.qs-row-part { font-size: 12px; color: var(--text-muted); }
+.qs-row-min { flex: none; font-size: 13px; color: var(--text-secondary); font-family: var(--font-mono); }
+.qs-spill { margin: 8px 0 2px; font-size: 12px; color: var(--text-muted); }
+.qs-plan-foot { margin-top: 10px; font-size: 12px; color: var(--text-muted); }
+.qs-empty { color: var(--text-secondary); font-size: 14px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.qs-note { margin: 0; font-size: 12px; color: var(--text-muted); }
+.qs-start { width: 100%; min-height: 52px; font-size: 16px; font-weight: 700; }
+.qs-card { background: var(--sky-soft); border: 1px solid var(--sky-border); padding: 14px 16px; }
+.qs-card-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.qs-card-kicker { margin: 0; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--sky); }
+.qs-card-clock { margin: 2px 0 0; }
+.qs-card-clock #desk-countdown-clock { font-size: 34px; font-weight: 700; line-height: 1; color: var(--text-primary); }
+.qs-card-left { font-size: 13px; color: var(--text-secondary); }
+.qs-card-bar { height: 6px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; margin: 12px 0; }
+.qs-card-bar span { display: block; height: 100%; background: var(--sky); border-radius: inherit; transition: width 1s linear; }
+.qs-card-steps { display: flex; flex-direction: column; gap: 4px; }
+.qs-card-step { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 4px; background: none; border: 0; border-radius: 8px; color: var(--text-secondary); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.qs-card-step:hover { background: rgba(255,255,255,.04); }
+.qs-card-step.done { color: var(--text-muted); }
+.qs-card-step.done .qs-card-step-text { text-decoration: line-through; }
+.qs-card-step.now { color: var(--text-primary); font-weight: 600; }
+.qs-dot { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--border-strong); display: grid; place-items: center; }
+.qs-dot svg { width: 12px; height: 12px; }
+.qs-card-step.done .qs-dot { background: var(--emerald); border-color: var(--emerald); color: #04140d; }
+.qs-card-step.now .qs-dot { border-color: var(--sky); background: var(--sky-soft); box-shadow: 0 0 0 3px var(--sky-soft); }
+.qs-card-now { color: var(--sky); font-weight: 600; }
 
 /* ---------- First-visit welcome sheet ---------- */
 .welcome-sheet { display: flex; flex-direction: column; gap: 14px; }
@@ -2249,7 +2315,7 @@ body.ra-open { overflow: hidden; }
           <button type="button" data-nav-tab="tools" class="nav-tab">Tools</button>
           <button type="button" data-nav-tab="stats" class="nav-tab">Stats &amp; Momentum</button>
         </div>
-        <span style="font-size:11px; color:var(--text-muted);" class="mono">Shortcuts: [/] Search · [N] New · [D] Focus · [T] Timed</span>
+        <span style="font-size:11px; color:var(--text-muted);" class="mono">Shortcuts: [/] Search · [N] New · [D] Focus · [T] Quick session</span>
       </div>
     </nav>
   </header>
@@ -10669,12 +10735,42 @@ function generateRankedPlans(state, targetMinutes, opts = {}) {
   };
 }
 
+// Quick session: one plan, no reroll. Fills the window with the next steps of
+// the Up Next job (top of the Queue) and only moves on to the next queued job
+// when time is left. Steps that need an out-of-stock paint are skipped unless
+// nothing else fits.
+function generateQuickPlan(state, targetMinutes, opts = {}) {
+  const target = Math.max(5, Math.min(480, Math.round(Number(targetMinutes) || 30)));
+  const bufferMin = opts.bufferMin != null ? Number(opts.bufferMin) : DEFAULT_BUFFER_MIN;
+  const usableMin = Math.max(1, target - bufferMin);
+  const pulledSet = new Set(opts.pulledPaintIds || []);
+  const profiles = opts.profiles || buildStepTimeProfiles(state);
+  const velocityPerModel = Number(opts.velocityPerModel) || 45;
+  const candidates = collectCandidateSteps(state, profiles, velocityPerModel);
+  const strategy = { label: 'Up Next first', wQueue: 10, wPulled: 0, wPalette: 0, wFinish: 0, wConfidence: 0, wFill: 0, wDryAvoid: 0.5, skipOut: true };
+  let built = buildPlanWithStrategy(candidates, usableMin, pulledSet, strategy);
+  if (!built.items.length) built = buildPlanWithStrategy(candidates, usableMin, pulledSet, { ...strategy, skipOut: false });
+  return {
+    id: 'quick',
+    strategyLabel: strategy.label,
+    targetMinutes: target,
+    bufferMin,
+    usableMin,
+    totalEstMin: built.totalEstMin,
+    jobsCount: new Set(built.items.map(it => it.jobId)).size,
+    paletteChanges: built.paletteChanges,
+    candidateCount: candidates.length,
+    items: built.items
+  };
+}
+
 return {
   DEFAULT_BUFFER_MIN,
   parseSpokenMinutes,
   getStepDryMinutes,
   collectCandidateSteps,
-  generateRankedPlans
+  generateRankedPlans,
+  generateQuickPlan
 };
 })();
 
@@ -12499,7 +12595,14 @@ function updateLiveTimerClocks() {
       const pausedTag = active.pausedAt ? ' (Paused)' : '';
       if (pill && label) {
         pill.classList.remove('hidden');
-        label.textContent = `${job.title} · ${hms}${pausedTag}`;
+        // During a quick session the one pill shows time left and ends the session,
+        // so the header never needs a second (countdown) pill.
+        const qcd = isQuickSessionRunning() ? sessionTools.countdown : null;
+        label.textContent = qcd
+          ? `⏳ ${formatCountdownMMSS(qcd.endsAt - Date.now())} left · ${job.title}`
+          : `${job.title} · ${hms}${pausedTag}`;
+        const stopBtn = document.getElementById('global-timer-stop');
+        if (stopBtn) stopBtn.textContent = qcd ? 'End' : 'Log';
       }
 
       const modalClock = document.getElementById('job-modal-live-clock');
@@ -12523,7 +12626,7 @@ function updateLiveTimerClocks() {
   const pomo = sessionTools.pomodoro && sessionTools.pomodoro.active ? sessionTools.pomodoro : null;
 
   if (cdPill && cdLabel) {
-    if (cd || pomo) {
+    if ((cd || pomo) && !(isQuickSessionRunning() && store.state.activeTimer && !pomo)) {
       cdPill.classList.remove('hidden');
       const parts = [];
       if (cd) parts.push(`⏳ ${formatCountdownMMSS(cd.endsAt - now)}`);
@@ -12542,6 +12645,11 @@ function updateLiveTimerClocks() {
   const deskCdClock = document.getElementById('desk-countdown-clock');
   if (deskCdClock && cd) {
     deskCdClock.textContent = formatCountdownMMSS(cd.endsAt - now);
+  }
+  const qsBar = document.getElementById('desk-qs-bar');
+  if (qsBar && cd) {
+    const pct = Math.min(100, Math.max(0, 100 - ((cd.endsAt - now) / (cd.totalMin * 60000)) * 100));
+    qsBar.style.width = `${pct.toFixed(1)}%`;
   }
   const deskPomoClock = document.getElementById('desk-pomo-clock');
   if (deskPomoClock && pomo) {
@@ -12582,7 +12690,11 @@ async function checkSessionTimers(now = Date.now()) {
         cd.active = false;
         saveSessionTools();
         playSessionChime('countdown');
-        notifyOrToast('Session window complete', 'Time is up — wrap up and rinse your brush.', 'success');
+        if (sessionTools.activePlan && sessionTools.activePlan.kind === 'quick') {
+          await finishQuickSession('timeup', cd.endsAt);
+        } else {
+          notifyOrToast('Session window complete', 'Time is up — wrap up and rinse your brush.', 'success');
+        }
         changed = true;
       }
     }
@@ -12881,6 +12993,43 @@ function clearActivePlan() {
   store.notify();
 }
 
+function isQuickSessionRunning() {
+  return Boolean(sessionTools.activePlan && sessionTools.activePlan.kind === 'quick' && sessionTools.countdown && sessionTools.countdown.active);
+}
+
+// Ends a quick session: logs the running timer (never past the session's end
+// time, so a session that ran out while the app was closed logs only its
+// window), clears the plan and countdown, closes Focus and reports.
+async function finishQuickSession(reason = 'manual', endedAt = Date.now()) {
+  const plan = sessionTools.activePlan;
+  if (!plan || plan.kind !== 'quick') return null;
+  const end = Math.min(Number(endedAt) || Date.now(), Date.now());
+  sessionTools.activePlan = null;
+  sessionTools.countdown = null;
+  saveSessionTools();
+  if (store.state.activeTimer) {
+    await stopAndLogTimer({ silent: true, customNote: `Quick session (${plan.targetMinutes} min)`, endedAtOverride: end });
+  }
+  const minutes = Math.max(1, Math.round((end - (plan.startedAt || end)) / 60000));
+  const startedDone = new Set(plan.startedDone || []);
+  const stepsDone = plan.items.filter(it => {
+    const job = store.state.jobs.find(j => j.id === it.jobId);
+    return job && (job.completedSteps || []).includes(it.stepKey) && !startedDone.has(`${it.jobId}::${it.stepKey}`);
+  }).length;
+  const jobIds = [...new Set(plan.items.map(it => it.jobId))];
+  const firstJob = store.state.jobs.find(j => j.id === jobIds[0]);
+  const where = jobIds.length > 1 ? `${jobIds.length} jobs` : (firstJob ? firstJob.title : 'the job');
+  syncTimerLoop();
+  if (store.deskState?.open) await __modules['src/views/deskMode.js']?.closeDeskMode?.();
+  store.navigate?.('catalog');
+  store.notify();
+  const title = reason === 'timeup' ? 'Time\u2019s up' : 'Session ended';
+  const body = `Logged ${formatMinutes(minutes)} on ${where}. ${stepsDone} step${stepsDone === 1 ? '' : 's'} done.`;
+  if (reason === 'timeup') notifyOrToast(title, body, 'success');
+  else toast(`${title}. ${body}`, 'success');
+  return { minutes, stepsDone, jobIds };
+}
+
 function describeTimeLeft() {
   const parts = [];
   if (sessionTools.countdown && sessionTools.countdown.active) {
@@ -12926,6 +13075,8 @@ if (typeof document !== 'undefined') {
     getCountdownRemainingMs,
     getPomodoroRemainingMs,
     setActivePlan,
+    finishQuickSession,
+    isQuickSessionRunning,
     setActivePlanIndex,
     clearActivePlan,
     checkSessionTimers,
@@ -15927,10 +16078,10 @@ const {
   getActiveTimerElapsedMs, startTimerForJob, pauseTimer, resumeTimer, stopAndLogTimer,
   getSessionToolsState, isPomodoroEnabled, getPomodoroPrefs, savePomodoroPrefs, startPomodoro, skipPomodoroBreak, stopPomodoro,
   startFixedCountdown, cancelFixedCountdown, getCountdownRemainingMs, getPomodoroRemainingMs,
-  setActivePlan, setActivePlanIndex, clearActivePlan, describeTimeLeft, formatCountdownMMSS
+  setActivePlan, setActivePlanIndex, clearActivePlan, describeTimeLeft, formatCountdownMMSS, finishQuickSession
 } = __modules['src/state/timer.js'];
 const { recordStepCompletion, recordBatchTick, formatStepMin } = __modules['src/state/stepProfile.js'];
-const { parseSpokenMinutes, generateRankedPlans } = __modules['src/state/sessionPlanner.js'];
+const { parseSpokenMinutes, generateQuickPlan } = __modules['src/state/sessionPlanner.js'];
 let wakeLockSentinel = null;
 let speechRecognizer = null;
 let dryTimerInterval = null;
@@ -16439,6 +16590,7 @@ async function renderDeskOverlay() {
       ${(() => {
         const plan = getSessionToolsState().activePlan;
         if (!plan || !plan.items || !plan.items.length) return '';
+        if (plan.kind === 'quick') return renderQuickSessionCard(plan, job, current);
         return `
           <div id="desk-active-plan-bar" class="card card-pad" style="margin:0 16px 12px; padding:10px 14px; border-color:rgba(245,158,11,0.35);">
             <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
@@ -16748,7 +16900,7 @@ async function renderDeskOverlay() {
 
             ${(() => {
               const st = getSessionToolsState();
-              const cd = st.countdown && st.countdown.active ? st.countdown : null;
+              const cd = st.countdown && st.countdown.active && !(st.activePlan && st.activePlan.kind === 'quick') ? st.countdown : null;
               const pomo = st.pomodoro && st.pomodoro.active ? st.pomodoro : null;
               const prefs = getPomodoroPrefs();
               return `
@@ -17181,6 +17333,8 @@ async function renderDeskOverlay() {
     });
   });
 
+  document.getElementById('desk-qs-end')?.addEventListener('click', () => finishQuickSession('manual'));
+
   document.getElementById('desk-countdown-cancel')?.addEventListener('click', () => {
     cancelFixedCountdown();
     renderDeskOverlay();
@@ -17264,151 +17418,163 @@ function renderDeskPomodoroBox(pomo, prefs) {
   `;
 }
 
-function openTimeBoxModal(initialMinutes = 20) {
-  let targetMinutes = Math.max(5, Math.min(480, Math.round(Number(initialMinutes) || 20)));
-  let planIdx = 0;
-  let result = null;
+// ==========================================================================
+// Quick session
+// Pick 15 / 30 / 45 / 60 min; the plan fills the time with the next steps of
+// the Up Next job and only spills into the next queued job if time is left.
+// When the time runs out, finishQuickSession (timer.js) logs and stops.
+// ==========================================================================
+const QUICK_SESSION_CHOICES = [15, 30, 45, 60];
 
-  const compute = () => {
+function openTimeBoxModal(initialMinutes = 30) {
+  let minutes = Math.max(5, Math.min(480, Math.round(Number(initialMinutes) || 30)));
+
+  const buildPlan = () => {
     const pulled = __modules['src/views/sessionPrep.js']?.getPulledPaintIds?.() || new Set();
     const { overallAvg } = store.computeVelocityMetrics();
-    result = generateRankedPlans(store.state, targetMinutes, {
+    return generateQuickPlan(store.state, minutes, {
       pulledPaintIds: pulled,
       profiles: store.getStepTimeProfiles(),
-      velocityPerModel: overallAvg,
-      maxPlans: 8
+      velocityPerModel: overallAvg
     });
-    planIdx = 0;
   };
 
   const render = () => {
-    const plans = result?.plans || [];
-    const plan = plans[planIdx] || null;
-    const quickBtns = [10, 15, 20, 30, 45, 60];
+    const plan = buildPlan();
+    const choices = QUICK_SESSION_CHOICES.includes(minutes)
+      ? QUICK_SESSION_CHOICES
+      : [...QUICK_SESSION_CHOICES, minutes].sort((a, b) => a - b);
+    const items = plan.items || [];
+    const firstJob = items[0] || null;
 
-    showModal('⏱ I have X minutes', `
-      <div class="stack-md" id="timebox-modal-body">
-        <div class="stack-sm">
-          <p style="font-size:12.5px; color:var(--text-secondary);">Pick how much painting time you have. We'll build a mini-session with a ~3 min cleanup buffer at the end.</p>
-          <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
-            ${quickBtns.map(m => `
-              <button type="button" data-tb-quick="${m}" class="btn btn-sm ${targetMinutes === m ? 'btn-primary' : 'btn-secondary'}" style="min-height:40px; min-width:52px;">${m}m</button>
-            `).join('')}
-            <div style="display:flex; align-items:center; gap:5px; margin-left:auto;">
-              <input id="tb-custom-min" type="number" min="5" max="480" value="${targetMinutes}" class="input input-sm mono" style="width:76px; min-height:40px; font-size:16px;" aria-label="Custom minutes" />
-              <button id="tb-custom-apply" type="button" class="btn btn-sm btn-soft" style="min-height:40px;">Set</button>
-            </div>
+    const rows = items.map((it, idx) => {
+      const spill = idx > 0 && it.jobId !== items[idx - 1].jobId;
+      const detail = it.modelRange && it.modelRange !== '1 model' ? `${it.partName} · ${it.modelRange}` : it.partName;
+      return `
+        ${spill ? `<div class="qs-spill">Then, with time left: <strong>${esc(it.jobTitle)}</strong></div>` : ''}
+        <div class="qs-row">
+          <span class="qs-num">${idx + 1}</span>
+          <span class="qs-row-text"><span class="qs-row-step">${esc(it.stepLabel)}</span><span class="qs-row-part">${esc(detail)}</span></span>
+          <span class="qs-row-min">~${esc(formatStepMin(it.estMin))}</span>
+        </div>`;
+    }).join('');
+
+    let planHtml;
+    if (!plan.candidateCount) {
+      planHtml = `
+        <div class="qs-plan qs-empty">
+          <p>Nothing to paint yet. Add a job with a recipe to your Queue, then come back.</p>
+          <button id="qs-go-queue" type="button" class="btn btn-secondary">Go to Queue</button>
+        </div>`;
+    } else if (!items.length) {
+      planHtml = `<div class="qs-plan qs-empty"><p>The next step takes longer than ${minutes} min. Try a longer session.</p></div>`;
+    } else {
+      planHtml = `
+        <div class="qs-plan" id="qs-plan">
+          <div class="qs-plan-head">
+            <span class="qs-badge">${firstJob.queueRank === 0 ? 'Up Next' : 'Next up'}</span>
+            <span class="qs-plan-job">${esc(firstJob.jobTitle)}</span>
+          </div>
+          ${rows}
+          <div class="qs-plan-foot">~${Math.round(plan.totalEstMin)} min painting · ${plan.bufferMin} min to clean up</div>
+        </div>`;
+    }
+
+    showModal('Quick session', `
+      <div class="qs-sheet" id="timebox-modal-body">
+        <div class="qs-choose">
+          <p class="qs-label" id="qs-len-label">How long have you got?</p>
+          <div class="qs-chips" role="radiogroup" aria-labelledby="qs-len-label" style="grid-template-columns: repeat(${choices.length}, minmax(0, 1fr));">
+            ${choices.map(m => `<button type="button" role="radio" aria-checked="${m === minutes}" data-qs-min="${m}" class="qs-chip ${m === minutes ? 'on' : ''}">${m}<span>min</span></button>`).join('')}
           </div>
         </div>
-
-        ${plan ? `
-          <div class="panel-inset stack-sm" id="tb-plan-card">
-            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
-              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                <span class="badge status-wip" id="tb-plan-counter">Plan ${planIdx + 1} of ${plans.length}</span>
-                <span class="pill-meta">${esc(plan.strategyLabel)}</span>
-                ${plan.jobsCount > 1 ? `<span class="pill-meta">${plan.jobsCount} jobs</span>` : ''}
-              </div>
-              <span class="mono" style="font-size:12.5px; font-weight:700; color:var(--accent-text);">
-                ~${plan.totalEstMin}m active + ${plan.bufferMin}m cleanup
-              </span>
-            </div>
-
-            <div class="stack-sm" id="tb-plan-timeline">
-              ${plan.items.map(it => `
-                <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; border-radius:8px; background:var(--bg-surface);">
-                  <div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">
-                    <span class="mono" style="font-size:12px; font-weight:800; color:var(--sky); min-width:40px;">+${Math.round(it.startOffsetMin)}m</span>
-                    <div style="min-width:0;">
-                      <p style="font-size:13px; font-weight:700;" class="truncate">${esc(it.stepLabel)} <span style="font-weight:500; color:var(--text-muted);">(${esc(it.partName)})</span></p>
-                      <p style="font-size:11.5px; color:var(--text-secondary);" class="truncate">
-                        ${esc(it.jobTitle)} · ${esc(it.modelRange)}${it.finishesJob ? ' · 🏁 Finishes job' : it.finishesStep ? ' · ✓ Completes step' : ''}
-                      </p>
-                    </div>
-                  </div>
-                  <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
-                    <span class="mono" style="font-size:12.5px; font-weight:700;">~${esc(formatStepMin(it.estMin))}</span>
-                    ${it.lowConfidence
-                      ? `<span class="badge stock-low" style="font-size:10.5px;" title="Low confidence estimate (${esc(it.confidenceLabel)})">⚠ ${esc(it.confidenceLabel)}</span>`
-                      : `<span class="pill-meta" style="font-size:10.5px;">${esc(it.confidenceLabel)}</span>`}
-                  </div>
-                </div>
-              `).join('')}
-              <div style="display:flex; align-items:center; justify-content:space-between; padding:6px 10px; border-radius:8px; border:1px dashed var(--border-subtle); font-size:11.5px; color:var(--text-muted);">
-                <span class="mono">+${Math.round(plan.totalEstMin)}m</span>
-                <span>Brush rinse &amp; cleanup buffer (~${plan.bufferMin}m)</span>
-                <span class="mono">${plan.targetMinutes}m</span>
-              </div>
-            </div>
-          </div>
-
-          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding-top:4px;">
-            <button id="tb-reroll-btn" type="button" class="btn btn-secondary" ${plans.length <= 1 ? 'disabled' : ''}>🎲 Reroll (${planIdx + 1}/${plans.length})</button>
-            <div style="display:flex; gap:8px;">
-              <button id="tb-cancel-btn" type="button" class="btn btn-ghost">Cancel</button>
-              <button id="tb-start-btn" type="button" class="btn btn-primary">▶ Start ${plan.targetMinutes}m Session</button>
-            </div>
-          </div>
-        ` : `
-          <div class="empty-state stack-sm">
-            <p style="font-weight:700;">No unfinished recipe steps fit in ${targetMinutes} minutes</p>
-            <p style="font-size:12.5px; color:var(--text-muted);">Attach a recipe to a queued paint job or try a longer window.</p>
-          </div>
-        `}
+        ${planHtml}
+        <p class="qs-note">When time runs out, the session stops and the time is logged to the job.</p>
+        <button id="qs-start-btn" type="button" class="btn btn-primary qs-start" ${items.length ? '' : 'disabled'}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Start ${minutes}-min session
+        </button>
       </div>
     `);
 
     const body = document.getElementById('modal-body');
-    body.querySelectorAll('[data-tb-quick]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        targetMinutes = Number(btn.dataset.tbQuick) || 20;
-        compute();
-        render();
-      });
-    });
-    const applyCustom = () => {
-      const val = Number(document.getElementById('tb-custom-min')?.value);
-      if (!Number.isFinite(val) || val < 5) return toast('Enter at least 5 minutes', 'error');
-      targetMinutes = Math.min(480, Math.round(val));
-      compute();
+    body.querySelectorAll('[data-qs-min]').forEach(btn => btn.addEventListener('click', () => {
+      minutes = Number(btn.dataset.qsMin);
       render();
-    };
-    document.getElementById('tb-custom-apply')?.addEventListener('click', applyCustom);
-    document.getElementById('tb-custom-min')?.addEventListener('keydown', e => {
-      if (e.key === 'Enter') { e.preventDefault(); applyCustom(); }
-    });
-    document.getElementById('tb-reroll-btn')?.addEventListener('click', () => {
-      if (plans.length > 1) {
-        planIdx = (planIdx + 1) % plans.length;
-        render();
-      }
-    });
-    document.getElementById('tb-cancel-btn')?.addEventListener('click', closeModal);
-    document.getElementById('tb-start-btn')?.addEventListener('click', async () => {
-      if (!plan || !plan.items.length) return;
-      const first = plan.items[0];
-      setActivePlan(plan);
-      startFixedCountdown(plan.targetMinutes, `${plan.targetMinutes}m mini-session`);
-      closeModal();
-      openDeskMode(first.jobId);
-      const firstJob = store.state.jobs.find(j => j.id === first.jobId);
-      if (firstJob) {
-        const flat = store.getFlattenedJobSteps(firstJob);
-        const sIdx = flat.findIndex(s => s.stepKey === first.stepKey);
-        if (sIdx >= 0) store.deskState.stepIdx = sIdx;
-      }
-      await startTimerForJob(first.jobId, { silent: true });
-      renderDeskOverlay();
-      toast(`Started ${plan.targetMinutes}m session (${plan.items.length} step${plan.items.length === 1 ? '' : 's'})`, 'success');
-    });
+      document.querySelector(`[data-qs-min="${minutes}"]`)?.focus();
+    }));
+    document.getElementById('qs-go-queue')?.addEventListener('click', () => { closeModal(); store.navigate?.('queue'); });
+    document.getElementById('qs-start-btn')?.addEventListener('click', () => startQuickSession(plan));
   };
 
-  compute();
   render();
 }
 
+async function startQuickSession(plan) {
+  if (!plan || !plan.items || !plan.items.length) return;
+  const first = plan.items[0];
+  const startedDone = plan.items
+    .filter(it => (store.state.jobs.find(j => j.id === it.jobId)?.completedSteps || []).includes(it.stepKey))
+    .map(it => `${it.jobId}::${it.stepKey}`);
+  setActivePlan({ ...plan, kind: 'quick', startedAt: Date.now(), startedDone });
+  startFixedCountdown(plan.targetMinutes, `${plan.targetMinutes}-min quick session`);
+  closeModal();
+  openDeskMode(first.jobId);
+  const firstJob = store.state.jobs.find(j => j.id === first.jobId);
+  if (firstJob) {
+    const flat = store.getFlattenedJobSteps(firstJob);
+    const sIdx = flat.findIndex(s => s.stepKey === first.stepKey);
+    if (sIdx >= 0) store.deskState.stepIdx = sIdx;
+  }
+  await startTimerForJob(first.jobId, { silent: true });
+  renderDeskOverlay();
+  toast(`Quick session started: ${plan.targetMinutes} min`, 'success');
+}
 
-  return { openDeskMode, openTimeBoxModal, handleVoicePhrase, reacquireDeskWakeLock, closeDeskMode, renderDeskOverlay };
+// Open Focus on whatever the running quick session is on (used by Home).
+function resumeQuickSession() {
+  const plan = getSessionToolsState().activePlan;
+  if (!plan || plan.kind !== 'quick') return false;
+  const item = plan.items[plan.currentIdx || 0] || plan.items[0];
+  const jobId = store.state.activeTimer?.jobId || item.jobId;
+  openDeskMode(jobId);
+  return true;
+}
+
+function renderQuickSessionCard(plan, job, current) {
+  const st = getSessionToolsState();
+  const cd = st.countdown && st.countdown.active ? st.countdown : null;
+  const remMs = cd ? Math.max(0, cd.endsAt - Date.now()) : 0;
+  const pct = cd ? Math.min(100, Math.max(0, 100 - (remMs / (cd.totalMin * 60000)) * 100)) : 100;
+  const multiJob = new Set(plan.items.map(it => it.jobId)).size > 1;
+  return `
+    <div id="desk-active-plan-bar" class="card qs-card">
+      <div class="qs-card-top">
+        <div>
+          <p class="qs-card-kicker">Quick session · ${plan.targetMinutes} min</p>
+          <p class="qs-card-clock"><span id="desk-countdown-clock" class="mono">${formatCountdownMMSS(remMs)}</span> <span class="qs-card-left">left</span></p>
+        </div>
+        <button id="desk-qs-end" type="button" class="btn btn-secondary">End now</button>
+      </div>
+      <div class="qs-card-bar" aria-hidden="true"><span id="desk-qs-bar" style="width:${pct.toFixed(1)}%"></span></div>
+      <div class="qs-card-steps">
+        ${plan.items.map((it, idx) => {
+          const itJob = store.state.jobs.find(j => j.id === it.jobId);
+          const isDone = Boolean(itJob && (itJob.completedSteps || []).includes(it.stepKey));
+          const isCur = !isDone && it.jobId === job.id && current && it.stepKey === current.stepKey;
+          const state = isDone ? 'done' : isCur ? 'now' : 'next';
+          return `
+            <button type="button" data-desk-plan-idx="${idx}" class="qs-card-step ${state}">
+              <span class="qs-dot" aria-hidden="true">${isDone ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L19 7"/></svg>' : ''}</span>
+              <span class="qs-card-step-text">${multiJob ? `${esc(it.jobTitle)}: ` : ''}${esc(it.stepLabel)}${isCur ? ' <span class="qs-card-now">· now</span>' : ''}${isDone ? ' <span class="sr-only">(done)</span>' : ''}</span>
+            </button>`;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
+
+  return { openDeskMode, openTimeBoxModal, startQuickSession, resumeQuickSession, handleVoicePhrase, reacquireDeskWakeLock, closeDeskMode, renderDeskOverlay };
 })();
 
 // --- Module: src/views/rackAudit.js ---
@@ -23263,7 +23429,6 @@ function renderQueueView() {
             : `<button type="button" data-start-timer="${esc(upNext.id)}" class="btn btn-primary spotlight-main">▶ Start Painting</button>`
           }
           <button type="button" data-launch-desk="${esc(upNext.id)}" class="btn btn-soft">Focus</button>
-          <button type="button" data-open-timebox="1" class="btn btn-secondary" title="Plan a timed mini-session (Press T)">I have X min</button>
           <button type="button" data-open-job="${esc(upNext.id)}" class="btn btn-secondary">Details</button>
         </div>
       </div>
@@ -24433,8 +24598,24 @@ function renderCatalogView() {
   if (cf.folder !== 'all') filterChips.push({ key: 'folder', label: store.getFolderName(cf.folder) });
   if (cf.readiness === 'ready') filterChips.push({ key: 'readiness', label: 'All paints on hand' });
 
+  // Quick session: shown once there is something to paint; while one runs it
+  // takes you back to Focus.
+  const quickPlan = __modules['src/state/timer.js'].getSessionToolsState().activePlan;
+  const quickRunning = Boolean(quickPlan && quickPlan.kind === 'quick');
+  const canQuick = quickRunning || store.state.jobs.some(j => j.status !== 'done' && (j.appliedRecipeIds || []).length);
+  const quickCard = canQuick ? `
+      <button id="btn-quick-session" type="button" class="qs-home-btn${quickRunning ? ' running' : ''}">
+        <span class="qs-home-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg></span>
+        <span class="qs-home-text">
+          <span class="qs-home-title">${quickRunning ? 'Quick session running' : 'Quick session'}</span>
+          <span class="qs-home-sub">${quickRunning ? 'Back to Focus' : 'Paint your Up Next job for 15–60 min'}</span>
+        </span>
+        <svg class="qs-home-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+      </button>` : '';
+
   root.innerHTML = `
     <div class="stack-md">
+      ${quickCard}
       <!-- Search, Filter & Select -->
       <div class="search-row">
         <div class="search-wrap">
@@ -24516,6 +24697,10 @@ function renderCatalogView() {
   document.getElementById('btn-mass-add')?.addEventListener('click', openMassAddModal);
   document.getElementById('btn-jobs-csv')?.addEventListener('click', openCsvModal);
   document.getElementById('cat-filter-btn').addEventListener('click', openCatalogFilterSheet);
+  document.getElementById('btn-quick-session')?.addEventListener('click', () => {
+    const desk = __modules['src/views/deskMode.js'];
+    if (!desk.resumeQuickSession()) desk.openTimeBoxModal(30);
+  });
   root.querySelectorAll('[data-clear-filter]').forEach(btn => btn.addEventListener('click', () => {
     store.catalogFilters[btn.dataset.clearFilter] = 'all';
     renderCatalogView();
@@ -27409,7 +27594,7 @@ const TOUR_STEPS = [
   { tab: 'paints', label: 'Paints', targets: ['[data-nav-tab="paints"]'], title: 'Build your paint rack', body: 'Add the paints you own from the built-in catalog and mark each one In stock, Low or Out. Paints a recipe needs that you are missing go on your Shopping list.' },
   { tab: 'recipes', label: 'Recipes', targets: ['[data-nav-tab="recipes"]'], title: 'Save your recipes', body: 'Build a scheme step by step, or use Paste / write recipe to drop in text from a forum comment. You can start from a photo too.' },
   { tab: 'catalog', label: 'Home', targets: ['[data-nav-tab="catalog"]'], title: 'Add your paint jobs', body: 'Tap + New Job for each unit or model, apply a recipe, and move it from Box to Done as you work.' },
-  { tab: 'queue', label: 'Queue', targets: ['[data-nav-tab="queue"]'], title: 'Line up what’s next', body: 'Add jobs to the Queue and order them with ↑ / ↓. The top job is Up Next. Short on time? Tap I have X min to plan a quick session.' },
+  { tab: 'queue', label: 'Queue', targets: ['[data-nav-tab="queue"]'], title: 'Line up what’s next', body: 'Add jobs to the Queue and order them with ↑ / ↓. The top job is Up Next, and Quick session on Home starts there when you only have a few minutes.' },
   { tab: null, label: 'Focus', targets: ['#btn-open-desk-mobile', '#btn-open-desk-top'], title: 'Paint in Focus', body: 'Focus shows one step at a time with a timer. Tap Done · Next to move on, and dry-time alerts tell you when a layer is ready.' }
 ];
 
@@ -28346,7 +28531,11 @@ function bindGlobalEvents() {
   document.getElementById('btn-open-desk-top')?.addEventListener('click', () => openDeskMode());
   document.getElementById('btn-open-desk-mobile')?.addEventListener('click', () => openDeskMode());
 
-  document.getElementById('global-timer-stop')?.addEventListener('click', () => stopAndLogTimer());
+  document.getElementById('global-timer-stop')?.addEventListener('click', () => {
+    const t = __modules['src/state/timer.js'];
+    if (t.isQuickSessionRunning()) t.finishQuickSession('manual');
+    else stopAndLogTimer();
+  });
   document.getElementById('global-timer-desk')?.addEventListener('click', () => {
     if (store.state.activeTimer) openDeskMode(store.state.activeTimer.jobId);
   });
@@ -28441,7 +28630,7 @@ function bindGlobalEvents() {
   // Delegated actions inside views & modals
   document.body.addEventListener('click', async e => {
     const tbBtn = e.target.closest('[data-open-timebox]');
-    if (tbBtn) return openTimeBoxModal(20);
+    if (tbBtn) return openTimeBoxModal(30);
 
     const openJ = e.target.closest('[data-open-job]');
     if (openJ && !e.target.closest('select')) return openJobModal(openJ.dataset.openJob);

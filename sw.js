@@ -8,7 +8,7 @@
  *
  * It never caches the sync JSON, user files, or anything from other sites.
  */
-const CACHE = 'minipaint-shell-v11';
+const CACHE = 'minipaint-shell-v12';
 const SHELL = [
   './',
   './index.html',

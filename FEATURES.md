@@ -90,7 +90,7 @@ MiniPaint Studio tracks miniature painting projects and manages a paint inventor
   - **Paints**: a **⋯** menu (Rack Map, Rack Audit, Import CSV, Export CSV) and **+ Add** (custom paint).
   - **Recipes**: **+ New** (blank recipe) with a ▾ menu (Blank recipe, Paste / write recipe, From a photo, Preset schemes, Import scheme file).
 - **+ New Job** appears in the header only on Home. The `N` shortcut works on every screen.
-- A small shortcut hint is shown: `[/] Search · [N] New · [D] Focus · [T] Timed`.
+- A small shortcut hint is shown: `[/] Search · [N] New · [D] Focus · [T] Quick session`.
 
 **Keyboard shortcuts**
 
@@ -102,7 +102,7 @@ These are ignored while you are typing in a field, except Esc.
 | `/` | Focus the current tab's search box |
 | `N` | New Job |
 | `D` | Open Desk/Focus Mode |
-| `T` | Open "I have X minutes" timed session planner |
+| `T` | Open the Quick session sheet |
 | `→` / `←` (Desk Mode) | Next / previous step |
 | `C` (Desk Mode) | Mark the current step done or not done |
 | `1` / `2` / `3` (Rack Audit) | Set In stock / Low / Out |
@@ -322,7 +322,7 @@ Seven view modes:
 - Summary line: active jobs, total models, and a **velocity forecast** of how long the whole queue will take. A **Filter** button sits beside it.
 - **Up Next on the Desk** spotlight card:
   - Shows status, ✓ Paints Ready or a "⚠ X Out · ⇄ Sub" button, logged time and estimated time left (with confidence label).
-  - A full-width **▶ Start Painting** button (Stop & Log while timing), with Focus, I have X min and Details below it. On wide screens they sit in one row.
+  - A full-width **▶ Start Painting** button (Stop & Log while timing), with Focus and Details below it. On wide screens they sit in one row.
 - Queue rows (two lines, built to fit a phone):
   - Top line: multi-select checkbox (pick 2–4 jobs, then **🎯 Desk (N/4)** launches a multi-job Desk session), drag handle (desktop only), rank number, title (wraps to two lines), and folder · models · time left.
   - Top line, right side: **↑ / ↓** reorder buttons (disabled at the ends) and a **⋯** menu with Paint at Desk, Move to top, Details and Remove from queue (the job is not deleted).
@@ -344,7 +344,7 @@ A full-screen view for hands-free painting.
 - **Multi-Job Desk Tray (2–4 jobs)**, labelled just "Tray": load multiple jobs from the Queue or add jobs directly from Desk Mode. Each job remembers its current step, and switching jobs automatically logs the prior job's elapsed timer so time splits accurately across jobs.
 
 **Bottom thumb bar**
-- **Timer**: the timed mini-session planner (formerly "I have X min").
+- **Timer**: opens the Quick session sheet.
 - **Pull**: Pull Paints (🧰).
 - **Voice**: 🎙 **Voice Control** (Web Speech).
 - **Awake**: **Keep Screen Awake** (Wake Lock). It is lit while on, and the lock is re-acquired when you come back to the app.
@@ -360,7 +360,7 @@ Voice Control details:
 - **Suggested Order (palette-change-minimizing)**: greedy + bounded local-search planner (<50 ms) that interleaves parts and jobs while strictly preserving within-part recipe order and sub-assembly constraints. Shows a "Saves ~N paint changes" summary, a **Use this order** toggle, and one-tap jumps.
 
 **Multi-job session plan bar**
-- When started from "I have X minutes", displays the planned timeline steps across one or more jobs; tapping any step switches directly to that job and step (logging the prior job's elapsed time automatically).
+- During a Quick session, the plan bar becomes a Quick session card: a large countdown, a progress bar, the planned steps marked done / now / next, and **End now**. It shows the planned timeline steps across one or more jobs; tapping any step switches directly to that job and step (logging the prior job's elapsed time automatically).
 
 **Step card**
 - Large swatch, paint name, technique, medium, hex and note. Shows "Step X of N (P%)".
@@ -375,7 +375,7 @@ Voice Control details:
 **Side panel**
 - Live session timer (Start, Pause / Resume, Stop & Log).
 - **Dry timer**: 5, 10 or 15 minutes (in addition to automatic per-part dry timers). Plays a two-note chime when time is up.
-- **Fixed-window countdown**: shows remaining time for an active "I have X minutes" session.
+- **Fixed-window countdown**: shows remaining time for an active Quick session.
 - **Pomodoro** (switched off): the panel was removed from Focus as redundant with the session timer and timed sessions. Its code is kept; setting localStorage `minipaint_feature_pomodoro` to `1` brings back the presets (`25/5`, `15/3`, `50/10`), custom lengths, Start / Skip Break / Stop, and the "start pomodoro" / "skip break" voice commands.
 - **Reference & Value Check**: Color, Luminance or 5-Band view of the job photo. 📷 Snap and + Photo are available, and the photo shows its pins.
 - Sub-assembly checklist.
@@ -388,12 +388,12 @@ Voice Control details:
 - **Stop & Log** records the active session (at least 1 minute) with the note "Timed painting session". **Discard** throws it away.
 - Manual entries are supported.
 - If the timed job is deleted, the timer clears itself.
-- **"I have X minutes" mini-session planner**:
-  - Open from the Queue spotlight card, the Desk Mode bottom bar's Timer button, keyboard shortcut `T`, or voice command ("I have twenty minutes").
-  - Quick buttons for 10, 15, 20, 30, 45, and 60 minutes, plus a custom input.
-  - Builds and ranks at least 5 alternative mini-sessions fitting the window minus a ~3 min cleanup buffer, using step time profiles and dry-time spacing.
-  - Scores by window fit, queue priority, already-pulled paints, minimal palette changes, finishing steps/jobs, and estimate confidence.
-  - Displays a timeline with start offset, job, step, model range, estimate, and low-confidence markers. **Reroll** cycles through ranked plans; **Start** loads the plan into Desk Mode, starts the timer, and arms the fixed-window countdown.
+- **Quick session**:
+  - Open from the **Quick session** button at the top of Home (shown once a queued job has a recipe), Focus's bottom-bar Timer button, keyboard shortcut `T`, or voice command ("I have twenty minutes").
+  - Pick 15, 30, 45 or 60 minutes. One plan, no choices to compare: it fills the time (minus ~3 min to clean up) with the next steps of the Up Next job, and only moves to the next queued job when time is left. Steps that need an out-of-stock paint are skipped unless nothing else fits.
+  - **Start** opens Focus on the first step, starts the timer and arms the countdown.
+  - When time runs out the session stops by itself: the time is logged to the job (note "Quick session (N min)"), Focus closes, and a message says how long was logged and how many steps were done. This also works if the app was closed when the time ran out; only the session window is logged. **End now** does the same early.
+  - While a session runs, the Home button reads "Quick session running" and takes you back to Focus.
 - **Pomodoro & fixed-window countdown**:
   - Custom work/break lengths with `25/5`, `15/3`, and `50/10` presets saved on the device.
   - Completed work blocks auto-log to the active job; breaks pause the timer and resuming/skipping starts the next block.
@@ -942,7 +942,7 @@ All recipe tools share an **owned-first matching engine**:
   - Job statuses.
   - Mass Add / CSV.
   - Step time profile (timer pause/resume, sample recording, edit/exclude with Undo, Recipe/Job/Stats surfacing).
-  - Session tools ("I have X minutes" shortcut `T` / quick buttons / Reroll / Start into Desk Mode, countdown survival across reload, Pomodoro auto-logging across reload, voice commands).
+  - Session tools (Quick session from Home / Up Next plan / Focus card / countdown survival across reload / time-up auto-log / End now, Pomodoro auto-logging across reload, voice commands).
   - Smart queueing (multi-job Desk tray from Queue, concurrent part dry timers surviving reload, Switch Banner, Color Run Banner, Suggested Order).
   - Palette tools (photo zoom/crop, Palette from Photo extraction & Save, Random Palette Generator `L` lock / `Space` reroll / variations, and `#palette=` share link import).
 - **CI**: GitHub Actions on Node 22 runs all unit tests (including `recipe-parser.test.mjs`, `step-profile.test.mjs`, `session-planner.test.mjs`, `smart-queue.test.mjs`, and `palette-tools.test.mjs`) and Playwright E2E tests on every push to main and every pull request.
