@@ -22,6 +22,12 @@ jobs:
         run: node --test photo-palette.test.mjs
       - name: Feature pack unit tests
         run: node --test feature-pack.test.mjs
+      - name: Recipe parser unit tests
+        run: node --test recipe-parser.test.mjs
+      - name: Step time profile unit tests
+        run: node --test step-profile.test.mjs
+      - name: Session planner unit tests
+        run: node --test session-planner.test.mjs
       - name: Install Playwright
         run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
       - name: In-browser sync tests
@@ -44,3 +50,7 @@ jobs:
         run: node --test job-status-e2e.test.mjs
       - name: In-browser bulk jobs tests
         run: node --test bulk-jobs-e2e.test.mjs
+      - name: In-browser step time profile tests
+        run: node --test step-profile-e2e.test.mjs
+      - name: In-browser session tools tests
+        run: node --test session-tools-e2e.test.mjs
