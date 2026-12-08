@@ -30,14 +30,17 @@ function baseState() {
       {
         id: 'job_1', title: 'Intercessors', jobType: 'unit', modelCount: 5, points: 80, folderId: 'fld_1',
         tags: ['infantry'], status: 'wip', queueOrder: 1, paintIds: ['pnt_1', 'pnt_2'], appliedRecipeIds: ['rec_1'],
-        completedSteps: ['st_1'], batchMatrix: { st_1: [0, 1, 2, 3, 4] }, subAssemblies: [],
+        completedSteps: ['st_1'], batchMatrix: { st_1: [0, 1, 2, 3, 4] },
+        stepDoneAt: { st_1: 1000 }, batchDoneAt: { 'st_1:0': 900, 'st_1:1': 950 }, stepSamples: [],
+        subAssemblies: [],
         timeLogs: [{ id: 'tl_1', minutes: 30, date: '2026-12-01', source: 'timer', note: '' }],
         photos: [], notes: 'Base coat done', createdAt: 1, updatedAt: 1
       },
       {
         id: 'job_2', title: 'Captain', jobType: 'single', modelCount: 1, points: 95, folderId: 'fld_1',
         tags: [], status: 'primed', queueOrder: 2, paintIds: [], appliedRecipeIds: [],
-        completedSteps: [], batchMatrix: {}, subAssemblies: [], timeLogs: [], photos: [],
+        completedSteps: [], batchMatrix: {}, stepDoneAt: {}, batchDoneAt: {}, stepSamples: [],
+        subAssemblies: [], timeLogs: [], photos: [],
         notes: '', createdAt: 1, updatedAt: 1
       }
     ],
@@ -92,7 +95,7 @@ function canonical(state) {
     delete j.updatedAt;
     delete j.queueOrder;
     for (const k of ['tags', 'paintIds', 'appliedRecipeIds', 'completedSteps']) j[k] = [...j[k]].map(String).sort();
-    for (const k of ['timeLogs', 'photos', 'subAssemblies']) j[k] = [...j[k]].sort((x, y) => x.id.localeCompare(y.id));
+    for (const k of ['timeLogs', 'photos', 'subAssemblies', 'stepSamples']) j[k] = [...(j[k] || [])].sort((x, y) => x.id.localeCompare(y.id));
     for (const k of Object.keys(j.batchMatrix)) j.batchMatrix[k] = [...j.batchMatrix[k]].sort();
   }
   return s;
@@ -292,6 +295,43 @@ test('stamping only records what actually changed', () => {
   assert.equal(s.syncMeta.t['jobs/job_1.completedSteps["st_2"]'], 6);
 });
 
+test('step timestamps (stepDoneAt, batchDoneAt) and stepSamples merge across two devices', () => {
+  const { a, b } = pair();
+  // Device A ticks st_2 and adds a sample; Device B ticks st_3, adds a batch timestamp, and removes st_1:0
+  a.edit(s => {
+    const j = s.jobs[0];
+    j.completedSteps.push('st_2');
+    j.stepDoneAt.st_2 = 2000;
+    j.stepSamples.push({ id: 'ss_a1', stepKey: 'st_2', recipeId: 'rec_1', technique: 'Recess Shade', paintType: 'Shade', totalMin: 6, modelCount: 5, perModelMin: 1.2, excluded: false, editedMin: null });
+  });
+  b.edit(s => {
+    const j = s.jobs[0];
+    j.completedSteps.push('st_3');
+    j.stepDoneAt.st_3 = 3000;
+    j.batchDoneAt['st_2:0'] = 2500;
+    delete j.batchDoneAt['st_1:0'];
+    j.stepSamples.push({ id: 'ss_b1', stepKey: 'st_3', recipeId: 'rec_1', technique: 'Layer', paintType: 'Base', totalMin: 15, modelCount: 5, perModelMin: 3, excluded: false, editedMin: null });
+  });
+
+  a.pull(b);
+  b.pull(a);
+
+  assert.equal(a.job('job_1').stepDoneAt.st_2, 2000);
+  assert.equal(a.job('job_1').stepDoneAt.st_3, 3000);
+  assert.equal(a.job('job_1').batchDoneAt['st_2:0'], 2500);
+  assert.equal(a.job('job_1').batchDoneAt['st_1:0'], undefined, 'deleted batch timestamp stays deleted');
+  assert.equal(a.job('job_1').stepSamples.length, 2);
+
+  // Device B excludes ss_a1 -> propagates to Device A
+  b.edit(s => {
+    const samp = s.jobs[0].stepSamples.find(x => x.id === 'ss_a1');
+    samp.excluded = true;
+  });
+  a.pull(b);
+  assert.equal(a.job('job_1').stepSamples.find(x => x.id === 'ss_a1').excluded, true);
+  assert.ok(deepEqual(canonical(a.state), canonical(b.state)));
+});
+
 // ---------------------------------------------------------------------------
 // Randomized check: devices converge whatever order they sync in
 // ---------------------------------------------------------------------------
@@ -307,7 +347,16 @@ function randomEdit(d, r, n) {
     s => { const j = pick(s.jobs); if (j) j.status = pick(['unbuilt', 'built', 'primed', 'base', 'shade', 'highlight', 'details', 'edge_highlight', 'basing', 'done']); },
     s => { const j = pick(s.jobs); if (j) j.notes = `note ${n}`; },
     s => { const j = pick(s.jobs); if (!j) return; const st = pick(['st_1', 'st_2', 'st_3']);
-      j.completedSteps = j.completedSteps.includes(st) ? j.completedSteps.filter(x => x !== st) : [...j.completedSteps, st]; },
+      const removing = j.completedSteps.includes(st);
+      j.completedSteps = removing ? j.completedSteps.filter(x => x !== st) : [...j.completedSteps, st];
+      j.stepDoneAt = j.stepDoneAt || {};
+      if (removing) delete j.stepDoneAt[st]; else j.stepDoneAt[st] = 10000 + n; },
+    s => { const j = pick(s.jobs); if (!j) return; const bk = `${pick(['st_1', 'st_2'])}:${Math.floor(r() * 3)}`;
+      j.batchDoneAt = j.batchDoneAt || {};
+      if (bk in j.batchDoneAt) delete j.batchDoneAt[bk]; else j.batchDoneAt[bk] = 20000 + n; },
+    s => { const j = pick(s.jobs); if (!j) return; j.stepSamples = j.stepSamples || [];
+      j.stepSamples.push({ id: `ss_${d.name}_${n}`, stepKey: pick(['st_1', 'st_2']), recipeId: 'rec_1', technique: 'Layer', paintType: 'Base', totalMin: 5 + (n % 7), modelCount: 1, perModelMin: 5 + (n % 7), excluded: false, editedMin: null }); },
+    s => { const j = pick(s.jobs); if (j && j.stepSamples && j.stepSamples.length) { const samp = pick(j.stepSamples); samp.excluded = !samp.excluded; } },
     s => { const j = pick(s.jobs); if (j) j.timeLogs.push({ id: `tl_${d.name}_${n}`, minutes: 5, date: '2026-12-05', source: 'timer', note: '' }); },
     s => { const j = pick(s.jobs); if (j && j.timeLogs.length) j.timeLogs.splice(Math.floor(r() * j.timeLogs.length), 1); },
     s => { const p = pick(s.paints); if (p) p.stock = pick(['in_stock', 'low', 'out']); },

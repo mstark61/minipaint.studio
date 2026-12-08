@@ -50,7 +50,7 @@ MiniPaint Studio tracks miniature painting projects and manages a paint inventor
 
 **Installable PWA**
 - Name: MiniPaint Studio. Short name: MiniPaint. Icons are 192 px, 512 px, 512 px maskable and SVG. The theme is dark (#060911) and any screen orientation works.
-- The service worker (`minipaint-shell-v1`):
+- The service worker (`minipaint-shell-v3`):
   - Loads the page from the network first, with a 3-second timeout before it falls back to the cached copy.
   - Serves icons and the manifest from the cache first.
   - Never caches sync JSON or user files.
@@ -71,10 +71,11 @@ MiniPaint Studio tracks miniature painting projects and manages a paint inventor
 
 **Header**
 - MP logo and storage/sync status badge. The badge shows the linked file name and messages such as "Synced 5m ago", "Unsynced changes", "Changes to review" or "Tap Sync to reconnect".
-- A live timer pill appears while a timer runs: "Job · HH:MM:SS", with Focus/Desk and Stop/Log buttons.
+- A live timer pill appears while a timer runs: "Job · HH:MM:SS", with Focus/Desk and Log buttons.
+- A live countdown / Pomodoro pill appears when a fixed-window session or Pomodoro is active, showing time left and quick Skip Break / Clear buttons.
 - Buttons: Focus (Desk Mode), 🏆 Achievements (with an x/100 count), Sync/Backup, and + New Job.
 - The Sync button lights up when something needs your attention.
-- A small shortcut hint is shown: `[/] Search · [N] New · [D] Focus`.
+- A small shortcut hint is shown: `[/] Search · [N] New · [D] Focus · [T] Timed`.
 
 **Keyboard shortcuts**
 
@@ -82,10 +83,11 @@ These are ignored while you are typing in a field, except Esc.
 
 | Key | Action |
 |---|---|
-| `Esc` | Close Desk Mode, otherwise close the open modal |
+| `Esc` | Close open modal, otherwise close Desk Mode |
 | `/` | Focus the current tab's search box |
 | `N` | New Job |
 | `D` | Open Desk/Focus Mode |
+| `T` | Open "I have X minutes" timed session planner |
 | `→` / `←` (Desk Mode) | Next / previous step |
 | `C` (Desk Mode) | Mark the current step done or not done |
 | `1` / `2` / `3` (Rack Audit) | Set In stock / Low / Out |
@@ -106,6 +108,7 @@ These are ignored while you are typing in a field, except Esc.
   - Job deletion
   - Queue changes
   - Paint swaps
+  - Step time sample edits and exclusions
 
 ## 3. Home: paint jobs
 
@@ -218,15 +221,16 @@ Mass Add creates one job per pasted line.
 - Add to Queue
 - 🖼 Shareable Recipe Card (PNG)
 - ⇄ Before / After Slider (when the job has two or more photos)
-- Velocity forecast pill, "Est. Remaining: ~X". Complete jobs show "✓ Completed Project" instead.
+- Remaining time forecast pill, "Est. Remaining: ~X" with confidence label (`n=X`, `k/n measured`, or `default`). Uses actual remaining steps × remaining models once step timing data exists, falling back to stage-proportion velocity. Complete jobs show "✓ Completed Project" instead.
 
 **Fields**
 - Status, folder, models, army points, title, tags and notes. Each saves when changed.
 
 **Time tracking**
-- Live timer: ▶ Start, Pause & Log, Discard.
+- Live timer: ▶ Start, ⏸ Pause / ▶ Resume (paused intervals are tracked and subtracted), Stop & Log, Discard.
 - Manual log: hours, minutes and a session note.
 - Log list, newest first. ⏱ marks timer sessions and ✎ marks manual entries. Each entry can be deleted.
+- **Measured Step Samples**: lists per-step and batch-matrix timing samples recorded during timed sessions, with inline **✎ Edit** (override minutes) and **Exclude / Include** toggles (both undoable).
 
 **Recipes and progress**
 - **+ Select Paints**: a paint picker with search and brand filter.
@@ -297,8 +301,8 @@ Seven view modes:
 
 - Summary line: active jobs, total models, and a **velocity forecast** of how long the whole queue will take.
 - **Up Next on the Desk** spotlight card:
-  - Shows status, ✓ Paints Ready or a "⚠ X Out · ⇄ Sub" button, logged time and estimated time left.
-  - Buttons: Details, Focus, and ▶ Start Painting (Pause & Log while timing).
+  - Shows status, ✓ Paints Ready or a "⚠ X Out · ⇄ Sub" button, logged time and estimated time left (with confidence label).
+  - Buttons: ⏱ I have X min, Details, Focus, and ▶ Start Painting (Stop & Log while timing).
 - Queue rows:
   - Drag handle, rank number and inline stage dropdown.
   - Out-of-stock warning, logged time and time left.
@@ -318,9 +322,13 @@ A full-screen view for hands-free painting.
 **Top bar**
 - Job switcher.
 - Stage dropdown.
+- ⏱ I have X min (timed mini-session planner).
 - 🧰 Pull Paints.
 - ☾ **Keep Screen Awake** (Wake Lock). The lock is re-acquired when you come back to the app.
-- 🎙 **Voice Control** (Web Speech). Commands: "next", "back" or "previous", "check" / "done" / "complete", "start timer" or "resume", "pause" or "stop timer".
+- 🎙 **Voice Control** (Web Speech). Commands: "next", "back" or "previous", "check" / "done" / "complete", "start timer" or "resume", "pause" or "stop timer", "I have twenty minutes" (any duration), "start pomodoro", "skip break", "how long left".
+
+**Multi-job session plan bar**
+- When started from "I have X minutes", displays the planned timeline steps across one or more jobs; tapping any step switches directly to that job and step (logging the prior job's elapsed time automatically).
 
 **Step card**
 - Large swatch, paint name, technique, medium, hex and note. Shows "Step X of N (P%)".
@@ -333,8 +341,10 @@ A full-screen view for hands-free painting.
 - When every step is done, an "All N steps complete!" banner appears with ✓ Mark Complete.
 
 **Side panel**
-- Live session timer.
+- Live session timer (Start, Pause / Resume, Stop & Log).
 - **Dry timer**: 5, 10 or 15 minutes. It plays a two-note chime when time is up.
+- **Fixed-window countdown**: shows remaining time for an active "I have X minutes" session.
+- **Pomodoro Focus**: presets `25/5`, `15/3`, `50/10` plus custom work/break lengths (saved on device), with Start, Skip Break, and Stop.
 - **Reference & Value Check**: Color, Luminance or 5-Band view of the job photo. 📷 Snap and + Photo are available, and the photo shows its pins.
 - Sub-assembly checklist.
 - If no recipe is attached, you can pick one and attach it from here.
@@ -342,12 +352,32 @@ A full-screen view for hands-free painting.
 ## 8. Session timer & time tracking
 
 - One timer runs at a time, and it keeps running if you reload the page. Starting a timer on another job stops the first one and logs its time.
-- **Pause & Log** records the session (at least 1 minute) with the note "Timed painting session". **Discard** throws it away.
+- **Pause / Resume** pauses the timer without ending the session; paused intervals are recorded and subtracted from both the logged session and any measured step durations.
+- **Stop & Log** records the active session (at least 1 minute) with the note "Timed painting session". **Discard** throws it away.
 - Manual entries are supported.
 - If the timed job is deleted, the timer clears itself.
+- **"I have X minutes" mini-session planner**:
+  - Open from the Queue spotlight card, Desk Mode top bar, keyboard shortcut `T`, or voice command ("I have twenty minutes").
+  - Quick buttons for 10, 15, 20, 30, 45, and 60 minutes, plus a custom input.
+  - Builds and ranks at least 5 alternative mini-sessions fitting the window minus a ~3 min cleanup buffer, using step time profiles and dry-time spacing.
+  - Scores by window fit, queue priority, already-pulled paints, minimal palette changes, finishing steps/jobs, and estimate confidence.
+  - Displays a timeline with start offset, job, step, model range, estimate, and low-confidence markers. **Reroll** cycles through ranked plans; **Start** loads the plan into Desk Mode, starts the timer, and arms the fixed-window countdown.
+- **Pomodoro & fixed-window countdown**:
+  - Custom work/break lengths with `25/5`, `15/3`, and `50/10` presets saved on the device.
+  - Completed work blocks auto-log to the active job; breaks pause the timer and resuming/skipping starts the next block.
+  - Fixed-window countdown warns at 5 minutes left ("finish this step and rinse your brush") and plays a distinct two-note chime at zero.
+  - Both timers store end timestamps in `localStorage` so they survive page reloads and background throttling, firing a browser Notification if permission is already granted and always showing a toast when you return.
+- **Step time profiles**:
+  - Checklist ticks (`stepDoneAt`) and batch-matrix ticks (`batchDoneAt`) record timestamps and sync across devices.
+  - While the session timer is running on a job, step durations are measured between consecutive completions (and from session start to the first completion), subtracting paused time.
+  - **Idle-gap exclusion**: gaps longer than `max(3 × running technique median, 45 min)` and gaps crossing a timer stop/start are automatically dropped.
+  - **Batch matrix math**: step time is the active span from the first model tick to the last; per-model time is `step time ÷ models ticked in that span`.
+  - Tracks four robust median profiles with sample counts: per model per step, total per step for a job, per technique (all 12 techniques), and per paint type.
+  - **Fallback chain**: recipe step's own data → technique × paint type → technique → paint type → existing velocity defaults. Every estimate shows its confidence (`n=X`, `k/n measured`, or `default`).
+  - Samples can be edited or excluded in the Job Detail Studio log list (with Undo).
 - **Velocity and ETA forecasting**:
   - Average minutes per model are calculated separately for single models (1), units (2–9) and batches (10 or more).
-  - Jobs still in progress count in proportion to their stage.
+  - Jobs still in progress count in proportion to their stage when no step-profile data is available yet.
   - With no data yet, the defaults are 45 min per model, with singles at ×1.4 and batches at ×0.75.
 
 ## 9. Recipes & Mixes
@@ -365,7 +395,7 @@ A full-screen view for hands-free painting.
 **Layout: list plus live Studio editor**
 - **Recipe list**:
   - Search and folder filter.
-  - Each card shows a readiness badge (N Out, N Low or Ready), up to 6 swatch dots, a part count and a Clone button.
+  - Each card shows a readiness badge (N Out, N Low or Ready), up to 6 swatch dots, a part count, an estimated `~X min/model` badge, and a Clone button.
 - **Toolbar**:
   - Text
   - 📷 From Photo
@@ -377,6 +407,7 @@ A full-screen view for hands-free painting.
 - **Studio header**:
   - Inline name, folder, tags and notes.
   - Buttons: Apply to Job, 🔄 Convert to My Paints, 🖨 Print Card, 📱 Share / QR, Clone, Delete (can be undone).
+  - **Step time summary**: shows `~X min/model`, confidence badge, and a per-part time breakdown (plus per-part estimates on each section header).
 - **Parts**:
   - Collapse/Expand All.
   - 📋 Copy Part, which copies parts from any other recipe.
@@ -650,6 +681,9 @@ All recipe tools share an **owned-first matching engine**:
   - The last 16 weeks (112 days), shaded by minutes painted: 0, under 30, under 60, under 120, 120 or more.
   - **Current streak** (still alive if you painted yesterday but not yet today), **best streak**, and **active days**.
   - Velocity for Single, Squad and Batch jobs.
+- **Where your time goes**:
+  - Horizontal bar breakdowns by **Technique** and **Paint Type** showing median min/model and sample count.
+  - **Slowest Steps** callout comparing your slowest recipe steps to your average step.
 - **Pile of Potential Pipeline**: a stacked bar of models across all 10 stages.
 - **Added vs. Painted** for the last 6 months, with a net change badge.
 - **Backlog Clearance Forecast**: estimated paint time left, your 6-month pace, and how many months until the backlog is cleared.
@@ -714,7 +748,7 @@ All recipe tools share an **owned-first matching engine**:
 **Smart Merge**
 - Every change is timestamped, down to individual fields and list items. The most recent edit wins, field by field.
 - Deletions carry over to other devices instead of coming back.
-- Work done on both devices is combined: time logs, checked steps, batch matrix ticks, photos, tags and sub-assemblies.
+- Work done on both devices is combined: time logs, checked steps, batch matrix ticks, step completion timestamps (`stepDoneAt`, `batchDoneAt`), measured step time samples, photos, tags and sub-assemblies.
 - The same paint, folder or recipe added on two devices becomes one item, and everything that referred to it is updated.
 - Older files without timestamps still merge safely.
 - **Merge preview**: before anything is applied, you see what will be added, updated (with the changed fields) and removed. A restore point is saved first.
@@ -831,12 +865,14 @@ All recipe tools share an **owned-first matching engine**:
 
 ## 22. Tests & CI
 
-- There are **17 test files** (about 3,000 lines), using Node's built-in test runner and Playwright with Chromium. The tests load the app's code straight from `index.html`.
+- There are **21 test files**, using Node's built-in test runner and Playwright with Chromium. The tests load the app's code straight from `index.html`.
 - **Unit tests**:
-  - Sync engine (18 tests, including a randomized 300-run convergence test).
+  - Sync engine (19 tests, including step timestamps/samples merge and a randomized 300-run convergence test).
   - Photo palette engine.
   - Feature pack: contrast analysis, Rack Map, QR, link codec, backlog analytics.
   - Recipe parser.
+  - Step time profile: pause subtraction, idle-gap exclusion, batch per-model math, 4 profiles, 5-level fallback chain, edit/exclude overrides.
+  - Session planner: window fit with cleanup buffer, 5+ distinct ranked plans for Reroll, dry-time hook, low-confidence flags, spoken-minutes voice parsing.
 - **End-to-end tests**:
   - Two-device sync.
   - iCloud / share-sheet sync.
@@ -849,4 +885,6 @@ All recipe tools share an **owned-first matching engine**:
   - Feature pack.
   - Job statuses.
   - Mass Add / CSV.
-- **CI**: GitHub Actions on Node 22 runs on every push to main and every pull request. The recipe-parser unit test is in `npm test` but is *not* in the CI workflow.
+  - Step time profile (timer pause/resume, sample recording, edit/exclude with Undo, Recipe/Job/Stats surfacing).
+  - Session tools ("I have X minutes" shortcut `T` / quick buttons / Reroll / Start into Desk Mode, countdown survival across reload, Pomodoro auto-logging across reload, voice commands).
+- **CI**: GitHub Actions on Node 22 runs all unit tests (including `recipe-parser.test.mjs`, `step-profile.test.mjs`, and `session-planner.test.mjs`) and Playwright E2E tests on every push to main and every pull request.

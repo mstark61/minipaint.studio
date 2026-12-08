@@ -2012,6 +2012,13 @@ body.ra-open { overflow: hidden; }
         <button id="global-timer-stop" type="button" class="btn btn-sm btn-primary" style="min-height:24px; padding:0 8px; font-size:11px;">Log</button>
       </div>
 
+      <!-- Fixed-Window Countdown & Pomodoro Pill -->
+      <div id="global-countdown-pill" class="timer-pill hidden" style="border-color:rgba(56,189,248,0.4); background:rgba(14,165,233,0.12);">
+        <span id="global-countdown-label" class="truncate mono" style="color:var(--sky); font-weight:700;">⏳ 00:00</span>
+        <button id="global-countdown-skip" type="button" class="btn btn-sm btn-ghost hidden" style="min-height:24px; padding:0 6px; font-size:11px; color:var(--accent-text);" title="Skip break">Skip</button>
+        <button id="global-countdown-stop" type="button" class="btn btn-sm btn-ghost" style="min-height:24px; padding:0 6px; font-size:11px; color:var(--text-muted);" title="Clear countdown / Pomodoro">✕</button>
+      </div>
+
       <div class="header-actions">
         <button id="btn-open-desk-top" type="button" class="btn btn-sm btn-soft hide-xs" title="Hands-Free Focus (Press D)">
           <span>Focus</span>
@@ -2044,7 +2051,7 @@ body.ra-open { overflow: hidden; }
           <button type="button" data-nav-tab="paints" class="nav-tab">Paint Rack</button>
           <button type="button" data-nav-tab="stats" class="nav-tab">Stats &amp; Momentum</button>
         </div>
-        <span style="font-size:11px; color:var(--text-muted);" class="mono">Shortcuts: [/] Search · [N] New · [D] Focus</span>
+        <span style="font-size:11px; color:var(--text-muted);" class="mono">Shortcuts: [/] Search · [N] New · [D] Focus · [T] Timed</span>
       </div>
     </nav>
   </header>
@@ -7853,7 +7860,8 @@ const COLLECTIONS = {
     label: j => j.title,
     sets: ['tags', 'paintIds', 'appliedRecipeIds', 'completedSteps'],
     matrices: ['batchMatrix'],
-    lists: ['timeLogs', 'photos', 'subAssemblies']
+    maps: ['stepDoneAt', 'batchDoneAt'],
+    lists: ['timeLogs', 'photos', 'subAssemblies', 'stepSamples']
   },
   shoppingExtras: { kind: 'extra', noun: 'shopping list item', label: x => `${x.brand || ''} ${x.name || ''}`.trim() },
   // Unlocked achievements: never deleted, and the earliest unlock time wins
@@ -7862,6 +7870,7 @@ const COLLECTIONS = {
 
 const FIELD_LABELS = {
   completedSteps: 'steps', batchMatrix: 'batch progress', timeLogs: 'time logs',
+  stepDoneAt: 'step timestamps', batchDoneAt: 'batch timestamps', stepSamples: 'step time samples',
   subAssemblies: 'sub-assemblies', paintIds: 'paints', appliedRecipeIds: 'recipes',
   queueOrder: 'queue position', modelCount: 'model count', targetPoints: 'points goal',
   productNumber: 'product number', setName: 'range', paintType: 'type', jobType: 'job type',
@@ -7946,6 +7955,7 @@ function setElems(arr) {
 function stampEntity(t, base, prevE, nextE, cfg, now) {
   const sets = new Set(cfg.sets || []);
   const matrices = new Set(cfg.matrices || []);
+  const maps = new Set(cfg.maps || []);
   const lists = new Set(cfg.lists || []);
   let n = 0;
   const fields = new Set([...Object.keys(prevE), ...Object.keys(nextE)]);
@@ -7963,6 +7973,16 @@ function stampEntity(t, base, prevE, nextE, cfg, now) {
         const pk = Object.keys(pv || {}).sort();
         const nk = Object.keys(nv || {}).sort();
         if (!deepEqual(pk, nk)) { t[`${base}.${f}`] = now; n++; }
+      }
+    } else if (maps.has(f)) {
+      const po = pv && typeof pv === 'object' ? pv : {};
+      const no = nv && typeof nv === 'object' ? nv : {};
+      const keys = new Set([...Object.keys(po), ...Object.keys(no)]);
+      for (const k of keys) {
+        if (!Object.prototype.hasOwnProperty.call(no, k) || !Object.prototype.hasOwnProperty.call(po, k) || !deepEqual(po[k], no[k])) {
+          t[`${base}.${f}[${elemKey(k)}]`] = now;
+          n++;
+        }
       }
     } else if (lists.has(f)) {
       const pm = byId(pv);
@@ -8213,10 +8233,52 @@ function mergeIdList(baseArr, incArr, keyPrefix, bt, it, tOut, record) {
   return result;
 }
 
+function mergeKeyMap(baseObj, incObj, keyPrefix, bt, it, tOut, record) {
+  const bo = baseObj && typeof baseObj === 'object' ? baseObj : {};
+  const io = incObj && typeof incObj === 'object' ? incObj : {};
+  const out = {};
+  let added = 0;
+  let removed = 0;
+  let changed = 0;
+  const keys = new Set([...Object.keys(bo), ...Object.keys(io)]);
+  for (const k of keys) {
+    const key = `${keyPrefix}[${elemKey(k)}]`;
+    const tb = bt[key] || 0;
+    const ti = it[key] || 0;
+    const inB = Object.prototype.hasOwnProperty.call(bo, k);
+    const inI = Object.prototype.hasOwnProperty.call(io, k);
+    const mx = Math.max(tb, ti);
+    if (mx) tOut[key] = mx;
+    if (inB && inI) {
+      if (ti > tb && !deepEqual(bo[k], io[k])) {
+        out[k] = clone(io[k]);
+        changed++;
+      } else if (!tb && !ti && typeof bo[k] === 'number' && typeof io[k] === 'number' && io[k] > bo[k]) {
+        out[k] = io[k];
+        changed++;
+      } else {
+        out[k] = clone(bo[k]);
+      }
+      continue;
+    }
+    const w = presenceWinner(inB, inI, tb, ti);
+    if (inB) {
+      if (w === 'base') out[k] = clone(bo[k]);
+      else removed++;
+    } else if (w === 'inc') {
+      out[k] = clone(io[k]);
+      added++;
+    }
+  }
+  if (record && (added || removed || changed)) record(added, removed, changed);
+  return out;
+}
+
 function mergeEntity(b, i, coll, cfg, bt, it, tOut) {
   const base = `${coll}/${b.id}`;
   const sets = new Set(cfg.sets || []);
   const matrices = new Set(cfg.matrices || []);
+  const maps = new Set(cfg.maps || []);
   const lists = new Set(cfg.lists || []);
   const earliest = new Set(cfg.earliest || []);
   const out = { ...b };
@@ -8242,6 +8304,12 @@ function mergeEntity(b, i, coll, cfg, bt, it, tOut) {
       out[f] = mergeElementSet(b[f], i[f], key, bt, it, matrices.has(f), tOut, legacy ? null : () => changedFields.push(f));
       if (legacy && !deepEqual(out[f], b[f])) changedFields.push(f);
       if (matrices.has(f) && (bt[key] || it[key])) tOut[key] = Math.max(bt[key] || 0, it[key] || 0);
+      continue;
+    }
+    if (maps.has(f)) {
+      const legacy = !Object.keys(bt).some(k => k.startsWith(key)) && !Object.keys(it).some(k => k.startsWith(key));
+      out[f] = mergeKeyMap(b[f], i[f], key, bt, it, tOut, legacy ? null : () => changedFields.push(f));
+      if (legacy && !deepEqual(out[f], b[f])) changedFields.push(f);
       continue;
     }
     if (lists.has(f)) {
@@ -8415,16 +8483,79 @@ function normalizeJobStatus(v) {
   return JOB_STATUS_ALIASES[k] || 'unbuilt';
 }
 
+function normalizeTsMap(raw) {
+  const out = {};
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+    for (const [k, v] of Object.entries(raw)) {
+      const n = Number(v);
+      if (k && Number.isFinite(n) && n > 0) out[k] = n;
+    }
+  }
+  return out;
+}
+
+function normalizePauses(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (const p of list) {
+    if (!p || typeof p !== 'object') continue;
+    const start = Number(p.start);
+    const end = Number(p.end);
+    if (Number.isFinite(start) && start > 0 && Number.isFinite(end) && end >= start) {
+      out.push({ start, end });
+    }
+  }
+  return out;
+}
+
+function normalizeStepSamples(list) {
+  if (!Array.isArray(list)) return [];
+  const out = [];
+  for (const s of list) {
+    if (!s || typeof s !== 'object') continue;
+    const totalMin = Number(s.totalMin);
+    const modelCount = Math.max(1, Number(s.modelCount) || 1);
+    const perModelMin = Number.isFinite(Number(s.perModelMin)) && Number(s.perModelMin) > 0
+      ? Number(s.perModelMin)
+      : (Number.isFinite(totalMin) && totalMin > 0 ? Math.round((totalMin / modelCount) * 100) / 100 : 0);
+    if (perModelMin <= 0 && !(Number.isFinite(Number(s.editedMin)) && Number(s.editedMin) > 0)) continue;
+    out.push({
+      ...s,
+      id: s.id || uid('ss'),
+      stepKey: String(s.stepKey || ''),
+      recipeId: String(s.recipeId || ''),
+      sectionId: String(s.sectionId || ''),
+      partName: String(s.partName || ''),
+      stepLabel: String(s.stepLabel || ''),
+      technique: String(s.technique || 'Layer'),
+      paintType: String(s.paintType || 'Base'),
+      totalMin: Number.isFinite(totalMin) && totalMin > 0 ? totalMin : Math.round(perModelMin * modelCount * 100) / 100,
+      modelCount,
+      perModelMin,
+      startedAt: Number(s.startedAt) || 0,
+      endedAt: Number(s.endedAt) || 0,
+      sessionStartedAt: Number(s.sessionStartedAt) || 0,
+      timeLogId: s.timeLogId ? String(s.timeLogId) : '',
+      mode: s.mode === 'batch' ? 'batch' : 'step',
+      excluded: Boolean(s.excluded),
+      editedMin: (s.editedMin != null && Number.isFinite(Number(s.editedMin)) && Number(s.editedMin) > 0) ? Number(s.editedMin) : null
+    });
+  }
+  return out;
+}
+
 function migrateStateToV2(raw) {
   if (!raw || typeof raw !== 'object') return null;
 
   const folders = (Array.isArray(raw.folders) ? raw.folders : []).map(f => ({
+    ...f,
     id: f.id || uid('fld'),
     name: String(f.name || 'Collection').trim(),
     targetPoints: Number(f.targetPoints) || 0
   }));
 
   const paints = (Array.isArray(raw.paints) ? raw.paints : []).map(p => ({
+    ...p,
     id: p.id || uid('pnt'),
     brand: String(p.brand || 'Custom').trim(),
     name: String(p.name || 'Unnamed Paint').trim(),
@@ -8436,12 +8567,14 @@ function migrateStateToV2(raw) {
   }));
 
   const recipes = (Array.isArray(raw.recipes) ? raw.recipes : []).map(r => ({
+    ...r,
     id: r.id || uid('rec'),
     name: String(r.name || 'Untitled Recipe').trim(),
     folderId: r.folderId || folders[0]?.id || '',
     tags: Array.isArray(r.tags) ? r.tags : [],
     notes: String(r.notes || ''),
     sections: (Array.isArray(r.sections) ? r.sections : []).map(sec => ({
+      ...sec,
       id: sec.id || uid('sec'),
       partName: String(sec.partName || 'Section').trim(),
       steps: (Array.isArray(sec.steps) ? sec.steps : []).map((st, idx) => {
@@ -8451,6 +8584,7 @@ function migrateStateToV2(raw) {
           components = [{ paintId: st.paintId, parts: 1 }];
         }
         return {
+          ...st,
           id: stepId,
           paintId: components[0]?.paintId || st.paintId || '',
           components,
@@ -8464,7 +8598,10 @@ function migrateStateToV2(raw) {
     ...(r.source && typeof r.source === 'object' ? { source: r.source } : {})
   }));
 
-  const jobs = (Array.isArray(raw.jobs) ? raw.jobs : []).map((j, idx) => ({
+  const jobs = (Array.isArray(raw.jobs) ? raw.jobs : []).map((j, idx) => {
+    const { jobType: _retiredJobType, ...jobRest } = j;
+    return {
+    ...jobRest,
     id: j.id || uid('job'),
     title: String(j.title || 'Untitled Job').trim(),
     modelCount: Math.max(1, Number(j.modelCount) || 1),
@@ -8479,24 +8616,37 @@ function migrateStateToV2(raw) {
     appliedRecipeIds: Array.isArray(j.appliedRecipeIds) ? j.appliedRecipeIds : [],
     completedSteps: Array.isArray(j.completedSteps) ? j.completedSteps : [],
     batchMatrix: j.batchMatrix && typeof j.batchMatrix === 'object' ? j.batchMatrix : {},
+    stepDoneAt: normalizeTsMap(j.stepDoneAt),
+    batchDoneAt: normalizeTsMap(j.batchDoneAt),
+    stepSamples: normalizeStepSamples(j.stepSamples),
     subAssemblies: (Array.isArray(j.subAssemblies) ? j.subAssemblies : []).map(sa => ({
+      ...sa,
       id: sa.id || uid('sub'),
       label: String(sa.label || '').trim(),
       done: Boolean(sa.done)
     })),
-    timeLogs: (Array.isArray(j.timeLogs) ? j.timeLogs : []).map(tl => ({
-      id: tl.id || uid('tl'),
-      minutes: Math.max(1, Number(tl.minutes) || 1),
-      date: tl.date || new Date().toISOString().slice(0, 10),
-      source: tl.source === 'manual' ? 'manual' : 'timer',
-      note: String(tl.note || '')
-    })),
+    timeLogs: (Array.isArray(j.timeLogs) ? j.timeLogs : []).map(tl => {
+      const rec = {
+        ...tl,
+        id: tl.id || uid('tl'),
+        minutes: Math.max(1, Number(tl.minutes) || 1),
+        date: tl.date || new Date().toISOString().slice(0, 10),
+        source: tl.source === 'manual' ? 'manual' : 'timer',
+        note: String(tl.note || '')
+      };
+      if (tl.startedAt && Number.isFinite(Number(tl.startedAt))) rec.startedAt = Number(tl.startedAt);
+      if (tl.endedAt && Number.isFinite(Number(tl.endedAt))) rec.endedAt = Number(tl.endedAt);
+      if (Array.isArray(tl.pauses) && tl.pauses.length) rec.pauses = normalizePauses(tl.pauses);
+      return rec;
+    }),
     photos: (Array.isArray(j.photos) ? j.photos : []).map(ph => ({
+      ...ph,
       id: ph.id || uid('ph'),
       label: ph.label === 'finished' ? 'finished' : ph.label === 'reference' ? 'reference' : 'wip',
       dataUrl: ph.dataUrl || '',
       createdAt: ph.createdAt || Date.now(),
       pins: (Array.isArray(ph.pins) ? ph.pins : []).map(pin => ({
+        ...pin,
         id: pin.id || uid('pin'),
         x: Number(pin.x) || 0.5,
         y: Number(pin.y) || 0.5,
@@ -8508,16 +8658,28 @@ function migrateStateToV2(raw) {
     notes: String(j.notes || ''),
     createdAt: j.createdAt || Date.now(),
     updatedAt: Number(j.updatedAt) || 0
-  }));
+  };
+  });
+
+  const activeTimer = raw.activeTimer && raw.activeTimer.jobId
+    ? {
+        ...raw.activeTimer,
+        jobId: String(raw.activeTimer.jobId),
+        startedAt: Number(raw.activeTimer.startedAt) || Date.now(),
+        pausedAt: raw.activeTimer.pausedAt && Number.isFinite(Number(raw.activeTimer.pausedAt)) ? Number(raw.activeTimer.pausedAt) : null,
+        pauses: normalizePauses(raw.activeTimer.pauses)
+      }
+    : null;
 
   return {
+    ...raw,
     schemaVersion: 2,
     folders,
     paints,
     recipes,
     jobs,
     shoppingExtras: Array.isArray(raw.shoppingExtras) ? raw.shoppingExtras : [],
-    activeTimer: raw.activeTimer && raw.activeTimer.jobId ? raw.activeTimer : null,
+    activeTimer,
     achievements: normalizeAchievements(raw.achievements),
     syncMeta: normalizeMeta(raw.syncMeta),
     updatedAt: Number(raw.updatedAt) || Date.now()
@@ -8792,6 +8954,1020 @@ function hasUnsyncedChanges(state) {
   return { DB_NAME, DB_VERSION, STORE_NAME, LS_KEY, uid, inferPaintType, normalizeJobStatus, migrateStateToV2, mergeStates, adoptSyncedState, stampLocalChanges, loadPersistedState, savePersistedState, saveSnapshot, listSnapshots, supportsFileSystemSync, getLinkedFileHandle, linkNewSyncFile, linkExistingSyncFile, unlinkSyncFile, writeStateToHandle, readStateFromHandle, readSyncStatus, markSynced, hasUnsyncedChanges };
 })();
 
+// --- Module: src/state/stepProfile.js ---
+__modules['src/state/stepProfile.js'] = (function () {
+// ==========================================================================
+// Step Time Profile Engine
+// Tracks per-step, per-job-step, per-technique, and per-paint-type timing
+// using robust medians, pause subtraction, and idle-gap exclusion.
+// ==========================================================================
+const { uid } = __modules['src/db/storage.js'];
+
+const IDLE_GAP_MIN_FLOOR = 45;
+const IDLE_GAP_MULTIPLIER = 3;
+
+function round2(n) {
+  return Math.round((Number(n) || 0) * 100) / 100;
+}
+
+function round1(n) {
+  return Math.round((Number(n) || 0) * 10) / 10;
+}
+
+// Subtract paused intervals overlapping [start, end]
+function activeElapsedMs(start, end, pauses = []) {
+  const s = Number(start) || 0;
+  const e = Number(end) || 0;
+  if (!(e > s)) return 0;
+  const spans = [];
+  for (const p of Array.isArray(pauses) ? pauses : []) {
+    if (!p) continue;
+    const ps = Math.max(s, Number(p.start) || 0);
+    const pe = Math.min(e, p.end != null ? Number(p.end) : e);
+    if (pe > ps) spans.push([ps, pe]);
+  }
+  if (!spans.length) return e - s;
+  spans.sort((a, b) => a[0] - b[0]);
+  let paused = 0;
+  let curS = spans[0][0];
+  let curE = spans[0][1];
+  for (let i = 1; i < spans.length; i++) {
+    if (spans[i][0] <= curE) {
+      if (spans[i][1] > curE) curE = spans[i][1];
+    } else {
+      paused += curE - curS;
+      curS = spans[i][0];
+      curE = spans[i][1];
+    }
+  }
+  paused += curE - curS;
+  return Math.max(0, (e - s) - paused);
+}
+
+function median(values) {
+  const arr = (Array.isArray(values) ? values : [])
+    .map(Number)
+    .filter(v => Number.isFinite(v) && v > 0)
+    .sort((a, b) => a - b);
+  if (!arr.length) return null;
+  const mid = Math.floor(arr.length / 2);
+  const val = arr.length % 2 === 1 ? arr[mid] : (arr[mid - 1] + arr[mid]) / 2;
+  return round2(val);
+}
+
+function idleThresholdMinutes(runningTechniqueMedian) {
+  const med = Number(runningTechniqueMedian) || 0;
+  return Math.max(IDLE_GAP_MULTIPLIER * med, IDLE_GAP_MIN_FLOOR);
+}
+
+function isIdleGap(durationMin, runningTechniqueMedian) {
+  const d = Number(durationMin);
+  if (!Number.isFinite(d) || d <= 0) return true;
+  return d > idleThresholdMinutes(runningTechniqueMedian);
+}
+
+function resolveStepPaintType(step, paintsById) {
+  if (!step) return 'Base';
+  const pid = (step.components && step.components[0] && step.components[0].paintId) || step.paintId || '';
+  const paint = pid && paintsById ? paintsById.get(pid) : null;
+  return (paint && paint.paintType) || 'Base';
+}
+
+function resolveStepMeta(state, job, stepKey) {
+  const paintsById = new Map((state?.paints || []).map(p => [p.id, p]));
+  const recipes = state?.recipes || [];
+  const preferredIds = new Set(job?.appliedRecipeIds || []);
+  const orderedRecipes = [
+    ...recipes.filter(r => preferredIds.has(r.id)),
+    ...recipes.filter(r => !preferredIds.has(r.id))
+  ];
+  for (const rec of orderedRecipes) {
+    for (const sec of rec.sections || []) {
+      for (const st of sec.steps || []) {
+        if (st.id === stepKey) {
+          const pid = (st.components && st.components[0] && st.components[0].paintId) || st.paintId || '';
+          const paint = paintsById.get(pid);
+          const stepLabel = paint ? `${st.technique || 'Step'}: ${paint.name}` : (st.technique || 'Step');
+          return {
+            recipeId: rec.id,
+            recipeName: rec.name,
+            sectionId: sec.id,
+            partName: sec.partName || '',
+            step: st,
+            stepLabel,
+            technique: st.technique || 'Layer',
+            paintType: resolveStepPaintType(st, paintsById)
+          };
+        }
+      }
+    }
+  }
+  return {
+    recipeId: '',
+    recipeName: '',
+    sectionId: '',
+    partName: '',
+    step: null,
+    stepLabel: stepKey,
+    technique: 'Layer',
+    paintType: 'Base'
+  };
+}
+
+function effectiveSampleMinutes(sample) {
+  const modelCount = Math.max(1, Number(sample.modelCount) || 1);
+  if (sample.editedMin != null && Number.isFinite(Number(sample.editedMin)) && Number(sample.editedMin) > 0) {
+    const totalMin = round2(Number(sample.editedMin));
+    return { totalMin, perModelMin: round2(totalMin / modelCount), modelCount, isEdited: true };
+  }
+  const totalMin = Number(sample.totalMin) || 0;
+  const perModelMin = Number(sample.perModelMin) > 0
+    ? round2(Number(sample.perModelMin))
+    : round2(totalMin / modelCount);
+  return { totalMin: round2(totalMin), perModelMin, modelCount, isEdited: false };
+}
+
+function buildStepTimeProfiles(state) {
+  const stepBuckets = new Map();
+  const stepKeyBuckets = new Map();
+  const techPaintBuckets = new Map();
+  const techBuckets = new Map();
+  const paintTypeBuckets = new Map();
+  const allPerModel = [];
+
+  const pushBucket = (map, key, val, meta) => {
+    let entry = map.get(key);
+    if (!entry) {
+      entry = { values: [], meta: meta || null };
+      map.set(key, entry);
+    }
+    entry.values.push(val);
+    if (meta && !entry.meta) entry.meta = meta;
+  };
+
+  for (const job of (state?.jobs || [])) {
+    for (const s of (job.stepSamples || [])) {
+      if (!s || s.excluded) continue;
+      const eff = effectiveSampleMinutes(s);
+      if (!(eff.perModelMin > 0)) continue;
+      allPerModel.push(eff.perModelMin);
+      const meta = {
+        recipeId: s.recipeId || '',
+        sectionId: s.sectionId || '',
+        partName: s.partName || '',
+        stepKey: s.stepKey || '',
+        stepLabel: s.stepLabel || s.technique || s.stepKey || 'Step',
+        technique: s.technique || 'Layer',
+        paintType: s.paintType || 'Base'
+      };
+      if (s.recipeId && s.stepKey) {
+        pushBucket(stepBuckets, `${s.recipeId}::${s.stepKey}`, eff.perModelMin, meta);
+      }
+      if (s.stepKey) {
+        pushBucket(stepKeyBuckets, s.stepKey, eff.perModelMin, meta);
+      }
+      if (meta.technique && meta.paintType) {
+        pushBucket(techPaintBuckets, `${meta.technique}::${meta.paintType}`, eff.perModelMin, meta);
+      }
+      if (meta.technique) {
+        pushBucket(techBuckets, meta.technique, eff.perModelMin, meta);
+      }
+      if (meta.paintType) {
+        pushBucket(paintTypeBuckets, meta.paintType, eff.perModelMin, meta);
+      }
+    }
+  }
+
+  const finalize = (map) => {
+    const out = new Map();
+    for (const [k, b] of map.entries()) {
+      const med = median(b.values);
+      if (med != null) {
+        out.set(k, { median: med, count: b.values.length, ...(b.meta || {}) });
+      }
+    }
+    return out;
+  };
+
+  return {
+    byStep: finalize(stepBuckets),
+    byStepKey: finalize(stepKeyBuckets),
+    byTechPaint: finalize(techPaintBuckets),
+    byTechnique: finalize(techBuckets),
+    byPaintType: finalize(paintTypeBuckets),
+    overallStepMedian: median(allPerModel),
+    totalSamples: allPerModel.length
+  };
+}
+
+// Fallback chain:
+// 1. Recipe step's own data (recipeId::stepId or stepId)
+// 2. Technique × paint type
+// 3. Technique
+// 4. Paint type
+// 5. Existing velocity default
+function estimateStepMinutes(step, ctx = {}, profiles = null, velocityFallbackPerStep = 5) {
+  const p = profiles || { byStep: new Map(), byStepKey: new Map(), byTechPaint: new Map(), byTechnique: new Map(), byPaintType: new Map() };
+  const stepId = step?.id || ctx.stepKey || '';
+  const recipeId = ctx.recipeId || '';
+  const technique = step?.technique || ctx.technique || 'Layer';
+  const paintType = ctx.paintType || 'Base';
+
+  const make = (perModelMin, samples, source) => ({
+    perModelMin: round2(perModelMin),
+    samples,
+    source,
+    confidenceLabel: samples > 0 ? `${samples} sample${samples === 1 ? '' : 's'}` : 'default'
+  });
+
+  if (recipeId && stepId && p.byStep.has(`${recipeId}::${stepId}`)) {
+    const hit = p.byStep.get(`${recipeId}::${stepId}`);
+    return make(hit.median, hit.count, 'step');
+  }
+  if (stepId && p.byStepKey && p.byStepKey.has(stepId)) {
+    const hit = p.byStepKey.get(stepId);
+    return make(hit.median, hit.count, 'step');
+  }
+  if (technique && paintType && p.byTechPaint.has(`${technique}::${paintType}`)) {
+    const hit = p.byTechPaint.get(`${technique}::${paintType}`);
+    return make(hit.median, hit.count, 'technique_paint');
+  }
+  if (technique && p.byTechnique.has(technique)) {
+    const hit = p.byTechnique.get(technique);
+    return make(hit.median, hit.count, 'technique');
+  }
+  if (paintType && p.byPaintType.has(paintType)) {
+    const hit = p.byPaintType.get(paintType);
+    return make(hit.median, hit.count, 'paint_type');
+  }
+  const fallback = Number.isFinite(Number(velocityFallbackPerStep)) && Number(velocityFallbackPerStep) > 0
+    ? Number(velocityFallbackPerStep)
+    : 5;
+  return make(fallback, 0, 'default');
+}
+
+function estimateJobStepTotal(job, step, ctx, profiles, velocityFallbackPerStep = 5) {
+  const est = estimateStepMinutes(step, ctx, profiles, velocityFallbackPerStep);
+  const models = Math.max(1, Number(job?.modelCount) || 1);
+  return { ...est, modelCount: models, totalMin: round2(est.perModelMin * models) };
+}
+
+function estimateRecipeTime(recipe, state, profiles, velocityPerModel = 45) {
+  const prof = profiles || buildStepTimeProfiles(state);
+  const paintsById = new Map((state?.paints || []).map(p => [p.id, p]));
+  const sections = recipe?.sections || [];
+  const totalSteps = sections.reduce((sum, sec) => sum + (sec.steps || []).length, 0);
+  const fallbackPerStep = totalSteps > 0 ? (velocityPerModel / totalSteps) : 5;
+
+  let totalPerModel = 0;
+  let measuredSteps = 0;
+  let minMeasuredSamples = Infinity;
+  let totalSampleHits = 0;
+  const parts = [];
+  const stepEstimates = new Map();
+
+  for (const sec of sections) {
+    let partMin = 0;
+    let partMeasured = 0;
+    let partMinSamples = Infinity;
+    for (const st of sec.steps || []) {
+      const paintType = resolveStepPaintType(st, paintsById);
+      const est = estimateStepMinutes(st, { recipeId: recipe.id, sectionId: sec.id, paintType }, prof, fallbackPerStep);
+      stepEstimates.set(st.id, est);
+      partMin += est.perModelMin;
+      totalPerModel += est.perModelMin;
+      if (est.source !== 'default') {
+        measuredSteps++;
+        partMeasured++;
+        totalSampleHits += est.samples;
+        if (est.samples < minMeasuredSamples) minMeasuredSamples = est.samples;
+        if (est.samples < partMinSamples) partMinSamples = est.samples;
+      }
+    }
+    parts.push({
+      sectionId: sec.id,
+      partName: sec.partName || 'Section',
+      perModelMin: round1(partMin),
+      stepCount: (sec.steps || []).length,
+      measuredSteps: partMeasured,
+      confidenceLabel: partMeasured > 0 ? `${partMinSamples === Infinity ? 0 : partMinSamples}+ samples` : 'default'
+    });
+  }
+
+  const confidenceLabel = measuredSteps === 0
+    ? 'default'
+    : measuredSteps === totalSteps
+      ? `n=${minMeasuredSamples}`
+      : `${measuredSteps}/${totalSteps} measured`;
+
+  return {
+    perModelMin: round1(totalPerModel),
+    totalSteps,
+    measuredSteps,
+    totalSampleHits,
+    minSamples: minMeasuredSamples === Infinity ? 0 : minMeasuredSamples,
+    confidenceLabel,
+    parts,
+    stepEstimates
+  };
+}
+
+function estimateJobRemainingFromSteps(job, state, profiles, velocityPerModel = 45) {
+  if (!job || job.status === 'done') return { remainingMin: 0, hasMeasured: true, measuredSteps: 0, totalSteps: 0, confidenceLabel: 'done' };
+  const recipes = (job.appliedRecipeIds || [])
+    .map(rid => (state?.recipes || []).find(r => r.id === rid))
+    .filter(Boolean);
+  const flatSteps = [];
+  for (const rec of recipes) {
+    for (const sec of rec.sections || []) {
+      for (const st of sec.steps || []) {
+        flatSteps.push({ recipeId: rec.id, sectionId: sec.id, step: st, stepKey: st.id });
+      }
+    }
+  }
+  if (!flatSteps.length) return null;
+
+  const prof = profiles || buildStepTimeProfiles(state);
+  const paintsById = new Map((state?.paints || []).map(p => [p.id, p]));
+  const modelCount = Math.max(1, Number(job.modelCount) || 1);
+  const doneSet = new Set(job.completedSteps || []);
+  const fallbackPerStep = velocityPerModel / flatSteps.length;
+
+  let remainingMin = 0;
+  let measuredSteps = 0;
+  let minMeasuredSamples = Infinity;
+
+  for (const item of flatSteps) {
+    const paintType = resolveStepPaintType(item.step, paintsById);
+    const est = estimateStepMinutes(item.step, { recipeId: item.recipeId, sectionId: item.sectionId, paintType }, prof, fallbackPerStep);
+    if (est.source !== 'default') {
+      measuredSteps++;
+      if (est.samples < minMeasuredSamples) minMeasuredSamples = est.samples;
+    }
+    if (doneSet.has(item.stepKey)) continue;
+    const tickedCount = modelCount > 1 ? Math.min(modelCount, (job.batchMatrix?.[item.stepKey] || []).length) : 0;
+    const remModels = Math.max(0, modelCount - tickedCount);
+    remainingMin += remModels * est.perModelMin;
+  }
+
+  // Require at least 1 non-default measured step/technique/paint-type estimate to replace stage-proportion
+  if (measuredSteps === 0) return null;
+
+  const confidenceLabel = measuredSteps === flatSteps.length
+    ? `n=${minMeasuredSamples}`
+    : `${measuredSteps}/${flatSteps.length} measured`;
+
+  return {
+    remainingMin: Math.max(0, Math.round(remainingMin)),
+    hasMeasured: true,
+    measuredSteps,
+    totalSteps: flatSteps.length,
+    minSamples: minMeasuredSamples === Infinity ? 0 : minMeasuredSamples,
+    confidenceLabel
+  };
+}
+
+// Find the most recent completion timestamp on this job inside the current timer session
+function findPrevSessionTimestamp(job, sessionStartedAt, now) {
+  let prev = sessionStartedAt;
+  for (const ts of Object.values(job.stepDoneAt || {})) {
+    const n = Number(ts);
+    if (n >= sessionStartedAt && n < now && n > prev) prev = n;
+  }
+  for (const ts of Object.values(job.batchDoneAt || {})) {
+    const n = Number(ts);
+    if (n >= sessionStartedAt && n < now && n > prev) prev = n;
+  }
+  return prev;
+}
+
+// Record a checklist step completion tick (+ optional duration sample if timer is running on this job)
+function recordStepCompletion(state, job, stepKey, opts = {}) {
+  if (!job || !stepKey) return null;
+  const now = Number(opts.now) || Date.now();
+  const done = opts.done !== false;
+  job.stepDoneAt = job.stepDoneAt || {};
+  job.batchDoneAt = job.batchDoneAt || {};
+  job.stepSamples = job.stepSamples || [];
+
+  if (!done) {
+    delete job.stepDoneAt[stepKey];
+    const prefix = `${stepKey}:`;
+    for (const k of Object.keys(job.batchDoneAt)) {
+      if (k.startsWith(prefix)) delete job.batchDoneAt[k];
+    }
+    return null;
+  }
+
+  const active = state?.activeTimer;
+  const timerRunningForJob = Boolean(active && active.jobId === job.id && !active.pausedAt && now >= active.startedAt);
+  const prevTs = timerRunningForJob ? findPrevSessionTimestamp(job, active.startedAt, now) : null;
+
+  job.stepDoneAt[stepKey] = now;
+
+  if (!timerRunningForJob || prevTs == null) return null;
+
+  // If this step was just completed via batch ticks in this same session, keep the batch sample
+  if (opts.fromBatchComplete) {
+    const existingBatch = job.stepSamples.find(s => s.stepKey === stepKey && s.sessionStartedAt === active.startedAt && s.mode === 'batch');
+    if (existingBatch) return existingBatch;
+  }
+
+  const elapsedMs = activeElapsedMs(prevTs, now, active.pauses || []);
+  const durationMin = elapsedMs / 60000;
+  const meta = resolveStepMeta(state, job, stepKey);
+  const profiles = buildStepTimeProfiles(state);
+  const runningTechMed = profiles.byTechnique.get(meta.technique)?.median || 0;
+
+  if (isIdleGap(durationMin, runningTechMed)) return null;
+
+  const modelCount = Math.max(1, Number(opts.modelCount || job.modelCount) || 1);
+  const sample = {
+    id: uid('ss'),
+    stepKey,
+    recipeId: meta.recipeId,
+    sectionId: meta.sectionId,
+    partName: meta.partName,
+    stepLabel: meta.stepLabel,
+    technique: meta.technique,
+    paintType: meta.paintType,
+    totalMin: round2(durationMin),
+    modelCount,
+    perModelMin: round2(durationMin / modelCount),
+    startedAt: prevTs,
+    endedAt: now,
+    sessionStartedAt: active.startedAt,
+    timeLogId: '',
+    mode: 'step',
+    excluded: false,
+    editedMin: null
+  };
+  job.stepSamples.push(sample);
+  return sample;
+}
+
+// Record a batch-matrix model tick (+ batch per-model sample: span(first..last) / modelsTickedInSpan)
+function recordBatchTick(state, job, stepKey, modelIdx, opts = {}) {
+  if (!job || !stepKey) return null;
+  const now = Number(opts.now) || Date.now();
+  const done = opts.done !== false;
+  job.batchDoneAt = job.batchDoneAt || {};
+  job.stepDoneAt = job.stepDoneAt || {};
+  job.stepSamples = job.stepSamples || [];
+
+  const cellKey = `${stepKey}:${modelIdx}`;
+  if (!done) {
+    delete job.batchDoneAt[cellKey];
+    return null;
+  }
+
+  const active = state?.activeTimer;
+  const timerRunningForJob = Boolean(active && active.jobId === job.id && !active.pausedAt && now >= active.startedAt);
+
+  // Gather prior ticks for this step in the same running session BEFORE writing this tick
+  const prefix = `${stepKey}:`;
+  const priorSessionTicks = timerRunningForJob
+    ? Object.entries(job.batchDoneAt)
+        .filter(([k, ts]) => k.startsWith(prefix) && Number(ts) >= active.startedAt && Number(ts) <= now)
+        .map(([, ts]) => Number(ts))
+        .sort((a, b) => a - b)
+    : [];
+
+  job.batchDoneAt[cellKey] = now;
+
+  if (!timerRunningForJob) return null;
+
+  const sessionTicks = [...priorSessionTicks, now].sort((a, b) => a - b);
+  if (sessionTicks.length < 2) return null;
+
+  const meta = resolveStepMeta(state, job, stepKey);
+  const profiles = buildStepTimeProfiles(state);
+  const runningTechMed = profiles.byTechnique.get(meta.technique)?.median || 0;
+
+  // Check if the gap from the previous tick to this tick was an idle interruption
+  const lastGapMs = activeElapsedMs(priorSessionTicks[priorSessionTicks.length - 1], now, active.pauses || []);
+  const lastGapMin = lastGapMs / 60000;
+  if (isIdleGap(lastGapMin, runningTechMed)) return null;
+
+  const firstTs = sessionTicks[0];
+  const lastTs = sessionTicks[sessionTicks.length - 1];
+  const spanMs = activeElapsedMs(firstTs, lastTs, active.pauses || []);
+  const spanMin = spanMs / 60000;
+  if (!(spanMin > 0)) return null;
+
+  const modelsTicked = sessionTicks.length;
+  const perModelMin = round2(spanMin / modelsTicked);
+  if (isIdleGap(perModelMin, runningTechMed)) return null;
+
+  const existing = job.stepSamples.find(
+    s => s.stepKey === stepKey && s.sessionStartedAt === active.startedAt && s.mode === 'batch'
+  );
+  if (existing) {
+    existing.totalMin = round2(spanMin);
+    existing.modelCount = modelsTicked;
+    existing.perModelMin = perModelMin;
+    existing.startedAt = firstTs;
+    existing.endedAt = lastTs;
+    return existing;
+  }
+
+  const sample = {
+    id: uid('ss'),
+    stepKey,
+    recipeId: meta.recipeId,
+    sectionId: meta.sectionId,
+    partName: meta.partName,
+    stepLabel: meta.stepLabel,
+    technique: meta.technique,
+    paintType: meta.paintType,
+    totalMin: round2(spanMin),
+    modelCount: modelsTicked,
+    perModelMin,
+    startedAt: firstTs,
+    endedAt: lastTs,
+    sessionStartedAt: active.startedAt,
+    timeLogId: '',
+    mode: 'batch',
+    excluded: false,
+    editedMin: null
+  };
+  job.stepSamples.push(sample);
+  return sample;
+}
+
+function attachTimeLogToSessionSamples(job, sessionStartedAt, timeLogId) {
+  if (!job || !Array.isArray(job.stepSamples) || !sessionStartedAt || !timeLogId) return;
+  for (const s of job.stepSamples) {
+    if (s.sessionStartedAt === sessionStartedAt && !s.timeLogId) {
+      s.timeLogId = timeLogId;
+    }
+  }
+}
+
+function computeTimeBreakdown(state, profiles) {
+  const prof = profiles || buildStepTimeProfiles(state);
+  const techniques = [...prof.byTechnique.entries()]
+    .map(([name, v]) => ({ name, median: v.median, count: v.count }))
+    .sort((a, b) => b.median - a.median);
+  const paintTypes = [...prof.byPaintType.entries()]
+    .map(([name, v]) => ({ name, median: v.median, count: v.count }))
+    .sort((a, b) => b.median - a.median);
+  const avgStep = prof.overallStepMedian || 0;
+  const slowestSteps = [...prof.byStep.values()]
+    .map(v => ({
+      stepKey: v.stepKey,
+      stepLabel: v.stepLabel || v.technique || 'Step',
+      partName: v.partName || '',
+      technique: v.technique || 'Layer',
+      median: v.median,
+      count: v.count,
+      ratioToAvg: avgStep > 0 ? round1(v.median / avgStep) : 1
+    }))
+    .sort((a, b) => b.median - a.median)
+    .slice(0, 5);
+  return { techniques, paintTypes, slowestSteps, overallStepMedian: avgStep, totalSamples: prof.totalSamples };
+}
+
+function formatStepMin(min) {
+  const n = Number(min) || 0;
+  if (n <= 0) return '0m';
+  if (n >= 60) {
+    const h = Math.floor(n / 60);
+    const rem = Math.round(n % 60);
+    return rem ? `${h}h ${rem}m` : `${h}h`;
+  }
+  return n < 10 ? `${round1(n)}m` : `${Math.round(n)}m`;
+}
+
+return {
+  IDLE_GAP_MIN_FLOOR,
+  IDLE_GAP_MULTIPLIER,
+  activeElapsedMs,
+  median,
+  idleThresholdMinutes,
+  isIdleGap,
+  resolveStepPaintType,
+  resolveStepMeta,
+  effectiveSampleMinutes,
+  buildStepTimeProfiles,
+  estimateStepMinutes,
+  estimateJobStepTotal,
+  estimateRecipeTime,
+  estimateJobRemainingFromSteps,
+  recordStepCompletion,
+  recordBatchTick,
+  attachTimeLogToSessionSamples,
+  computeTimeBreakdown,
+  formatStepMin
+};
+})();
+
+// --- Module: src/state/sessionPlanner.js ---
+__modules['src/state/sessionPlanner.js'] = (function () {
+// ==========================================================================
+// "I have X minutes" Mini-Session Planner
+// Generates at least 5 ranked multi-job/multi-step session plans fitting
+// a time window (with cleanup buffer), using Phase 1 step estimates and
+// dry-time hooks (ready for Phase 4).
+// ==========================================================================
+const { buildStepTimeProfiles, estimateStepMinutes, resolveStepPaintType } = __modules['src/state/stepProfile.js'];
+
+const DEFAULT_BUFFER_MIN = 3;
+
+const SPOKEN_ONES = {
+  zero: 0, one: 1, a: 1, an: 1, two: 2, three: 3, four: 4, five: 5,
+  six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
+  thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17,
+  eighteen: 18, nineteen: 19
+};
+const SPOKEN_TENS = {
+  twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90
+};
+
+function parseSpokenMinutes(phrase) {
+  const s = String(phrase || '').toLowerCase().replace(/[^a-z0-9\s-]/g, ' ').replace(/-/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!s) return null;
+  if (/\bhalf\s+(?:an?\s+)?hour\b/.test(s)) return 30;
+  if (/\b(?:an?|one)\s+hour\s+and\s+(?:a\s+)?half\b/.test(s)) return 90;
+  if (/\b(?:an?|one)\s+hour\b/.test(s)) return 60;
+  const digitHour = s.match(/\b(\d+)\s*(?:hours?|hrs?)\b/);
+  if (digitHour) {
+    const h = Number(digitHour[1]);
+    if (h > 0 && h <= 8) return h * 60;
+  }
+  const digitMin = s.match(/\b(\d+)\s*(?:minutes?|mins?)\b/);
+  if (digitMin) {
+    const m = Number(digitMin[1]);
+    if (m >= 5 && m <= 480) return m;
+  }
+  // Spoken words before "minute(s)" / "min(s)"
+  const wordMatch = s.match(/\b([a-z]+(?:\s+[a-z]+)?)\s+(?:minutes?|mins?)\b/);
+  if (wordMatch) {
+    const parts = wordMatch[1].trim().split(/\s+/);
+    if (parts.length === 1) {
+      if (parts[0] in SPOKEN_ONES) return SPOKEN_ONES[parts[0]];
+      if (parts[0] in SPOKEN_TENS) return SPOKEN_TENS[parts[0]];
+    } else if (parts.length === 2) {
+      const a = parts[0];
+      const b = parts[1];
+      if (a in SPOKEN_TENS && b in SPOKEN_ONES && SPOKEN_ONES[b] < 10) {
+        return SPOKEN_TENS[a] + SPOKEN_ONES[b];
+      }
+      if (b in SPOKEN_ONES) return SPOKEN_ONES[b];
+      if (b in SPOKEN_TENS) return SPOKEN_TENS[b];
+    }
+  }
+  return null;
+}
+
+// Phase 4 dry-time hook: returns estimated dry time in minutes after a step
+function getStepDryMinutes(step, paintType) {
+  if (step && Number.isFinite(Number(step.dryMinutes)) && Number(step.dryMinutes) >= 0) {
+    return Number(step.dryMinutes);
+  }
+  const tech = String(step?.technique || '').toLowerCase();
+  const pt = String(paintType || '').toLowerCase();
+  if (tech.includes('weathering') || tech.includes('enamel') || pt === 'technical') return 15;
+  if (tech.includes('wash') || tech.includes('shade') || pt === 'shade') return 10;
+  if (tech.includes('contrast') || tech.includes('speedpaint') || pt === 'contrast') return 10;
+  if (tech.includes('glaze')) return 5;
+  return 2;
+}
+
+function stepPaintIds(step) {
+  const ids = new Set();
+  if (step?.paintId) ids.add(step.paintId);
+  for (const c of (step?.components || [])) {
+    if (c && c.paintId) ids.add(c.paintId);
+  }
+  return [...ids];
+}
+
+function collectCandidateSteps(state, profiles, velocityPerModel = 45) {
+  const paintsById = new Map((state?.paints || []).map(p => [p.id, p]));
+  const recipesById = new Map((state?.recipes || []).map(r => [r.id, r]));
+  const allActive = (state?.jobs || []).filter(j => j.status !== 'done');
+  const queued = allActive
+    .filter(j => j.inQueue !== false)
+    .sort((a, b) => (Number(a.queueOrder) || 9999) - (Number(b.queueOrder) || 9999));
+  const orderedJobs = queued.length ? queued : allActive;
+
+  const candidates = [];
+  orderedJobs.forEach((job, qIdx) => {
+    const doneSet = new Set(job.completedSteps || []);
+    const modelCount = Math.max(1, Number(job.modelCount) || 1);
+    const flat = [];
+    for (const rid of (job.appliedRecipeIds || [])) {
+      const rec = recipesById.get(rid);
+      if (!rec) continue;
+      for (const sec of (rec.sections || [])) {
+        for (const st of (sec.steps || [])) {
+          flat.push({ rec, sec, st });
+        }
+      }
+    }
+    if (!flat.length) return;
+    const fallbackPerStep = velocityPerModel / flat.length;
+    const remainingStepKeys = flat.filter(x => !doneSet.has(x.st.id)).map(x => x.st.id);
+
+    flat.forEach(({ rec, sec, st }, stepIdx) => {
+      if (doneSet.has(st.id)) return;
+      const paintIds = stepPaintIds(st);
+      const hasOutPaint = paintIds.some(pid => paintsById.get(pid)?.stock === 'out');
+      const paintType = resolveStepPaintType(st, paintsById);
+      const est = estimateStepMinutes(st, { recipeId: rec.id, sectionId: sec.id, paintType }, profiles, fallbackPerStep);
+      const tickedArr = modelCount > 1 ? (job.batchMatrix?.[st.id] || []) : [];
+      const tickedCount = Math.min(modelCount, tickedArr.length);
+      const remModels = Math.max(1, modelCount - tickedCount);
+      const primaryPaint = paintIds.length ? paintsById.get(paintIds[0]) : null;
+      const stepLabel = primaryPaint
+        ? `${st.technique || 'Step'}: ${primaryPaint.name}`
+        : (st.technique || 'Step');
+      const dryAfterMin = getStepDryMinutes(st, paintType);
+
+      candidates.push({
+        candId: `${job.id}::${st.id}`,
+        jobId: job.id,
+        jobTitle: job.title,
+        queueRank: qIdx,
+        recipeId: rec.id,
+        sectionId: sec.id,
+        partName: sec.partName || 'Section',
+        stepKey: st.id,
+        stepIdx,
+        stepLabel,
+        technique: st.technique || 'Layer',
+        paintType,
+        paintIds,
+        hasOutPaint,
+        modelCount,
+        tickedCount,
+        remModels,
+        perModelMin: Math.max(0.5, est.perModelMin),
+        samples: est.samples,
+        source: est.source,
+        lowConfidence: est.source === 'default' || est.samples < 3,
+        confidenceLabel: est.confidenceLabel,
+        dryAfterMin,
+        isLastRemainingOnJob: remainingStepKeys.length === 1 && remainingStepKeys[0] === st.id
+      });
+    });
+  });
+
+  return candidates;
+}
+
+function buildPlanWithStrategy(candidates, usableMin, pulledSet, strategy) {
+  const used = new Set();
+  const partReadyAt = new Map(); // `${jobId}::${sectionId}` -> minute offset when dry
+  const items = [];
+  let cursor = 0;
+  let lastPaintSet = new Set(pulledSet);
+  let paletteChanges = 0;
+
+  // Optional forced first candidate (used to guarantee distinct reroll alternatives)
+  const pickNext = (isFirst) => {
+    let best = null;
+    let bestVal = -Infinity;
+
+    for (const c of candidates) {
+      if (used.has(c.candId)) continue;
+      if (strategy.skipOut && c.hasOutPaint) continue;
+      if (isFirst && strategy.forceFirstId && c.candId !== strategy.forceFirstId) continue;
+
+      const partKey = `${c.jobId}::${c.sectionId}`;
+      const readyAt = partReadyAt.get(partKey) || 0;
+      const waitMin = Math.max(0, readyAt - cursor);
+      const remBudget = usableMin - (cursor + waitMin);
+      if (remBudget < 0.5) continue;
+
+      // Determine how many models fit in remaining budget
+      const fullMin = c.perModelMin * c.remModels;
+      let modelsToDo = c.remModels;
+      let estMin = fullMin;
+      let finishesStep = true;
+
+      if (fullMin > remBudget + 0.01) {
+        if (c.remModels > 1 && c.perModelMin <= remBudget + 0.01) {
+          modelsToDo = Math.max(1, Math.floor((remBudget + 0.01) / c.perModelMin));
+          estMin = Math.round(modelsToDo * c.perModelMin * 10) / 10;
+          finishesStep = modelsToDo >= c.remModels;
+        } else {
+          continue; // doesn't fit
+        }
+      } else {
+        estMin = Math.round(fullMin * 10) / 10;
+      }
+
+      if (cursor + waitMin + estMin > usableMin + 0.01) continue;
+
+      // Compute heuristic priority for this candidate under the current strategy
+      const pulledOverlap = c.paintIds.filter(pid => pulledSet.has(pid)).length;
+      const prevOverlap = c.paintIds.filter(pid => lastPaintSet.has(pid)).length;
+      const newPaints = c.paintIds.length - prevOverlap;
+
+      let val = 0;
+      val += (100 - Math.min(90, c.queueRank * 18)) * strategy.wQueue;
+      val += (pulledOverlap * 28) * strategy.wPulled;
+      val += (prevOverlap * 22 - newPaints * 12) * strategy.wPalette;
+      val += (finishesStep ? 30 : 5) * strategy.wFinish;
+      val += (finishesStep && c.isLastRemainingOnJob ? 45 : 0) * strategy.wFinish;
+      val += (!c.lowConfidence ? 25 : (c.samples > 0 ? 10 : 0)) * strategy.wConfidence;
+      val += (estMin / Math.max(1, usableMin)) * 20 * strategy.wFill;
+      val -= waitMin * 8 * strategy.wDryAvoid;
+      if (c.hasOutPaint) val -= 35;
+      // Small deterministic tie-breaker by step order
+      val -= c.stepIdx * 0.25;
+
+      if (val > bestVal) {
+        bestVal = val;
+        best = { c, waitMin, modelsToDo, estMin, finishesStep };
+      }
+    }
+    return best;
+  };
+
+  for (let guard = 0; guard < 24; guard++) {
+    const chosen = pickNext(guard === 0);
+    if (!chosen) break;
+    const { c, waitMin, modelsToDo, estMin, finishesStep } = chosen;
+    used.add(c.candId);
+
+    const startOffsetMin = Math.round((cursor + waitMin) * 10) / 10;
+    const endOffsetMin = Math.round((startOffsetMin + estMin) * 10) / 10;
+
+    if (items.length > 0) {
+      const hasShared = c.paintIds.some(pid => lastPaintSet.has(pid));
+      if (!hasShared && c.paintIds.length) paletteChanges++;
+    }
+    lastPaintSet = new Set([...lastPaintSet, ...c.paintIds]);
+
+    const partKey = `${c.jobId}::${c.sectionId}`;
+    partReadyAt.set(partKey, endOffsetMin + c.dryAfterMin);
+
+    const modelStart = c.tickedCount + 1;
+    const modelEnd = c.tickedCount + modelsToDo;
+    const modelRange = c.modelCount === 1
+      ? '1 model'
+      : modelStart === modelEnd
+        ? `M${modelStart} of ${c.modelCount}`
+        : `M${modelStart}–M${modelEnd} of ${c.modelCount}`;
+
+    items.push({
+      jobId: c.jobId,
+      jobTitle: c.jobTitle,
+      queueRank: c.queueRank,
+      recipeId: c.recipeId,
+      sectionId: c.sectionId,
+      partName: c.partName,
+      stepKey: c.stepKey,
+      stepLabel: c.stepLabel,
+      technique: c.technique,
+      paintType: c.paintType,
+      paintIds: c.paintIds,
+      modelStart,
+      modelEnd,
+      modelsCount: modelsToDo,
+      modelRange,
+      startOffsetMin,
+      estMin,
+      dryAfterMin: c.dryAfterMin,
+      lowConfidence: c.lowConfidence,
+      confidenceLabel: c.confidenceLabel,
+      finishesStep,
+      finishesJob: finishesStep && c.isLastRemainingOnJob
+    });
+
+    cursor = endOffsetMin;
+    if (usableMin - cursor < 1) break;
+  }
+
+  return { items, totalEstMin: Math.round(cursor * 10) / 10, paletteChanges };
+}
+
+function scorePlan(plan, usableMin, pulledSet) {
+  if (!plan.items.length) return -1000;
+  const fillRatio = Math.min(1, plan.totalEstMin / Math.max(1, usableMin));
+  let score = fillRatio * 45;
+
+  const jobsSet = new Set();
+  let pulledHits = 0;
+  let highConfHits = 0;
+  let finishStepHits = 0;
+  let finishJobHits = 0;
+  let queuePenalty = 0;
+
+  for (const it of plan.items) {
+    jobsSet.add(it.jobId);
+    queuePenalty += it.queueRank * 4;
+    if (it.paintIds.some(pid => pulledSet.has(pid))) pulledHits++;
+    if (!it.lowConfidence) highConfHits++;
+    if (it.finishesStep) finishStepHits++;
+    if (it.finishesJob) finishJobHits++;
+  }
+
+  score += Math.max(0, 20 - queuePenalty);
+  score += pulledHits * 10;
+  score -= plan.paletteChanges * 4;
+  score += finishStepHits * 8 + finishJobHits * 18;
+  score += (highConfHits / plan.items.length) * 14;
+  return Math.round(score * 10) / 10;
+}
+
+function generateRankedPlans(state, targetMinutes, opts = {}) {
+  const target = Math.max(5, Math.min(480, Math.round(Number(targetMinutes) || 20)));
+  const bufferMin = opts.bufferMin != null ? Number(opts.bufferMin) : (target > 5 ? DEFAULT_BUFFER_MIN : 1);
+  const usableMin = Math.max(1, target - bufferMin);
+  const pulledSet = new Set(opts.pulledPaintIds || []);
+  const profiles = opts.profiles || buildStepTimeProfiles(state);
+  const velocityPerModel = Number(opts.velocityPerModel) || 45;
+  const maxPlans = Math.max(5, Number(opts.maxPlans) || 5);
+
+  const candidates = collectCandidateSteps(state, profiles, velocityPerModel);
+  if (!candidates.length) {
+    return { targetMinutes: target, bufferMin, usableMin, plans: [] };
+  }
+
+  const baseStrategies = [
+    { label: 'Queue Priority', wQueue: 1.8, wPulled: 1.0, wPalette: 1.0, wFinish: 1.2, wConfidence: 0.9, wFill: 1.0, wDryAvoid: 1.2, skipOut: true },
+    { label: 'Pulled & Low-Swap', wQueue: 0.8, wPulled: 2.2, wPalette: 2.0, wFinish: 1.0, wConfidence: 0.8, wFill: 1.0, wDryAvoid: 1.0, skipOut: true },
+    { label: 'Finish Steps Fast', wQueue: 1.0, wPulled: 0.8, wPalette: 0.8, wFinish: 2.4, wConfidence: 0.9, wFill: 1.2, wDryAvoid: 1.0, skipOut: true },
+    { label: 'High Confidence', wQueue: 1.0, wPulled: 0.8, wPalette: 1.0, wFinish: 1.0, wConfidence: 2.4, wFill: 1.0, wDryAvoid: 1.0, skipOut: true },
+    { label: 'Multi-Job Dry-Time Flow', wQueue: 0.9, wPulled: 1.0, wPalette: 1.1, wFinish: 1.1, wConfidence: 0.9, wFill: 1.3, wDryAvoid: 2.5, skipOut: true }
+  ];
+
+  // Add starting-candidate variations so we reliably get >= 5 unique plans when candidates allow
+  const extraStrategies = candidates.slice(0, 10).map((c, idx) => ({
+    label: idx === 0 ? 'Top Step Focus' : `Alt Start: ${c.partName}`,
+    forceFirstId: c.candId,
+    wQueue: 1.1, wPulled: 1.0, wPalette: 1.1, wFinish: 1.2, wConfidence: 1.0, wFill: 1.1, wDryAvoid: 1.2,
+    skipOut: false
+  }));
+
+  const seenSigs = new Set();
+  const plans = [];
+
+  for (const strat of [...baseStrategies, ...extraStrategies]) {
+    const built = buildPlanWithStrategy(candidates, usableMin, pulledSet, strat);
+    if (!built.items.length) continue;
+    const sig = built.items.map(it => `${it.jobId}:${it.stepKey}:${it.modelsCount}`).join('|');
+    if (seenSigs.has(sig)) continue;
+    seenSigs.add(sig);
+    const score = scorePlan(built, usableMin, pulledSet);
+    const jobsCount = new Set(built.items.map(it => it.jobId)).size;
+    plans.push({
+      id: `plan_${plans.length + 1}`,
+      strategyLabel: strat.label,
+      score,
+      targetMinutes: target,
+      bufferMin,
+      usableMin,
+      totalEstMin: built.totalEstMin,
+      jobsCount,
+      paletteChanges: built.paletteChanges,
+      items: built.items
+    });
+  }
+
+  // Fallback if all non-out steps exceeded window: allow out-of-stock candidates
+  if (!plans.length) {
+    const fallbackBuilt = buildPlanWithStrategy(candidates, usableMin, pulledSet, {
+      label: 'Best Available', wQueue: 1.2, wPulled: 1.0, wPalette: 1.0, wFinish: 1.2, wConfidence: 1.0, wFill: 1.0, wDryAvoid: 1.0, skipOut: false
+    });
+    if (fallbackBuilt.items.length) {
+      plans.push({
+        id: 'plan_1',
+        strategyLabel: 'Best Available',
+        score: scorePlan(fallbackBuilt, usableMin, pulledSet),
+        targetMinutes: target,
+        bufferMin,
+        usableMin,
+        totalEstMin: fallbackBuilt.totalEstMin,
+        jobsCount: new Set(fallbackBuilt.items.map(it => it.jobId)).size,
+        paletteChanges: fallbackBuilt.paletteChanges,
+        items: fallbackBuilt.items
+      });
+    }
+  }
+
+  plans.sort((a, b) => b.score - a.score);
+  return {
+    targetMinutes: target,
+    bufferMin,
+    usableMin,
+    plans: plans.slice(0, Math.max(maxPlans, 5))
+  };
+}
+
+return {
+  DEFAULT_BUFFER_MIN,
+  parseSpokenMinutes,
+  getStepDryMinutes,
+  collectCandidateSteps,
+  generateRankedPlans
+};
+})();
+
 // --- Module: src/state/store.js ---
 __modules['src/state/store.js'] = (function () {
 // ==========================================================================
@@ -8800,6 +9976,7 @@ __modules['src/state/store.js'] = (function () {
 const { DEFAULT_BRANDS } = __modules['src/data/masterPaints.js'];
 const { mixPaintsHex, normalizeHex } = __modules['src/utils/color.js'];
 const { uid, migrateStateToV2, mergeStates, loadPersistedState, savePersistedState, getLinkedFileHandle, writeStateToHandle, readStateFromHandle, markSynced } = __modules['src/db/storage.js'];
+const { buildStepTimeProfiles, estimateRecipeTime: _estimateRecipeTime, estimateJobRemainingFromSteps } = __modules['src/state/stepProfile.js'];
 // Speed estimates group jobs by size, worked out from the model count
 // (jobs no longer carry a Single / Unit / Batch type).
 function jobSizeClass(job) {
@@ -9343,14 +10520,45 @@ const store = {
     return { overallAvg, avgByType };
   },
 
-  estimateJobRemainingMinutes(job) {
-    if (job.status === 'done') return 0;
+  getStepTimeProfiles() {
+    return buildStepTimeProfiles(this.state);
+  },
+
+  estimateRecipeTime(recipe, profiles) {
+    const { overallAvg } = this.computeVelocityMetrics();
+    return _estimateRecipeTime(recipe, this.state, profiles || this.getStepTimeProfiles(), overallAvg);
+  },
+
+  estimateJobRemainingInfo(job, profiles) {
+    if (!job || job.status === 'done') {
+      return { minutes: 0, source: 'done', confidenceLabel: 'done', measuredSteps: 0, totalSteps: 0 };
+    }
     const { avgByType } = this.computeVelocityMetrics();
     const perModel = avgByType[jobSizeClass(job)] || 45;
+    const stepEst = estimateJobRemainingFromSteps(job, this.state, profiles || this.getStepTimeProfiles(), perModel);
+    if (stepEst) {
+      return {
+        minutes: stepEst.remainingMin,
+        source: 'steps',
+        confidenceLabel: stepEst.confidenceLabel,
+        measuredSteps: stepEst.measuredSteps,
+        totalSteps: stepEst.totalSteps
+      };
+    }
     const estTotal = perModel * (job.modelCount || 1);
     const logged = this.jobTotalMinutes(job);
     const statusMinFloor = job.status === 'basing' ? 10 : 15;
-    return Math.max(statusMinFloor, estTotal - logged);
+    return {
+      minutes: Math.max(statusMinFloor, estTotal - logged),
+      source: 'velocity',
+      confidenceLabel: 'default',
+      measuredSteps: 0,
+      totalSteps: 0
+    };
+  },
+
+  estimateJobRemainingMinutes(job, profiles) {
+    return this.estimateJobRemainingInfo(job, profiles).minutes;
   },
 
   // Compute Shopping List for "Hobby Store Run" mode
@@ -9566,7 +10774,134 @@ __modules['src/state/timer.js'] = (function () {
 // ==========================================================================
 const { uid } = __modules['src/db/storage.js'];
 const { store, formatMinutes, formatHMS, toast } = __modules['src/state/store.js'];
+const { activeElapsedMs, attachTimeLogToSessionSamples } = __modules['src/state/stepProfile.js'];
+const SESSION_TOOLS_LS_KEY = 'minipaint_session_tools_v1';
 let timerInterval = null;
+let checkingSessionTimers = false;
+
+function defaultSessionTools() {
+  return {
+    pomodoroPrefs: { workMin: 25, breakMin: 5 },
+    pomodoro: null,
+    countdown: null,
+    activePlan: null
+  };
+}
+
+function loadSessionTools() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(SESSION_TOOLS_LS_KEY) || 'null');
+    if (raw && typeof raw === 'object') {
+      const prefs = raw.pomodoroPrefs || {};
+      return {
+        pomodoroPrefs: {
+          workMin: Math.max(1, Math.min(180, Number(prefs.workMin) || 25)),
+          breakMin: Math.max(1, Math.min(60, Number(prefs.breakMin) || 5))
+        },
+        pomodoro: raw.pomodoro && raw.pomodoro.active ? raw.pomodoro : null,
+        countdown: raw.countdown && raw.countdown.active ? raw.countdown : null,
+        activePlan: raw.activePlan && Array.isArray(raw.activePlan.items) && raw.activePlan.items.length ? raw.activePlan : null
+      };
+    }
+  } catch {}
+  return defaultSessionTools();
+}
+
+let sessionTools = loadSessionTools();
+
+function saveSessionTools() {
+  try {
+    localStorage.setItem(SESSION_TOOLS_LS_KEY, JSON.stringify(sessionTools));
+  } catch {}
+}
+
+function getSessionToolsState() {
+  return sessionTools;
+}
+
+function getPomodoroPrefs() {
+  return { ...sessionTools.pomodoroPrefs };
+}
+
+function savePomodoroPrefs(workMin, breakMin) {
+  sessionTools.pomodoroPrefs = {
+    workMin: Math.max(1, Math.min(180, Math.round(Number(workMin) || 25))),
+    breakMin: Math.max(1, Math.min(60, Math.round(Number(breakMin) || 5)))
+  };
+  saveSessionTools();
+  return getPomodoroPrefs();
+}
+
+function formatCountdownMMSS(ms) {
+  const totalSec = Math.max(0, Math.ceil(ms / 1000));
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+// Reuses the existing two-note Web Audio chime pattern with distinct tones per event
+function playSessionChime(kind = 'countdown') {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    const ctx = new AC();
+    const tones = {
+      countdown: [523.25, 783.99],     // C5 -> G5 (distinct from 660/880 dry chime)
+      warning: [587.33, 440],          // D5 -> A4 (gentle 5-min reminder)
+      pomodoro_work: [659.25, 987.77], // E5 -> B5 (work block done)
+      pomodoro_break: [440, 659.25]    // A4 -> E5 (break over)
+    }[kind] || [523.25, 783.99];
+    tones.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.08, ctx.currentTime + i * 0.16);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.16 + 0.34);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + i * 0.16);
+      osc.stop(ctx.currentTime + i * 0.16 + 0.36);
+    });
+  } catch {}
+}
+
+function notifyOrToast(title, body, toastType = 'info') {
+  toast(`${title}: ${body}`, toastType);
+  try {
+    if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      new Notification(title, { body });
+    }
+  } catch {}
+}
+
+function getActiveTimerElapsedMs(active = store.state.activeTimer, now = Date.now()) {
+  if (!active || !active.startedAt) return 0;
+  const end = active.pausedAt ? active.pausedAt : now;
+  return activeElapsedMs(active.startedAt, end, active.pauses || []);
+}
+
+function getCountdownRemainingMs(now = Date.now()) {
+  const cd = sessionTools.countdown;
+  if (!cd || !cd.active || !cd.endsAt) return 0;
+  return Math.max(0, cd.endsAt - now);
+}
+
+function getPomodoroRemainingMs(now = Date.now()) {
+  const p = sessionTools.pomodoro;
+  if (!p || !p.active || !p.endsAt) return 0;
+  return Math.max(0, p.endsAt - now);
+}
+
+function hasAnyRunningClock() {
+  const active = store.state.activeTimer;
+  const liveRunning = Boolean(active && !active.pausedAt);
+  const cdRunning = Boolean(sessionTools.countdown && sessionTools.countdown.active);
+  const pomoRunning = Boolean(sessionTools.pomodoro && sessionTools.pomodoro.active);
+  return liveRunning || cdRunning || pomoRunning;
+}
 
 function syncTimerLoop() {
   if (timerInterval) {
@@ -9574,8 +10909,12 @@ function syncTimerLoop() {
     timerInterval = null;
   }
   updateLiveTimerClocks();
-  if (store.state.activeTimer) {
-    timerInterval = setInterval(updateLiveTimerClocks, 1000);
+  checkSessionTimers();
+  if (hasAnyRunningClock()) {
+    timerInterval = setInterval(() => {
+      updateLiveTimerClocks();
+      checkSessionTimers();
+    }, 1000);
   }
 }
 
@@ -9586,62 +10925,237 @@ function updateLiveTimerClocks() {
 
   if (!active) {
     if (pill) pill.classList.add('hidden');
-    return;
+  } else {
+    const job = store.state.jobs.find(j => j.id === active.jobId);
+    if (!job) {
+      store.state.activeTimer = null;
+      store.persist();
+      if (pill) pill.classList.add('hidden');
+    } else {
+      const hms = formatHMS(getActiveTimerElapsedMs(active));
+      const pausedTag = active.pausedAt ? ' (Paused)' : '';
+      if (pill && label) {
+        pill.classList.remove('hidden');
+        label.textContent = `${job.title} · ${hms}${pausedTag}`;
+      }
+
+      const modalClock = document.getElementById('job-modal-live-clock');
+      if (modalClock && store.activeJobId === active.jobId) {
+        modalClock.textContent = `${hms}${pausedTag}`;
+      }
+
+      const deskClock = document.getElementById('desk-live-clock');
+      if (deskClock && store.deskState.open && store.deskState.jobId === active.jobId) {
+        deskClock.textContent = `${hms}${pausedTag}`;
+      }
+    }
   }
 
-  const job = store.state.jobs.find(j => j.id === active.jobId);
-  if (!job) {
-    store.state.activeTimer = null;
-    store.persist();
-    if (pill) pill.classList.add('hidden');
-    return;
+  // Update Fixed-Window Countdown & Pomodoro pills
+  const cdPill = document.getElementById('global-countdown-pill');
+  const cdLabel = document.getElementById('global-countdown-label');
+  const cdSkip = document.getElementById('global-countdown-skip');
+  const now = Date.now();
+  const cd = sessionTools.countdown && sessionTools.countdown.active ? sessionTools.countdown : null;
+  const pomo = sessionTools.pomodoro && sessionTools.pomodoro.active ? sessionTools.pomodoro : null;
+
+  if (cdPill && cdLabel) {
+    if (cd || pomo) {
+      cdPill.classList.remove('hidden');
+      const parts = [];
+      if (cd) parts.push(`⏳ ${formatCountdownMMSS(cd.endsAt - now)}`);
+      if (pomo) {
+        const icon = pomo.phase === 'break' ? '☕ Break' : `🍅 #${pomo.blockCount || 1}`;
+        parts.push(`${icon} ${formatCountdownMMSS(pomo.endsAt - now)}`);
+      }
+      cdLabel.textContent = parts.join(' · ');
+      if (cdSkip) cdSkip.classList.toggle('hidden', !(pomo && pomo.phase === 'break'));
+    } else {
+      cdPill.classList.add('hidden');
+      if (cdSkip) cdSkip.classList.add('hidden');
+    }
   }
 
-  const hms = formatHMS(Date.now() - active.startedAt);
-  if (pill && label) {
-    pill.classList.remove('hidden');
-    label.textContent = `${job.title} · ${hms}`;
+  const deskCdClock = document.getElementById('desk-countdown-clock');
+  if (deskCdClock && cd) {
+    deskCdClock.textContent = formatCountdownMMSS(cd.endsAt - now);
   }
-
-  const modalClock = document.getElementById('job-modal-live-clock');
-  if (modalClock && store.activeJobId === active.jobId) {
-    modalClock.textContent = hms;
-  }
-
-  const deskClock = document.getElementById('desk-live-clock');
-  if (deskClock && store.deskState.open && store.deskState.jobId === active.jobId) {
-    deskClock.textContent = hms;
+  const deskPomoClock = document.getElementById('desk-pomo-clock');
+  if (deskPomoClock && pomo) {
+    deskPomoClock.textContent = formatCountdownMMSS(pomo.endsAt - now);
   }
 }
 
-async function startTimerForJob(jobId) {
+async function checkSessionTimers(now = Date.now()) {
+  if (checkingSessionTimers) return;
+  checkingSessionTimers = true;
+  try {
+    let changed = false;
+
+    // 1. Fixed-window countdown check
+    const cd = sessionTools.countdown;
+    if (cd && cd.active && cd.endsAt) {
+      const remMs = cd.endsAt - now;
+      if (remMs <= 5 * 60000 && remMs > 0 && cd.totalMin > 5 && !cd.warned5Min) {
+        cd.warned5Min = true;
+        saveSessionTools();
+        playSessionChime('warning');
+        notifyOrToast('5 minutes left', 'Finish this step and rinse your brush.', 'info');
+        changed = true;
+      } else if (remMs <= 0 && !cd.chimedEnd) {
+        cd.chimedEnd = true;
+        cd.active = false;
+        saveSessionTools();
+        playSessionChime('countdown');
+        notifyOrToast('Session window complete', 'Time is up — wrap up and rinse your brush.', 'success');
+        changed = true;
+      }
+    }
+
+    // 2. Pomodoro check (work block auto-log + break transition, reload-safe)
+    const pomo = sessionTools.pomodoro;
+    if (pomo && pomo.active && pomo.endsAt && now >= pomo.endsAt) {
+      if (pomo.phase === 'work') {
+        const targetJobId = (store.state.activeTimer && store.state.activeTimer.jobId) || pomo.jobId || store.deskState?.jobId;
+        if (store.state.activeTimer) {
+          await stopAndLogTimer({
+            silent: true,
+            customNote: `Pomodoro work block #${pomo.blockCount || 1}`,
+            endedAtOverride: Math.min(now, pomo.endsAt)
+          });
+        } else if (targetJobId) {
+          const job = store.state.jobs.find(j => j.id === targetJobId);
+          if (job) {
+            job.timeLogs = job.timeLogs || [];
+            job.timeLogs.unshift({
+              id: uid('tl'),
+              minutes: Math.max(1, Math.round(pomo.workMin)),
+              date: new Date(pomo.endsAt).toISOString().slice(0, 10),
+              source: 'timer',
+              note: `Pomodoro work block #${pomo.blockCount || 1}`,
+              startedAt: pomo.endsAt - pomo.workMin * 60000,
+              endedAt: pomo.endsAt
+            });
+            job.updatedAt = now;
+            await store.persist();
+          }
+        }
+        const breakEndsAt = pomo.endsAt + pomo.breakMin * 60000;
+        if (now < breakEndsAt) {
+          pomo.phase = 'break';
+          pomo.endsAt = breakEndsAt;
+          saveSessionTools();
+          playSessionChime('pomodoro_work');
+          notifyOrToast('Pomodoro work block logged', `Take a ${pomo.breakMin}m break — timer paused.`, 'success');
+        } else {
+          // Both work & break elapsed while away: finish cleanly after logging the work block
+          sessionTools.pomodoro = null;
+          saveSessionTools();
+          playSessionChime('pomodoro_work');
+          notifyOrToast('Pomodoro work block logged', `Logged ${pomo.workMin}m work block while you were away.`, 'success');
+        }
+        changed = true;
+      } else if (pomo.phase === 'break') {
+        const nextJobId = (store.deskState?.open && store.deskState.jobId) || pomo.jobId;
+        const nextWorkEndsAt = now + pomo.workMin * 60000;
+        pomo.phase = 'work';
+        pomo.blockCount = (pomo.blockCount || 1) + 1;
+        pomo.endsAt = nextWorkEndsAt;
+        pomo.jobId = nextJobId;
+        saveSessionTools();
+        if (nextJobId) {
+          await startTimerForJob(nextJobId, { silent: true });
+        }
+        playSessionChime('pomodoro_break');
+        notifyOrToast('Break complete', `Starting Pomodoro block #${pomo.blockCount} (${pomo.workMin}m).`, 'success');
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      updateLiveTimerClocks();
+      store.notify();
+    }
+  } finally {
+    checkingSessionTimers = false;
+  }
+}
+
+async function startTimerForJob(jobId, opts = {}) {
+  if (store.state.activeTimer && store.state.activeTimer.jobId === jobId && store.state.activeTimer.pausedAt) {
+    return resumeTimer(opts);
+  }
   if (store.state.activeTimer && store.state.activeTimer.jobId !== jobId) {
     await stopAndLogTimer({ silent: true });
   }
-  store.state.activeTimer = { jobId, startedAt: Date.now() };
+  store.state.activeTimer = { jobId, startedAt: Date.now(), pausedAt: null, pauses: [] };
+  if (sessionTools.pomodoro && sessionTools.pomodoro.active) {
+    sessionTools.pomodoro.jobId = jobId;
+    saveSessionTools();
+  }
   await store.persist();
   syncTimerLoop();
   store.notify();
-  toast('Session timer started!', 'success');
+  if (!opts.silent) toast('Session timer started!', 'success');
+}
+
+async function pauseTimer(opts = {}) {
+  const active = store.state.activeTimer;
+  if (!active || active.pausedAt) return false;
+  active.pausedAt = Date.now();
+  await store.persist();
+  syncTimerLoop();
+  store.notify();
+  if (!opts.silent) toast('Session timer paused');
+  return true;
+}
+
+async function resumeTimer(opts = {}) {
+  const active = store.state.activeTimer;
+  if (!active || !active.pausedAt) return false;
+  const now = Date.now();
+  active.pauses = Array.isArray(active.pauses) ? active.pauses : [];
+  if (now > active.pausedAt) {
+    active.pauses.push({ start: active.pausedAt, end: now });
+  }
+  active.pausedAt = null;
+  await store.persist();
+  syncTimerLoop();
+  store.notify();
+  if (!opts.silent) toast('Session timer resumed', 'success');
+  return true;
 }
 
 async function stopAndLogTimer(opts = {}) {
-  const { silent = false, customNote = '' } = opts;
+  const { silent = false, customNote = '', endedAtOverride = null } = opts;
   if (!store.state.activeTimer) return null;
 
-  const { jobId, startedAt } = store.state.activeTimer;
-  const elapsedMin = Math.max(1, Math.round((Date.now() - startedAt) / 60000));
+  const active = store.state.activeTimer;
+  const now = endedAtOverride || Date.now();
+  const pauses = Array.isArray(active.pauses) ? active.pauses.slice() : [];
+  if (active.pausedAt && now > active.pausedAt) {
+    pauses.push({ start: active.pausedAt, end: now });
+  }
+  const { jobId, startedAt } = active;
+  const elapsedMs = activeElapsedMs(startedAt, now, pauses);
+  const elapsedMin = Math.max(1, Math.round(elapsedMs / 60000));
   const job = store.state.jobs.find(j => j.id === jobId);
 
   if (job) {
     job.timeLogs = job.timeLogs || [];
-    job.timeLogs.unshift({
-      id: uid('tl'),
+    const logId = uid('tl');
+    const logEntry = {
+      id: logId,
       minutes: elapsedMin,
-      date: new Date().toISOString().slice(0, 10),
+      date: new Date(now).toISOString().slice(0, 10),
       source: 'timer',
-      note: customNote || 'Timed painting session'
-    });
+      note: customNote || 'Timed painting session',
+      startedAt,
+      endedAt: now
+    };
+    if (pauses.length) logEntry.pauses = pauses;
+    job.timeLogs.unshift(logEntry);
+    attachTimeLogToSessionSamples(job, startedAt, logId);
     job.updatedAt = Date.now();
   }
 
@@ -9664,8 +11178,168 @@ async function discardTimer() {
   toast('Timer discarded');
 }
 
+// --- Pomodoro & Fixed-Window Countdown API ---
 
-  return { syncTimerLoop, updateLiveTimerClocks, startTimerForJob, stopAndLogTimer, discardTimer };
+async function startPomodoro(opts = {}) {
+  const workMin = Math.max(1, Math.min(180, Math.round(Number(opts.workMin) || sessionTools.pomodoroPrefs.workMin || 25)));
+  const breakMin = Math.max(1, Math.min(60, Math.round(Number(opts.breakMin) || sessionTools.pomodoroPrefs.breakMin || 5)));
+  savePomodoroPrefs(workMin, breakMin);
+
+  const jobId = opts.jobId
+    || (store.state.activeTimer && store.state.activeTimer.jobId)
+    || (store.deskState && store.deskState.jobId)
+    || (store.state.jobs.find(j => j.status !== 'done' && j.inQueue !== false)?.id)
+    || (store.state.jobs.find(j => j.status !== 'done')?.id)
+    || null;
+
+  const now = Date.now();
+  sessionTools.pomodoro = {
+    active: true,
+    phase: 'work',
+    endsAt: now + workMin * 60000,
+    workMin,
+    breakMin,
+    blockCount: 1,
+    jobId
+  };
+  saveSessionTools();
+
+  if (jobId && (!store.state.activeTimer || store.state.activeTimer.jobId !== jobId || store.state.activeTimer.pausedAt)) {
+    await startTimerForJob(jobId, { silent: true });
+  } else {
+    syncTimerLoop();
+    store.notify();
+  }
+  toast(`Pomodoro started: ${workMin}m work / ${breakMin}m break`, 'success');
+  return sessionTools.pomodoro;
+}
+
+async function skipPomodoroBreak() {
+  const pomo = sessionTools.pomodoro;
+  if (!pomo || !pomo.active || pomo.phase !== 'break') {
+    toast('No Pomodoro break in progress');
+    return false;
+  }
+  const now = Date.now();
+  const nextJobId = (store.deskState?.open && store.deskState.jobId) || pomo.jobId;
+  pomo.phase = 'work';
+  pomo.blockCount = (pomo.blockCount || 1) + 1;
+  pomo.endsAt = now + pomo.workMin * 60000;
+  pomo.jobId = nextJobId;
+  saveSessionTools();
+  if (nextJobId) {
+    await startTimerForJob(nextJobId, { silent: true });
+  } else {
+    syncTimerLoop();
+    store.notify();
+  }
+  toast(`Skipped break — Pomodoro block #${pomo.blockCount} started (${pomo.workMin}m)`, 'success');
+  return true;
+}
+
+function stopPomodoro(opts = {}) {
+  sessionTools.pomodoro = null;
+  saveSessionTools();
+  syncTimerLoop();
+  store.notify();
+  if (!opts.silent) toast('Pomodoro stopped');
+}
+
+function startFixedCountdown(minutes, label = '') {
+  const mins = Math.max(1, Math.min(480, Math.round(Number(minutes) || 20)));
+  const now = Date.now();
+  sessionTools.countdown = {
+    active: true,
+    totalMin: mins,
+    endsAt: now + mins * 60000,
+    warned5Min: false,
+    chimedEnd: false,
+    label: label || `${mins} min session`
+  };
+  saveSessionTools();
+  syncTimerLoop();
+  store.notify();
+  return sessionTools.countdown;
+}
+
+function cancelFixedCountdown(opts = {}) {
+  sessionTools.countdown = null;
+  saveSessionTools();
+  syncTimerLoop();
+  store.notify();
+  if (!opts.silent) toast('Countdown cleared');
+}
+
+function setActivePlan(plan) {
+  sessionTools.activePlan = plan ? { ...plan, currentIdx: 0 } : null;
+  saveSessionTools();
+  store.notify();
+}
+
+function setActivePlanIndex(idx) {
+  if (!sessionTools.activePlan) return;
+  const max = sessionTools.activePlan.items.length - 1;
+  sessionTools.activePlan.currentIdx = Math.max(0, Math.min(max, Number(idx) || 0));
+  saveSessionTools();
+}
+
+function clearActivePlan() {
+  sessionTools.activePlan = null;
+  saveSessionTools();
+  store.notify();
+}
+
+function describeTimeLeft() {
+  const parts = [];
+  if (sessionTools.countdown && sessionTools.countdown.active) {
+    parts.push(`${formatCountdownMMSS(getCountdownRemainingMs())} left in session`);
+  }
+  if (sessionTools.pomodoro && sessionTools.pomodoro.active) {
+    const p = sessionTools.pomodoro;
+    parts.push(`${formatCountdownMMSS(getPomodoroRemainingMs())} left in Pomodoro ${p.phase}`);
+  }
+  if (!parts.length && store.state.activeTimer) {
+    parts.push(`${formatHMS(getActiveTimerElapsedMs())} elapsed on timer`);
+  }
+  return parts.length ? parts.join(' · ') : 'No active countdown or timer';
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      checkSessionTimers();
+      updateLiveTimerClocks();
+    }
+  });
+}
+
+  return {
+    syncTimerLoop,
+    updateLiveTimerClocks,
+    getActiveTimerElapsedMs,
+    startTimerForJob,
+    pauseTimer,
+    resumeTimer,
+    stopAndLogTimer,
+    discardTimer,
+    getSessionToolsState,
+    getPomodoroPrefs,
+    savePomodoroPrefs,
+    startPomodoro,
+    skipPomodoroBreak,
+    stopPomodoro,
+    startFixedCountdown,
+    cancelFixedCountdown,
+    getCountdownRemainingMs,
+    getPomodoroRemainingMs,
+    setActivePlan,
+    setActivePlanIndex,
+    clearActivePlan,
+    checkSessionTimers,
+    describeTimeLeft,
+    formatCountdownMMSS,
+    playSessionChime
+  };
 })();
 
 // --- Module: src/state/recipeTools.js ---
@@ -11788,8 +13462,35 @@ __modules['src/views/sessionPrep.js'] = (function () {
 const { findClosestPaints } = __modules['src/utils/color.js'];
 const { store, STOCK_LABELS, esc, toast, showModal } = __modules['src/state/store.js'];
 
-// Ephemeral per-job set of paintIds pulled onto the desk this session
+// Per-job set of paintIds pulled onto the desk (persisted on this device)
+const PULLED_PAINTS_LS_KEY = 'minipaint_pulled_paints_v1';
 const pulledByJob = new Map();
+try {
+  const saved = JSON.parse(localStorage.getItem(PULLED_PAINTS_LS_KEY) || '{}');
+  if (saved && typeof saved === 'object') {
+    for (const [jid, arr] of Object.entries(saved)) {
+      if (Array.isArray(arr) && arr.length) pulledByJob.set(jid, new Set(arr.map(String)));
+    }
+  }
+} catch {}
+
+function savePulledPaints() {
+  try {
+    const obj = {};
+    for (const [jid, set] of pulledByJob.entries()) {
+      if (set && set.size) obj[jid] = [...set];
+    }
+    localStorage.setItem(PULLED_PAINTS_LS_KEY, JSON.stringify(obj));
+  } catch {}
+}
+
+function getPulledPaintIds() {
+  const out = new Set();
+  for (const set of pulledByJob.values()) {
+    for (const pid of set) out.add(pid);
+  }
+  return out;
+}
 
 function collectJobPrepPaints(job, opts = {}) {
   const { remainingOnly = true } = opts;
@@ -12005,12 +13706,14 @@ function openSessionPrepModal(jobId, opts = {}) {
     });
     document.getElementById('sp-reset-pulled')?.addEventListener('click', () => {
       pulledSet.clear();
+      savePulledPaints();
       render();
     });
     body.querySelectorAll('[data-sp-pull]').forEach(cb => {
       cb.addEventListener('change', () => {
         if (cb.checked) pulledSet.add(cb.dataset.spPull);
         else pulledSet.delete(cb.dataset.spPull);
+        savePulledPaints();
         render();
       });
     });
@@ -12043,7 +13746,7 @@ function openSessionPrepModal(jobId, opts = {}) {
   render();
 }
 
-return { collectJobPrepPaints, swapPaintInJob, openSessionPrepModal };
+return { collectJobPrepPaints, swapPaintInJob, openSessionPrepModal, getPulledPaintIds };
 })();
 
 // --- Module: src/views/deskMode.js ---
@@ -12056,8 +13759,15 @@ __modules['src/views/deskMode.js'] = (function () {
 const { findClosestPaints } = __modules['src/utils/color.js'];
 const { compressImageFile, loadImage, renderFilteredPhotoToCanvas } = __modules['src/utils/image.js'];
 const { uid } = __modules['src/db/storage.js'];
-const { store, STATUS_FLOW, STATUS_LABELS, STOCK_LABELS, formatHMS, formatMinutes, esc, toast } = __modules['src/state/store.js'];
-const { startTimerForJob, stopAndLogTimer } = __modules['src/state/timer.js'];
+const { store, STATUS_FLOW, STATUS_LABELS, STOCK_LABELS, formatHMS, formatMinutes, esc, toast, showModal, closeModal } = __modules['src/state/store.js'];
+const {
+  getActiveTimerElapsedMs, startTimerForJob, pauseTimer, resumeTimer, stopAndLogTimer,
+  getSessionToolsState, getPomodoroPrefs, savePomodoroPrefs, startPomodoro, skipPomodoroBreak, stopPomodoro,
+  startFixedCountdown, cancelFixedCountdown, getCountdownRemainingMs, getPomodoroRemainingMs,
+  setActivePlan, setActivePlanIndex, clearActivePlan, describeTimeLeft, formatCountdownMMSS
+} = __modules['src/state/timer.js'];
+const { recordStepCompletion, recordBatchTick, formatStepMin } = __modules['src/state/stepProfile.js'];
+const { parseSpokenMinutes, generateRankedPlans } = __modules['src/state/sessionPlanner.js'];
 let wakeLockSentinel = null;
 let speechRecognizer = null;
 let dryTimerInterval = null;
@@ -12219,6 +13929,29 @@ async function handleVoicePhrase(phrase) {
   if (!job) return;
   const steps = store.getFlattenedJobSteps(job);
 
+  if (phrase.includes('i have')) {
+    const mins = parseSpokenMinutes(phrase);
+    if (mins) {
+      openTimeBoxModal(mins);
+      toast(`Voice → Planning ${mins} minute session`, 'info');
+      return;
+    }
+  }
+  if (phrase.includes('start pomodoro') || phrase.includes('begin pomodoro')) {
+    await startPomodoro({ jobId: job.id });
+    renderDeskOverlay();
+    return;
+  }
+  if (phrase.includes('skip break')) {
+    await skipPomodoroBreak();
+    renderDeskOverlay();
+    return;
+  }
+  if (phrase.includes('how long left') || phrase.includes('time left') || phrase.includes('how much time')) {
+    toast(`Voice → ${describeTimeLeft()}`, 'info');
+    return;
+  }
+
   if (phrase.includes('next')) {
     if (steps.length) {
       store.deskState.stepIdx = Math.min(steps.length - 1, store.deskState.stepIdx + 1);
@@ -12330,6 +14063,7 @@ async function toggleDeskStepComplete(job, stepKey) {
     job.batchMatrix[stepKey] = Array.from({ length: count }, (_, i) => i);
     markedDone = true;
   }
+  recordStepCompletion(store.state, job, stepKey, { done: markedDone });
   if (markedDone) advanceDeskToNextIncomplete(job);
   job.updatedAt = Date.now();
   await store.persist();
@@ -12342,11 +14076,13 @@ async function toggleDeskBatchModel(job, stepKey, modelIdx) {
   job.completedSteps = job.completedSteps || [];
   const count = Math.max(1, job.modelCount || 1);
   const cur = new Set(job.batchMatrix[stepKey] || []);
+  let nowTicked = false;
   if (cur.has(modelIdx)) cur.delete(modelIdx);
-  else cur.add(modelIdx);
+  else { cur.add(modelIdx); nowTicked = true; }
 
   const arr = [...cur].sort((a, b) => a - b);
   job.batchMatrix[stepKey] = arr;
+  recordBatchTick(store.state, job, stepKey, modelIdx, { done: nowTicked });
 
   let completedNow = false;
   if (arr.length >= count) {
@@ -12354,8 +14090,10 @@ async function toggleDeskBatchModel(job, stepKey, modelIdx) {
       job.completedSteps.push(stepKey);
       completedNow = true;
     }
+    recordStepCompletion(store.state, job, stepKey, { done: true, fromBatchComplete: true });
   } else {
     job.completedSteps = job.completedSteps.filter(k => k !== stepKey);
+    if (job.stepDoneAt) delete job.stepDoneAt[stepKey];
   }
   if (completedNow) advanceDeskToNextIncomplete(job);
 
@@ -12430,6 +14168,7 @@ async function renderDeskOverlay() {
         </div>
 
         <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <button id="desk-timebox-btn" type="button" class="btn btn-sm btn-soft" title="Plan a timed mini-session (Press T)">⏱ I have X min</button>
           <button id="desk-pull-paints-btn" type="button" class="btn btn-sm btn-soft" title="Open Session Prep paint pull tray">🧰 Pull Paints</button>
           <button id="desk-wakelock-btn" type="button" class="btn btn-sm ${ds.wakeLockActive ? 'btn-emerald' : 'btn-secondary'}">
             ${ds.wakeLockActive ? '☀ Screen Awake ON' : '☾ Keep Screen Awake'}
@@ -12440,6 +14179,34 @@ async function renderDeskOverlay() {
           <button id="desk-exit-btn" type="button" class="btn btn-sm btn-secondary">✕ Exit Focus</button>
         </div>
       </div>
+
+      ${(() => {
+        const plan = getSessionToolsState().activePlan;
+        if (!plan || !plan.items || !plan.items.length) return '';
+        return `
+          <div id="desk-active-plan-bar" class="card card-pad" style="margin:0 16px 12px; padding:10px 14px; border-color:rgba(245,158,11,0.35);">
+            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span class="badge status-wip">⏱ ${plan.targetMinutes}m Session Plan</span>
+                <span style="font-size:12px; color:var(--text-secondary);">${plan.items.length} step(s)${plan.jobsCount > 1 ? ` across ${plan.jobsCount} jobs` : ''} · ~${plan.totalEstMin}m + ${plan.bufferMin}m cleanup</span>
+              </div>
+              <button id="desk-clear-plan-btn" type="button" class="btn btn-sm btn-ghost" style="min-height:26px; padding:0 8px; font-size:11.5px; color:var(--text-muted);">✕ End Plan</button>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              ${plan.items.map((it, idx) => {
+                const isCur = idx === (plan.currentIdx || 0) && it.jobId === job.id && current && it.stepKey === current.stepKey;
+                const itJob = store.state.jobs.find(j => j.id === it.jobId);
+                const isDone = Boolean(itJob && (itJob.completedSteps || []).includes(it.stepKey));
+                return `
+                  <button type="button" data-desk-plan-idx="${idx}" class="btn btn-sm ${isCur ? 'btn-primary' : isDone ? 'btn-emerald' : 'btn-secondary'}" style="min-height:30px; padding:0 10px; font-size:11.5px;">
+                    +${Math.round(it.startOffsetMin)}m · ${plan.jobsCount > 1 ? `${esc(it.jobTitle)}: ` : ''}${esc(it.stepLabel)} (${esc(it.modelRange)})
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      })()}
 
       <!-- Main Split Studio -->
       <div class="desk-grid">
@@ -12600,12 +14367,16 @@ async function renderDeskOverlay() {
               <div>
                 <p style="font-size:11.5px; color:var(--text-muted); text-transform:uppercase; font-weight:700;">Live Session Timer · Total Logged: ${formatMinutes(store.jobTotalMinutes(job))}</p>
                 <p id="desk-live-clock" class="mono" style="font-size:32px; font-weight:800; letter-spacing:0.03em; margin-top:2px;">
-                  ${isTiming ? formatHMS(Date.now() - store.state.activeTimer.startedAt) : '00:00:00'}
+                  ${isTiming ? `${formatHMS(getActiveTimerElapsedMs())}${store.state.activeTimer.pausedAt ? ' (Paused)' : ''}` : '00:00:00'}
                 </p>
               </div>
-              <div style="display:flex; gap:8px;">
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 ${isTiming
-                  ? `<button id="desk-timer-stop" type="button" class="btn btn-lg btn-primary">Pause & Log</button>`
+                  ? (store.state.activeTimer.pausedAt
+                      ? `<button id="desk-timer-resume" type="button" class="btn btn-lg btn-primary">▶ Resume</button>
+                         <button id="desk-timer-stop" type="button" class="btn btn-lg btn-secondary">Stop & Log</button>`
+                      : `<button id="desk-timer-pause" type="button" class="btn btn-lg btn-secondary">⏸ Pause</button>
+                         <button id="desk-timer-stop" type="button" class="btn btn-lg btn-primary">Stop & Log</button>`)
                   : `<button id="desk-timer-start" type="button" class="btn btn-lg btn-primary">▶ Start Timer</button>`
                 }
               </div>
@@ -12626,6 +14397,55 @@ async function renderDeskOverlay() {
                 </div>
               `}
             </div>
+
+            ${(() => {
+              const st = getSessionToolsState();
+              const cd = st.countdown && st.countdown.active ? st.countdown : null;
+              const pomo = st.pomodoro && st.pomodoro.active ? st.pomodoro : null;
+              const prefs = getPomodoroPrefs();
+              return `
+                ${cd ? `
+                  <div class="dry-timer-row" id="desk-countdown-row">
+                    <span style="font-size:11.5px; font-weight:700; color:var(--sky); text-transform:uppercase;">Session Window (${cd.totalMin}m)</span>
+                    <div class="dry-timer-active" style="border-color:rgba(56,189,248,0.45); background:rgba(14,165,233,0.14); color:var(--sky);">
+                      <span>⏳</span>
+                      <span id="desk-countdown-clock" class="mono">${formatCountdownMMSS(getCountdownRemainingMs())}</span>
+                      <button id="desk-countdown-cancel" type="button" class="btn btn-sm btn-ghost" style="min-height:22px; padding:0 6px; font-size:11px; color:inherit;" title="Cancel countdown">✕</button>
+                    </div>
+                  </div>
+                ` : ''}
+
+                <div id="desk-pomodoro-box" style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border-subtle);" class="stack-sm">
+                  <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+                    <span style="font-size:11.5px; font-weight:700; color:var(--text-muted); text-transform:uppercase;">🍅 Pomodoro Focus</span>
+                    ${pomo ? `
+                      <div style="display:flex; align-items:center; gap:6px;">
+                        <span class="badge ${pomo.phase === 'break' ? 'stock-low' : 'status-wip'}">
+                          ${pomo.phase === 'break' ? '☕ Break' : `🍅 Block #${pomo.blockCount || 1}`} · <span id="desk-pomo-clock" class="mono">${formatCountdownMMSS(getPomodoroRemainingMs())}</span>
+                        </span>
+                        ${pomo.phase === 'break' ? `<button id="desk-pomo-skip" type="button" class="btn btn-sm btn-soft" style="min-height:28px; padding:0 8px;">Skip Break</button>` : ''}
+                        <button id="desk-pomo-stop" type="button" class="btn btn-sm btn-ghost" style="min-height:28px; padding:0 8px; color:var(--text-muted);">Stop</button>
+                      </div>
+                    ` : `
+                      <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                        <button type="button" data-pomo-preset="25:5" class="btn btn-sm ${prefs.workMin === 25 && prefs.breakMin === 5 ? 'btn-soft' : 'btn-secondary'}" style="min-height:28px; padding:0 8px;">25/5</button>
+                        <button type="button" data-pomo-preset="15:3" class="btn btn-sm ${prefs.workMin === 15 && prefs.breakMin === 3 ? 'btn-soft' : 'btn-secondary'}" style="min-height:28px; padding:0 8px;">15/3</button>
+                        <button type="button" data-pomo-preset="50:10" class="btn btn-sm ${prefs.workMin === 50 && prefs.breakMin === 10 ? 'btn-soft' : 'btn-secondary'}" style="min-height:28px; padding:0 8px;">50/10</button>
+                      </div>
+                    `}
+                  </div>
+                  ${!pomo ? `
+                    <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+                      <label style="font-size:11.5px; color:var(--text-muted);">Work</label>
+                      <input id="desk-pomo-work" type="number" min="1" max="180" value="${prefs.workMin}" class="input input-sm mono" style="width:62px; min-height:32px; font-size:16px;" aria-label="Pomodoro work minutes" />
+                      <label style="font-size:11.5px; color:var(--text-muted);">Break</label>
+                      <input id="desk-pomo-break" type="number" min="1" max="60" value="${prefs.breakMin}" class="input input-sm mono" style="width:58px; min-height:32px; font-size:16px;" aria-label="Pomodoro break minutes" />
+                      <button id="desk-pomo-start" type="button" class="btn btn-sm btn-primary" style="margin-left:auto;">▶ Start Pomodoro</button>
+                    </div>
+                  ` : ''}
+                </div>
+              `;
+            })()}
           </div>
 
           <!-- Reference / WIP Photo + Zenithal Value Filter -->
@@ -12794,6 +14614,7 @@ async function renderDeskOverlay() {
       job.batchMatrix[current.stepKey] = [];
       job.completedSteps = job.completedSteps.filter(k => k !== current.stepKey);
     }
+    recordStepCompletion(store.state, job, current.stepKey, { done: selectAll });
     job.updatedAt = Date.now();
     await store.persist();
     store.notify();
@@ -12821,6 +14642,16 @@ async function renderDeskOverlay() {
 
   document.getElementById('desk-timer-start')?.addEventListener('click', async () => {
     await startTimerForJob(job.id);
+    renderDeskOverlay();
+  });
+
+  document.getElementById('desk-timer-pause')?.addEventListener('click', async () => {
+    await pauseTimer();
+    renderDeskOverlay();
+  });
+
+  document.getElementById('desk-timer-resume')?.addEventListener('click', async () => {
+    await resumeTimer();
     renderDeskOverlay();
   });
 
@@ -12857,6 +14688,63 @@ async function renderDeskOverlay() {
   document.getElementById('desk-photo-upload')?.addEventListener('change', handleDeskPhotoFile);
   document.getElementById('desk-camera-upload')?.addEventListener('change', handleDeskPhotoFile);
 
+  document.getElementById('desk-timebox-btn')?.addEventListener('click', () => openTimeBoxModal(20));
+
+  document.getElementById('desk-clear-plan-btn')?.addEventListener('click', () => {
+    clearActivePlan();
+    renderDeskOverlay();
+  });
+
+  root.querySelectorAll('[data-desk-plan-idx]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const idx = Number(btn.dataset.deskPlanIdx);
+      const plan = getSessionToolsState().activePlan;
+      const item = plan?.items?.[idx];
+      if (!item) return;
+      setActivePlanIndex(idx);
+      const targetJob = store.state.jobs.find(j => j.id === item.jobId);
+      if (!targetJob) return;
+      if (store.state.activeTimer && store.state.activeTimer.jobId !== targetJob.id) {
+        await startTimerForJob(targetJob.id, { silent: true });
+      }
+      ds.jobId = targetJob.id;
+      const tSteps = store.getFlattenedJobSteps(targetJob);
+      const sIdx = tSteps.findIndex(s => s.stepKey === item.stepKey);
+      ds.stepIdx = sIdx >= 0 ? sIdx : 0;
+      renderDeskOverlay();
+    });
+  });
+
+  document.getElementById('desk-countdown-cancel')?.addEventListener('click', () => {
+    cancelFixedCountdown();
+    renderDeskOverlay();
+  });
+
+  root.querySelectorAll('[data-pomo-preset]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const [w, b] = btn.dataset.pomoPreset.split(':').map(Number);
+      savePomodoroPrefs(w, b);
+      renderDeskOverlay();
+    });
+  });
+
+  document.getElementById('desk-pomo-start')?.addEventListener('click', async () => {
+    const w = Number(document.getElementById('desk-pomo-work')?.value) || 25;
+    const b = Number(document.getElementById('desk-pomo-break')?.value) || 5;
+    await startPomodoro({ workMin: w, breakMin: b, jobId: job.id });
+    renderDeskOverlay();
+  });
+
+  document.getElementById('desk-pomo-skip')?.addEventListener('click', async () => {
+    await skipPomodoroBreak();
+    renderDeskOverlay();
+  });
+
+  document.getElementById('desk-pomo-stop')?.addEventListener('click', () => {
+    stopPomodoro();
+    renderDeskOverlay();
+  });
+
   root.querySelectorAll('[data-desk-sub]').forEach(chk => {
     chk.addEventListener('change', async () => {
       const sa = (job.subAssemblies || []).find(x => x.id === chk.dataset.deskSub);
@@ -12869,8 +14757,151 @@ async function renderDeskOverlay() {
   });
 }
 
+function openTimeBoxModal(initialMinutes = 20) {
+  let targetMinutes = Math.max(5, Math.min(480, Math.round(Number(initialMinutes) || 20)));
+  let planIdx = 0;
+  let result = null;
 
-  return { openDeskMode, reacquireDeskWakeLock, closeDeskMode, renderDeskOverlay };
+  const compute = () => {
+    const pulled = __modules['src/views/sessionPrep.js']?.getPulledPaintIds?.() || new Set();
+    const { overallAvg } = store.computeVelocityMetrics();
+    result = generateRankedPlans(store.state, targetMinutes, {
+      pulledPaintIds: pulled,
+      profiles: store.getStepTimeProfiles(),
+      velocityPerModel: overallAvg,
+      maxPlans: 8
+    });
+    planIdx = 0;
+  };
+
+  const render = () => {
+    const plans = result?.plans || [];
+    const plan = plans[planIdx] || null;
+    const quickBtns = [10, 15, 20, 30, 45, 60];
+
+    showModal('⏱ I have X minutes', `
+      <div class="stack-md" id="timebox-modal-body">
+        <div class="stack-sm">
+          <p style="font-size:12.5px; color:var(--text-secondary);">Pick how much painting time you have. We'll build a mini-session with a ~3 min cleanup buffer at the end.</p>
+          <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+            ${quickBtns.map(m => `
+              <button type="button" data-tb-quick="${m}" class="btn btn-sm ${targetMinutes === m ? 'btn-primary' : 'btn-secondary'}" style="min-height:40px; min-width:52px;">${m}m</button>
+            `).join('')}
+            <div style="display:flex; align-items:center; gap:5px; margin-left:auto;">
+              <input id="tb-custom-min" type="number" min="5" max="480" value="${targetMinutes}" class="input input-sm mono" style="width:76px; min-height:40px; font-size:16px;" aria-label="Custom minutes" />
+              <button id="tb-custom-apply" type="button" class="btn btn-sm btn-soft" style="min-height:40px;">Set</button>
+            </div>
+          </div>
+        </div>
+
+        ${plan ? `
+          <div class="panel-inset stack-sm" id="tb-plan-card">
+            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <span class="badge status-wip" id="tb-plan-counter">Plan ${planIdx + 1} of ${plans.length}</span>
+                <span class="pill-meta">${esc(plan.strategyLabel)}</span>
+                ${plan.jobsCount > 1 ? `<span class="pill-meta">${plan.jobsCount} jobs</span>` : ''}
+              </div>
+              <span class="mono" style="font-size:12.5px; font-weight:700; color:var(--accent-text);">
+                ~${plan.totalEstMin}m active + ${plan.bufferMin}m cleanup
+              </span>
+            </div>
+
+            <div class="stack-sm" id="tb-plan-timeline">
+              ${plan.items.map(it => `
+                <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; border-radius:8px; background:var(--bg-surface);">
+                  <div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">
+                    <span class="mono" style="font-size:12px; font-weight:800; color:var(--sky); min-width:40px;">+${Math.round(it.startOffsetMin)}m</span>
+                    <div style="min-width:0;">
+                      <p style="font-size:13px; font-weight:700;" class="truncate">${esc(it.stepLabel)} <span style="font-weight:500; color:var(--text-muted);">(${esc(it.partName)})</span></p>
+                      <p style="font-size:11.5px; color:var(--text-secondary);" class="truncate">
+                        ${esc(it.jobTitle)} · ${esc(it.modelRange)}${it.finishesJob ? ' · 🏁 Finishes job' : it.finishesStep ? ' · ✓ Completes step' : ''}
+                      </p>
+                    </div>
+                  </div>
+                  <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+                    <span class="mono" style="font-size:12.5px; font-weight:700;">~${esc(formatStepMin(it.estMin))}</span>
+                    ${it.lowConfidence
+                      ? `<span class="badge stock-low" style="font-size:10.5px;" title="Low confidence estimate (${esc(it.confidenceLabel)})">⚠ ${esc(it.confidenceLabel)}</span>`
+                      : `<span class="pill-meta" style="font-size:10.5px;">${esc(it.confidenceLabel)}</span>`}
+                  </div>
+                </div>
+              `).join('')}
+              <div style="display:flex; align-items:center; justify-content:space-between; padding:6px 10px; border-radius:8px; border:1px dashed var(--border-subtle); font-size:11.5px; color:var(--text-muted);">
+                <span class="mono">+${Math.round(plan.totalEstMin)}m</span>
+                <span>Brush rinse &amp; cleanup buffer (~${plan.bufferMin}m)</span>
+                <span class="mono">${plan.targetMinutes}m</span>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding-top:4px;">
+            <button id="tb-reroll-btn" type="button" class="btn btn-secondary" ${plans.length <= 1 ? 'disabled' : ''}>🎲 Reroll (${planIdx + 1}/${plans.length})</button>
+            <div style="display:flex; gap:8px;">
+              <button id="tb-cancel-btn" type="button" class="btn btn-ghost">Cancel</button>
+              <button id="tb-start-btn" type="button" class="btn btn-primary">▶ Start ${plan.targetMinutes}m Session</button>
+            </div>
+          </div>
+        ` : `
+          <div class="empty-state stack-sm">
+            <p style="font-weight:700;">No unfinished recipe steps fit in ${targetMinutes} minutes</p>
+            <p style="font-size:12.5px; color:var(--text-muted);">Attach a recipe to a queued paint job or try a longer window.</p>
+          </div>
+        `}
+      </div>
+    `);
+
+    const body = document.getElementById('modal-body');
+    body.querySelectorAll('[data-tb-quick]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        targetMinutes = Number(btn.dataset.tbQuick) || 20;
+        compute();
+        render();
+      });
+    });
+    const applyCustom = () => {
+      const val = Number(document.getElementById('tb-custom-min')?.value);
+      if (!Number.isFinite(val) || val < 5) return toast('Enter at least 5 minutes', 'error');
+      targetMinutes = Math.min(480, Math.round(val));
+      compute();
+      render();
+    };
+    document.getElementById('tb-custom-apply')?.addEventListener('click', applyCustom);
+    document.getElementById('tb-custom-min')?.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); applyCustom(); }
+    });
+    document.getElementById('tb-reroll-btn')?.addEventListener('click', () => {
+      if (plans.length > 1) {
+        planIdx = (planIdx + 1) % plans.length;
+        render();
+      }
+    });
+    document.getElementById('tb-cancel-btn')?.addEventListener('click', closeModal);
+    document.getElementById('tb-start-btn')?.addEventListener('click', async () => {
+      if (!plan || !plan.items.length) return;
+      const first = plan.items[0];
+      setActivePlan(plan);
+      startFixedCountdown(plan.targetMinutes, `${plan.targetMinutes}m mini-session`);
+      closeModal();
+      openDeskMode(first.jobId);
+      const firstJob = store.state.jobs.find(j => j.id === first.jobId);
+      if (firstJob) {
+        const flat = store.getFlattenedJobSteps(firstJob);
+        const sIdx = flat.findIndex(s => s.stepKey === first.stepKey);
+        if (sIdx >= 0) store.deskState.stepIdx = sIdx;
+      }
+      await startTimerForJob(first.jobId, { silent: true });
+      renderDeskOverlay();
+      toast(`Started ${plan.targetMinutes}m session (${plan.items.length} step${plan.items.length === 1 ? '' : 's'})`, 'success');
+    });
+  };
+
+  compute();
+  render();
+}
+
+
+  return { openDeskMode, openTimeBoxModal, handleVoicePhrase, reacquireDeskWakeLock, closeDeskMode, renderDeskOverlay };
 })();
 
 // --- Module: src/views/rackAudit.js ---
@@ -15735,6 +17766,7 @@ const { store, STATUS_LABELS, TECHNIQUES, esc, toast, showModal, closeModal, dow
 const { buildRecipeFromSpec, openConvertModal } = __modules['src/state/recipeTools.js'];
 const { openPhotoRecipeWizard } = __modules['src/views/photoRecipe.js'];
 const { SAMPLE_TEXT_RECIPE, inferTechniqueFromPaint, parsePlainTextRecipe } = __modules['src/utils/recipeParser.js'];
+const { formatStepMin } = __modules['src/state/stepProfile.js'];
 let studioSelectedId = null;
 let pendingQaFocusIdx = null;
 let pendingFocusRecName = false;
@@ -15933,12 +17965,15 @@ function renderRecipesView() {
         </div>
       </div>
 
-      ${filtered.length ? `
+      ${filtered.length ? (() => {
+        const stepProfiles = store.getStepTimeProfiles();
+        return `
         <div class="recipes-studio-grid">
           <!-- Left Column: Searchable Recipe List -->
           <div class="recipe-list-col">
             ${filtered.map(rec => {
               const rd = getRecipeReadiness(rec);
+              const timeEst = store.estimateRecipeTime(rec, stepProfiles);
               const badgeHtml = rd.outCount > 0
                 ? `<span class="badge stock-out">${rd.outCount} Out</span>`
                 : rd.lowCount > 0
@@ -15953,10 +17988,11 @@ function renderRecipesView() {
                     </div>
                     ${badgeHtml}
                   </div>
-                  <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-                    <div style="display:flex; align-items:center; gap:4px;">
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                    <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
                       ${rd.swatches.map(hex => `<span class="swatch-dot" style="background-color:${esc(hex)}; width:12px; height:12px;"></span>`).join('')}
                       <span style="font-size:11px; color:var(--text-muted); margin-left:4px;">${(rec.sections || []).length} part(s)</span>
+                      ${timeEst.totalSteps > 0 ? `<span class="pill-meta" data-recipe-time-est="${esc(rec.id)}" style="font-size:10.5px; padding:1px 6px;" title="Estimated time per model (${esc(timeEst.confidenceLabel)})">~${Math.round(timeEst.perModelMin)} min/model</span>` : ''}
                     </div>
                     <button type="button" data-dup-recipe="${esc(rec.id)}" class="btn btn-sm btn-secondary" style="min-height:24px; padding:0 8px; font-size:11px;" title="Clone &amp; Tweak">Clone</button>
                   </div>
@@ -15967,10 +18003,11 @@ function renderRecipesView() {
 
           <!-- Right Column: Live Interactive Recipe Studio -->
           <div id="rec-studio-pane" class="card card-pad stack-md">
-            ${activeRec ? renderStudioEditorHtml(activeRec) : ''}
+            ${activeRec ? renderStudioEditorHtml(activeRec, stepProfiles) : ''}
           </div>
         </div>
-      ` : `
+      `;
+      })() : `
         <div class="empty-state stack-sm">
           <p style="font-weight:600;">No paint recipes match your filter</p>
           <p style="font-size:12.5px; color:var(--text-muted);">Build multi-part schemes with custom mix ratios, or tap <strong>Text</strong> to turn plain notes into a recipe.</p>
@@ -16085,8 +18122,10 @@ function renderRecipeSourceHtml(rec) {
   return '';
 }
 
-function renderStudioEditorHtml(rec) {
+function renderStudioEditorHtml(rec, profiles) {
   const defaultPaintId = store.state.paints[0]?.id || '';
+  const timeEst = store.estimateRecipeTime(rec, profiles);
+  const partTimeById = new Map(timeEst.parts.map(p => [p.sectionId, p]));
   return `
     <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; padding-bottom:10px; border-bottom:1px solid var(--border-subtle);">
       <div style="flex:1; min-width:220px;" class="stack-sm">
@@ -16109,6 +18148,22 @@ function renderStudioEditorHtml(rec) {
       </div>
     </div>
 
+    ${timeEst.totalSteps > 0 ? `
+      <div id="studio-time-profile" class="panel-inset" style="padding:9px 12px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span style="font-size:13px; font-weight:800; color:var(--accent-text);">⏱ ~${Math.round(timeEst.perModelMin)} min/model</span>
+          <span class="pill-meta" style="font-size:11px;" title="Estimate confidence based on your recorded step times">${esc(timeEst.confidenceLabel)}</span>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          ${timeEst.parts.filter(p => p.stepCount > 0).map(p => `
+            <span class="pill-meta" style="font-size:11px;" title="${esc(p.partName)}: ${esc(formatStepMin(p.perModelMin))}/model (${esc(p.confidenceLabel)})">
+              ${esc(p.partName)}: <strong>~${esc(formatStepMin(p.perModelMin))}</strong>
+            </span>
+          `).join('')}
+        </div>
+      </div>
+    ` : ''}
+
     ${renderRecipeSourceHtml(rec)}
 
     <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
@@ -16127,6 +18182,7 @@ function renderStudioEditorHtml(rec) {
       ${(rec.sections || []).map((sec, sIdx) => {
         const isCollapsed = studioCollapsedSecs.has(sec.id);
         const steps = sec.steps || [];
+        const pTime = partTimeById.get(sec.id);
         return `
           <div class="panel-inset stack-sm">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
@@ -16135,6 +18191,7 @@ function renderStudioEditorHtml(rec) {
                 <input data-studio-sec-name="${sIdx}" value="${esc(sec.partName)}" placeholder="Part / Area (e.g., Main Armor)" class="input input-sm" style="font-weight:700;" />
               </div>
               <div style="display:flex; align-items:center; gap:6px;">
+                ${pTime && steps.length ? `<span class="pill-meta" title="${esc(pTime.confidenceLabel)}">~${esc(formatStepMin(pTime.perModelMin))}/mdl</span>` : ''}
                 <span class="pill-meta">${steps.length} step(s)</span>
                 <button type="button" data-studio-del-sec="${sIdx}" class="btn btn-sm btn-ghost" style="color:var(--rose); min-height:26px; padding:0 8px;">Remove</button>
               </div>
@@ -17539,14 +19596,16 @@ function renderQueueView() {
   const unqueuedCount = store.state.jobs.filter(j => j.status !== 'done' && !isJobInQueue(j)).length;
   const activeJobs = queued.filter(j => j.status !== 'done');
   const activeModels = activeJobs.reduce((s, j) => s + (Number(j.modelCount) || 1), 0);
-  const estTotalRemaining = activeJobs.reduce((s, j) => s + store.estimateJobRemainingMinutes(j), 0);
+  const stepProfiles = store.getStepTimeProfiles();
+  const estTotalRemaining = activeJobs.reduce((s, j) => s + store.estimateJobRemainingMinutes(j, stepProfiles), 0);
   const upNext = activeJobs[0] || null;
 
   let spotlightHtml = '';
   if (upNext) {
     const isTiming = store.state.activeTimer && store.state.activeTimer.jobId === upNext.id;
     const readiness = store.getJobReadiness(upNext);
-    const estJob = store.estimateJobRemainingMinutes(upNext);
+    const estJobInfo = store.estimateJobRemainingInfo(upNext, stepProfiles);
+    const estJob = estJobInfo.minutes;
 
     spotlightHtml = `
       <div class="spotlight-card">
@@ -17563,14 +19622,15 @@ function renderQueueView() {
           <p style="font-size:12.5px; color:var(--text-secondary);">
             ${esc(store.getFolderName(upNext.folderId))} · ${upNext.modelCount || 1} model(s)
             ${upNext.points > 0 ? ` · ${upNext.points} pts` : ''}
-            · Logged: <strong>${formatMinutes(store.jobTotalMinutes(upNext))}</strong> · Est. Left: <strong>~${formatMinutes(estJob)}</strong>
+            · Logged: <strong>${formatMinutes(store.jobTotalMinutes(upNext))}</strong> · Est. Left: <strong title="${estJobInfo.source === 'steps' ? `Per-step estimate (${estJobInfo.confidenceLabel})` : 'Velocity forecast (default)'}">~${formatMinutes(estJob)}</strong> <span style="font-size:11px; color:var(--text-muted);">(${esc(estJobInfo.confidenceLabel)})</span>
           </p>
         </div>
         <div style="display:flex; flex-wrap:wrap; gap:8px; flex-shrink:0;">
+          <button type="button" data-open-timebox="1" class="btn btn-soft" title="Plan a timed mini-session (Press T)">⏱ I have X min</button>
           <button type="button" data-open-job="${esc(upNext.id)}" class="btn btn-secondary">Details</button>
           <button type="button" data-launch-desk="${esc(upNext.id)}" class="btn btn-soft">Focus</button>
           ${isTiming
-            ? `<button type="button" data-stop-timer="1" class="btn btn-primary">Pause & Log</button>`
+            ? `<button type="button" data-stop-timer="1" class="btn btn-primary">Stop & Log</button>`
             : `<button type="button" data-start-timer="${esc(upNext.id)}" class="btn btn-primary">▶ Start Painting</button>`
           }
         </div>
@@ -17612,7 +19672,7 @@ function renderQueueView() {
             const nextStatus = STATUS_FLOW[Math.min(STATUS_FLOW.length - 1, STATUS_FLOW.indexOf(job.status) + 1)];
             const canAdvance = job.status !== 'done';
             const readiness = store.getJobReadiness(job);
-            const estRem = store.estimateJobRemainingMinutes(job);
+            const estRem = store.estimateJobRemainingMinutes(job, stepProfiles);
 
             return `
               <div class="queue-row" draggable="true" data-queue-row="${esc(job.id)}">
@@ -18648,7 +20708,8 @@ const { findClosestPaints, suggestTriadFromPaints } = __modules['src/utils/color
 const { compressImageFile, loadImage, renderFilteredPhotoToCanvas, analyzePhotoValues, sampleImageHexAtNormalizedPoint, generateRecipeCardPng } = __modules['src/utils/image.js'];
 const { uid } = __modules['src/db/storage.js'];
 const { store, STATUS_FLOW, STATUS_LABELS, STOCK_LABELS, esc, formatMinutes, formatHMS, toast, showModal, closeModal, confirmDialog, downloadDataUrl } = __modules['src/state/store.js'];
-const { startTimerForJob, stopAndLogTimer, discardTimer } = __modules['src/state/timer.js'];
+const { getActiveTimerElapsedMs, startTimerForJob, pauseTimer, resumeTimer, stopAndLogTimer, discardTimer } = __modules['src/state/timer.js'];
+const { recordStepCompletion, recordBatchTick, effectiveSampleMinutes, formatStepMin } = __modules['src/state/stepProfile.js'];
 const { applyRecipeToJob } = __modules['src/views/recipesView.js'];
 const { openDeskMode } = __modules['src/views/deskMode.js'];
 const { openEquivalenceModal } = __modules['src/views/paintsView.js'];
@@ -19146,14 +21207,17 @@ function openJobModal(jobId) {
   store.activeJobId = jobId;
 
   const isTiming = store.state.activeTimer && store.state.activeTimer.jobId === jobId;
+  const isPaused = Boolean(isTiming && store.state.activeTimer.pausedAt);
   const totalMin = store.jobTotalMinutes(job);
-  const estRem = store.estimateJobRemainingMinutes(job);
+  const estInfo = store.estimateJobRemainingInfo(job);
+  const estRem = estInfo.minutes;
   const paints = (job.paintIds || []).map(id => store.getPaint(id)).filter(Boolean);
   const appliedRecipes = (job.appliedRecipeIds || [])
     .map(rid => store.state.recipes.find(r => r.id === rid))
     .filter(Boolean);
   const flatSteps = store.getFlattenedJobSteps(job);
   const modelCount = Math.max(1, job.modelCount || 1);
+  const stepSamples = (job.stepSamples || []).slice().reverse();
 
   if (modelCount > 1 && flatSteps.length && jobModalMatrixTab === 'checklist' && Object.keys(job.batchMatrix || {}).length > 0) {
     jobModalMatrixTab = 'matrix';
@@ -19177,7 +21241,7 @@ function openJobModal(jobId) {
           }
         </div>
         ${job.status !== 'done'
-          ? `<span class="pill-meta" title="Velocity forecast based on your logged painting speed">Est. Remaining: ~${formatMinutes(estRem)}</span>`
+          ? `<span id="jm-est-remaining" class="pill-meta" title="${estInfo.source === 'steps' ? `Per-step estimate (${estInfo.confidenceLabel})` : 'Velocity forecast (default)'}">Est. Remaining: ~${formatMinutes(estRem)} <span style="opacity:0.75; margin-left:4px;">(${esc(estInfo.confidenceLabel)})</span></span>`
           : `<span class="badge status-done">✓ Completed Project</span>`
         }
       </div>
@@ -19228,13 +21292,16 @@ function openJobModal(jobId) {
           <div>
             <p style="font-size:11px; color:var(--text-muted);">Live Session Timer</p>
             <p id="job-modal-live-clock" class="mono" style="font-size:21px; font-weight:800;">
-              ${isTiming ? formatHMS(Date.now() - store.state.activeTimer.startedAt) : '00:00:00'}
+              ${isTiming ? `${formatHMS(getActiveTimerElapsedMs())}${isPaused ? ' (Paused)' : ''}` : '00:00:00'}
             </p>
           </div>
-          <div style="display:flex; gap:6px;">
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
             ${isTiming
-              ? `<button id="jm-timer-stop" type="button" class="btn btn-sm btn-primary">Pause & Log</button>
-                 <button id="jm-timer-discard" type="button" class="btn btn-sm btn-secondary">Discard</button>`
+              ? `${isPaused
+                  ? `<button id="jm-timer-resume" type="button" class="btn btn-sm btn-primary">▶ Resume</button>`
+                  : `<button id="jm-timer-pause" type="button" class="btn btn-sm btn-secondary">⏸ Pause</button>`}
+                 <button id="jm-timer-stop" type="button" class="btn btn-sm ${isPaused ? 'btn-secondary' : 'btn-primary'}">Stop & Log</button>
+                 <button id="jm-timer-discard" type="button" class="btn btn-sm btn-ghost">Discard</button>`
               : `<button id="jm-timer-start" type="button" class="btn btn-sm btn-primary">▶ Start Timer</button>`
             }
           </div>
@@ -19259,6 +21326,34 @@ function openJobModal(jobId) {
                 <button type="button" data-del-timelog="${esc(l.id)}" style="color:var(--text-muted); padding:0 4px;">✕</button>
               </div>
             `).join('')}
+          </div>
+        ` : ''}
+
+        ${stepSamples.length ? `
+          <div id="jm-step-samples" class="stack-sm" style="padding-top:6px; border-top:1px solid var(--border-subtle);">
+            <div style="display:flex; align-items:center; justify-content:space-between;">
+              <span style="font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-muted);">Measured Step Samples (${stepSamples.filter(s => !s.excluded).length}/${stepSamples.length} active)</span>
+            </div>
+            <div class="stack-sm" style="max-height:160px; overflow-y:auto;">
+              ${stepSamples.map(s => {
+                const eff = effectiveSampleMinutes(s);
+                return `
+                  <div data-sample-row="${esc(s.id)}" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; font-size:12px; padding:6px 10px; border-radius:8px; background:var(--bg-surface); ${s.excluded ? 'opacity:0.55;' : ''}">
+                    <div class="truncate" style="flex:1; min-width:140px; ${s.excluded ? 'text-decoration:line-through;' : ''}">
+                      <strong>${esc(formatStepMin(eff.perModelMin))}/mdl</strong>
+                      <span style="color:var(--text-muted); margin-left:4px;">(${esc(formatStepMin(eff.totalMin))} · ${eff.modelCount} mdl${eff.modelCount === 1 ? '' : 's'}${eff.isEdited ? ' · edited' : ''})</span>
+                      <span style="color:var(--text-secondary); margin-left:6px;">${esc(s.stepLabel || s.technique)}${s.partName ? ` · ${esc(s.partName)}` : ''}</span>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:4px;">
+                      <input type="number" step="0.5" min="0.5" data-sample-edit-input="${esc(s.id)}" value="${esc(eff.totalMin)}" aria-label="Total minutes for sample" class="input input-sm mono hidden" style="width:74px; min-height:28px; padding:2px 6px; font-size:13px;" />
+                      <button type="button" data-sample-edit-btn="${esc(s.id)}" class="btn btn-sm btn-ghost" style="min-height:28px; padding:0 8px; font-size:11.5px;">✎ Edit</button>
+                      <button type="button" data-sample-save-btn="${esc(s.id)}" class="btn btn-sm btn-soft hidden" style="min-height:28px; padding:0 8px; font-size:11.5px;">Save</button>
+                      <button type="button" data-sample-toggle-exclude="${esc(s.id)}" class="btn btn-sm btn-ghost" style="min-height:28px; padding:0 8px; font-size:11.5px; color:${s.excluded ? 'var(--emerald)' : 'var(--text-muted)'};">${s.excluded ? 'Include' : 'Exclude'}</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
           </div>
         ` : ''}
       </div>
@@ -19534,6 +21629,14 @@ function bindJobModalEvents(job) {
     await startTimerForJob(job.id);
     openJobModal(job.id);
   });
+  document.getElementById('jm-timer-pause')?.addEventListener('click', async () => {
+    await pauseTimer();
+    openJobModal(job.id);
+  });
+  document.getElementById('jm-timer-resume')?.addEventListener('click', async () => {
+    await resumeTimer();
+    openJobModal(job.id);
+  });
   document.getElementById('jm-timer-stop')?.addEventListener('click', async () => {
     await stopAndLogTimer();
     openJobModal(job.id);
@@ -19541,6 +21644,55 @@ function bindJobModalEvents(job) {
   document.getElementById('jm-timer-discard')?.addEventListener('click', async () => {
     await discardTimer();
     openJobModal(job.id);
+  });
+
+  body.querySelectorAll('[data-sample-edit-btn]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const sid = btn.dataset.sampleEditBtn;
+      const inp = body.querySelector(`[data-sample-edit-input="${CSS.escape(sid)}"]`);
+      const saveBtn = body.querySelector(`[data-sample-save-btn="${CSS.escape(sid)}"]`);
+      if (inp) { inp.classList.remove('hidden'); inp.focus(); inp.select(); }
+      if (saveBtn) saveBtn.classList.remove('hidden');
+      btn.classList.add('hidden');
+    });
+  });
+
+  body.querySelectorAll('[data-sample-save-btn]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const sid = btn.dataset.sampleSaveBtn;
+      const inp = body.querySelector(`[data-sample-edit-input="${CSS.escape(sid)}"]`);
+      const val = Number(inp?.value);
+      if (!Number.isFinite(val) || val <= 0) return toast('Enter minutes > 0', 'error');
+      const target = (job.stepSamples || []).find(s => s.id === sid);
+      if (!target) return;
+      store.pushUndo('Edit step time sample');
+      target.editedMin = Math.round(val * 100) / 100;
+      job.updatedAt = Date.now();
+      await store.persist();
+      store.notify();
+      openJobModal(job.id);
+      toast('Updated step sample', 'success', {
+        onUndo: async () => { await store.popUndo(); openJobModal(job.id); }
+      });
+    });
+  });
+
+  body.querySelectorAll('[data-sample-toggle-exclude]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const sid = btn.dataset.sampleToggleExclude;
+      const target = (job.stepSamples || []).find(s => s.id === sid);
+      if (!target) return;
+      const nextExcl = !target.excluded;
+      store.pushUndo(nextExcl ? 'Exclude step sample' : 'Include step sample');
+      target.excluded = nextExcl;
+      job.updatedAt = Date.now();
+      await store.persist();
+      store.notify();
+      openJobModal(job.id);
+      toast(nextExcl ? 'Sample excluded from estimates' : 'Sample restored to estimates', 'info', {
+        onUndo: async () => { await store.popUndo(); openJobModal(job.id); }
+      });
+    });
   });
 
   document.getElementById('jm-manual-time-form').addEventListener('submit', async e => {
@@ -19583,9 +21735,11 @@ function bindJobModalEvents(job) {
         job.completedSteps = job.completedSteps.filter(x => x !== key);
         job.batchMatrix[key] = [];
       }
+      recordStepCompletion(store.state, job, key, { done: chk.checked });
       job.updatedAt = Date.now();
       await store.persist();
       store.notify();
+      openJobModal(job.id);
     });
   });
 
@@ -19595,13 +21749,16 @@ function bindJobModalEvents(job) {
       const count = Math.max(1, job.modelCount || 1);
       job.completedSteps = job.completedSteps || [];
       job.batchMatrix = job.batchMatrix || {};
+      let markedDone = false;
       if (job.completedSteps.includes(key)) {
         job.completedSteps = job.completedSteps.filter(x => x !== key);
         job.batchMatrix[key] = [];
       } else {
         job.completedSteps.push(key);
         job.batchMatrix[key] = Array.from({ length: count }, (_, i) => i);
+        markedDone = true;
       }
+      recordStepCompletion(store.state, job, key, { done: markedDone });
       job.updatedAt = Date.now();
       await store.persist();
       store.notify();
@@ -19622,15 +21779,19 @@ function bindJobModalEvents(job) {
         cur = new Set(Array.from({ length: count }, (_, i) => i));
       }
 
+      let nowTicked = false;
       if (cur.has(mIdx)) cur.delete(mIdx);
-      else cur.add(mIdx);
+      else { cur.add(mIdx); nowTicked = true; }
 
       const arr = [...cur].sort((a, b) => a - b);
       job.batchMatrix[key] = arr;
+      recordBatchTick(store.state, job, key, mIdx, { done: nowTicked });
       if (arr.length >= count) {
         if (!job.completedSteps.includes(key)) job.completedSteps.push(key);
+        recordStepCompletion(store.state, job, key, { done: true, fromBatchComplete: true });
       } else {
         job.completedSteps = job.completedSteps.filter(x => x !== key);
+        if (job.stepDoneAt) delete job.stepDoneAt[key];
       }
 
       job.updatedAt = Date.now();
@@ -20972,6 +23133,89 @@ const { PAINT_TYPES } = __modules['src/data/masterPaints.js'];
 const { store, STATUS_FLOW, STATUS_LABELS, formatMinutes, esc } = __modules['src/state/store.js'];
 const { openFoldersModal } = __modules['src/views/catalogView.js'];
 const { renderAchievementsSummaryCard, openAchievementsModal } = __modules['src/views/achievementsView.js'];
+const { computeTimeBreakdown, formatStepMin } = __modules['src/state/stepProfile.js'] || {};
+
+function renderWhereTimeGoesCard() {
+  if (typeof computeTimeBreakdown !== 'function') return '';
+  const data = computeTimeBreakdown(store.state);
+  const maxTech = data.techniques.length ? Math.max(...data.techniques.map(t => t.median), 0.1) : 1;
+  const maxPaint = data.paintTypes.length ? Math.max(...data.paintTypes.map(t => t.median), 0.1) : 1;
+
+  return `
+    <div id="stats-where-time-goes" class="card card-pad stack-md">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+        <div>
+          <h3 style="font-size:15px; font-weight:700;">Where your time goes</h3>
+          <p style="font-size:12px; color:var(--text-muted);">Median time per model learned from your timed step completions.</p>
+        </div>
+        ${data.totalSamples > 0
+          ? `<span class="pill-meta">${data.totalSamples} sample${data.totalSamples === 1 ? '' : 's'} · avg step ~${esc(formatStepMin(data.overallStepMedian))}/mdl</span>`
+          : `<span class="pill-meta">default</span>`}
+      </div>
+
+      ${data.totalSamples === 0 ? `
+        <div class="panel-inset" style="padding:12px 14px; font-size:12.5px; color:var(--text-secondary);">
+          Start the session timer on a job and tick off recipe steps (or batch matrix cells) to build your per-step, technique, and paint-type speed profile.
+        </div>
+      ` : `
+        <div class="grid-2">
+          <div class="panel-inset stack-sm">
+            <p style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted);">By Technique (min/model)</p>
+            ${data.techniques.map(t => {
+              const pct = Math.max(6, Math.round((t.median / maxTech) * 100));
+              return `
+                <div class="stack-sm" style="gap:3px;">
+                  <div style="display:flex; justify-content:space-between; font-size:12px;">
+                    <span style="font-weight:600;">${esc(t.name)}</span>
+                    <span class="mono" style="color:var(--text-secondary);">${esc(formatStepMin(t.median))}/mdl <span style="color:var(--text-muted);">(n=${t.count})</span></span>
+                  </div>
+                  <div class="progress-track" style="height:7px;">
+                    <div class="progress-fill" style="width:${pct}%;"></div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="panel-inset stack-sm">
+            <p style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted);">By Paint Type (min/model)</p>
+            ${data.paintTypes.map(p => {
+              const pct = Math.max(6, Math.round((p.median / maxPaint) * 100));
+              return `
+                <div class="stack-sm" style="gap:3px;">
+                  <div style="display:flex; justify-content:space-between; font-size:12px;">
+                    <span style="font-weight:600;">${esc(p.name)}</span>
+                    <span class="mono" style="color:var(--text-secondary);">${esc(formatStepMin(p.median))}/mdl <span style="color:var(--text-muted);">(n=${p.count})</span></span>
+                  </div>
+                  <div class="progress-track" style="height:7px;">
+                    <div class="progress-fill emerald" style="width:${pct}%;"></div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        ${data.slowestSteps.length ? `
+          <div class="panel-inset stack-sm">
+            <p style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted);">Slowest Steps</p>
+            <div class="stack-sm">
+              ${data.slowestSteps.map(s => `
+                <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; font-size:12.5px; padding:5px 8px; border-radius:8px; background:var(--bg-surface);">
+                  <span>
+                    <strong>${esc(s.stepLabel)}</strong>${s.partName ? ` <span style="color:var(--text-muted);">(${esc(s.partName)})</span>` : ''}:
+                    <span class="mono" style="color:var(--accent-text); font-weight:700;">${esc(formatStepMin(s.median))}/model</span>${s.ratioToAvg > 1 ? `, ${s.ratioToAvg}× your average step` : ''}
+                  </span>
+                  <span class="pill-meta" style="font-size:11px;">n=${s.count}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+      `}
+    </div>
+  `;
+}
 
 function monthKeyFromValue(val) {
   if (!val) return null;
@@ -21162,6 +23406,8 @@ function renderStatsView() {
         </div>
       </div>
 
+      ${renderWhereTimeGoesCard()}
+
       <!-- Pile of Potential Pipeline Bar -->
       <div class="card card-pad stack-sm">
         <h3 style="font-size:14.5px; font-weight:700;">Pile of Potential Pipeline (${modelsTotal} Total Models)</h3>
@@ -21323,14 +23569,14 @@ __modules['src/app.js'] = (function () {
 // ==========================================================================
 const { uid, migrateStateToV2, mergeStates, adoptSyncedState, saveSnapshot, listSnapshots, supportsFileSystemSync, getLinkedFileHandle, linkNewSyncFile, linkExistingSyncFile, unlinkSyncFile, writeStateToHandle, readStateFromHandle, readSyncStatus, markSynced, hasUnsyncedChanges } = __modules['src/db/storage.js'];
 const { store, createSeedState, STATUS_FLOW, STATUS_LABELS, esc, toast, showModal, closeModal, confirmDialog, downloadFile } = __modules['src/state/store.js'];
-const { startTimerForJob, stopAndLogTimer, syncTimerLoop } = __modules['src/state/timer.js'];
+const { startTimerForJob, stopAndLogTimer, syncTimerLoop, skipPomodoroBreak, stopPomodoro, cancelFixedCountdown } = __modules['src/state/timer.js'];
 const { renderCatalogView, openNewJobModal, openJobModal } = __modules['src/views/catalogView.js'];
 const { renderQueueView, moveJobInQueue, moveJobToTopInQueue, toggleJobInQueue } = __modules['src/views/queueView.js'];
 const { renderRecipesView, openRecipeModal, openApplyRecipeModal } = __modules['src/views/recipesView.js'];
 const { renderPaintsView, refreshPaintsView, notePaintsViewHidden, openPaintModal, openEquivalenceModal } = __modules['src/views/paintsView.js'];
 const { renderStatsView } = __modules['src/views/statsView.js'];
 const { initAchievements, openAchievementsModal } = __modules['src/views/achievementsView.js'];
-const { openDeskMode, closeDeskMode, renderDeskOverlay, reacquireDeskWakeLock } = __modules['src/views/deskMode.js'];
+const { openDeskMode, openTimeBoxModal, closeDeskMode, renderDeskOverlay, reacquireDeskWakeLock } = __modules['src/views/deskMode.js'];
 function switchTab(tab) {
   store.activeTab = tab;
   ['catalog', 'queue', 'recipes', 'paints', 'stats'].forEach(t => {
@@ -21963,6 +24209,12 @@ function bindGlobalEvents() {
   document.getElementById('global-timer-desk')?.addEventListener('click', () => {
     if (store.state.activeTimer) openDeskMode(store.state.activeTimer.jobId);
   });
+  document.getElementById('global-countdown-skip')?.addEventListener('click', () => skipPomodoroBreak());
+  document.getElementById('global-countdown-stop')?.addEventListener('click', () => {
+    cancelFixedCountdown({ silent: true });
+    stopPomodoro({ silent: true });
+    toast('Session countdown cleared');
+  });
 
   document.getElementById('modal-close')?.addEventListener('click', closeModal);
   document.getElementById('modal-root')?.addEventListener('click', e => {
@@ -21982,12 +24234,15 @@ function bindGlobalEvents() {
     const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select';
 
     if (e.key === 'Escape') {
+      const modalOpen = !document.getElementById('modal-root').classList.contains('hidden');
+      if (modalOpen) {
+        closeModal();
+        return;
+      }
       if (store.deskState.open) {
         closeDeskMode();
         return;
       }
-      const modalOpen = !document.getElementById('modal-root').classList.contains('hidden');
-      if (modalOpen) closeModal();
       return;
     }
 
@@ -22000,6 +24255,9 @@ function bindGlobalEvents() {
         document.getElementById('desk-prev-step')?.click();
       } else if (e.key.toLowerCase() === 'c') {
         document.getElementById('desk-check-step')?.click();
+      } else if (e.key.toLowerCase() === 't' && document.getElementById('modal-root').classList.contains('hidden')) {
+        e.preventDefault();
+        openTimeBoxModal(20);
       }
       return;
     }
@@ -22016,6 +24274,9 @@ function bindGlobalEvents() {
     } else if (e.key.toLowerCase() === 'd' && document.getElementById('modal-root').classList.contains('hidden')) {
       e.preventDefault();
       openDeskMode();
+    } else if (e.key.toLowerCase() === 't' && document.getElementById('modal-root').classList.contains('hidden')) {
+      e.preventDefault();
+      openTimeBoxModal(20);
     }
   });
 
@@ -22038,6 +24299,9 @@ function bindGlobalEvents() {
 
   // Delegated actions inside views & modals
   document.body.addEventListener('click', async e => {
+    const tbBtn = e.target.closest('[data-open-timebox]');
+    if (tbBtn) return openTimeBoxModal(20);
+
     const openJ = e.target.closest('[data-open-job]');
     if (openJ && !e.target.closest('select')) return openJobModal(openJ.dataset.openJob);
 
