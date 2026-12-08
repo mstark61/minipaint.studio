@@ -20,13 +20,13 @@ writeFileSync(testHtml, readFileSync(INDEX_HTML, 'utf8').replace(
   'const __modules = Object.create(null); window.__modules = __modules;'
 ));
 const APP_URL = pathToFileURL(testHtml).href;
-const LABELS = ['Box', 'Built', 'Primed', 'Base Color', 'Shading', 'Highlights', 'Details', 'Edge Highlighting', 'Basing', 'Complete'];
+const LABELS = ['Box', 'Built', 'Primed', 'Base Color', 'Shading', 'Highlights', 'Details', 'Edge Highlighting', 'Basing', 'Varnished', 'Complete'];
 
 let browser;
 before(async () => { browser = await chromium.launch(); });
 after(async () => { await browser?.close(); });
 
-test('job card status dropdown lists the ten stages and saves a new one', async () => {
+test('job card status dropdown lists the eleven stages and saves a new one', async () => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
   const errors = [];
@@ -40,35 +40,62 @@ test('job card status dropdown lists the ten stages and saves a new one', async 
   const opts = await sel.locator('option').allTextContents();
   assert.deepEqual(opts.map(s => s.trim()), LABELS);
 
-  await sel.selectOption({ label: 'Highlights' });
+  await sel.selectOption({ label: 'Varnished' });
   const saved = await page.evaluate(() => {
     const { store } = window.__modules['src/state/store.js'];
     return store.state.jobs.map(j => j.status);
   });
-  assert.ok(saved.includes('highlight'));
+  assert.ok(saved.includes('varnished'));
   assert.deepEqual(errors, []);
   await context.close();
 });
 
-test('old and hand-written statuses map to the nearest stage on load, import and merge', async () => {
+test('old saves, Varnished aliases, Complete jobs, and legacy 10-stage CSVs migrate cleanly', async () => {
   const context = await browser.newContext();
   const page = await context.newPage();
   await page.goto(APP_URL);
   await page.waitForFunction(() => window.__MINIPAINT_BOOTED);
   const out = await page.evaluate(() => {
     const { migrateStateToV2, mergeStates } = window.__modules['src/db/storage.js'];
+    const { planCsvImport } = window.__modules['src/views/bulkJobs.js'];
     const raw = ['wip', 'based', 'primed', 'unbuilt', 'done', 'Box', 'Base Color', 'Shading', 'Highlights',
-      'Details', 'Edge Highlighting', 'edge-highlight', 'Complete', 'nonsense', undefined]
+      'Details', 'Edge Highlighting', 'edge-highlight', 'varnish', 'varnished', 'sealed', 'gloss', 'matte', 'matt',
+      'Complete', 'nonsense', undefined]
       .map((status, i) => ({ id: 'j' + i, title: 'Job ' + i, status }));
     const migrated = migrateStateToV2({ jobs: raw }).jobs.map(j => j.status);
-    const base = migrateStateToV2({ jobs: [{ id: 'a', title: 'A', status: 'shade' }] });
-    const merged = mergeStates(base, { ...base, jobs: [{ id: 'a', title: 'A', status: 'wip' }, { id: 'b', title: 'B', status: 'Highlights' }] });
-    return { migrated, merged: merged.merged.jobs.map(j => j.status).sort() };
+    const base = migrateStateToV2({ jobs: [{ id: 'a', title: 'A', status: 'done' }] });
+    const merged = mergeStates(base, { ...base, jobs: [{ id: 'a', title: 'A', status: 'done' }, { id: 'b', title: 'B', status: 'sealed' }] });
+
+    // Legacy 10-stage CSV (no Varnished column/values): Complete stays done, Basing stays basing, plus Varnished aliases
+    const legacyCsv = [
+      'Name,Status,Models',
+      'Old Complete Squad,Complete,5',
+      'Old Basing Hero,Basing,1',
+      'Sealed Tank,Sealed,1',
+      'Matte Unit,Matte,3'
+    ].join('\n');
+    const csvPlan = planCsvImport(legacyCsv, { matchByName: false });
+    return {
+      migrated,
+      merged: merged.merged.jobs.map(j => j.status).sort(),
+      csvStatuses: csvPlan.rows.map(r => [r.patch?.title, r.patch?.status])
+    };
   });
-  assert.deepEqual(out.migrated, ['base', 'basing', 'primed', 'unbuilt', 'done', 'unbuilt', 'base', 'shade', 'highlight',
-    'details', 'edge_highlight', 'edge_highlight', 'done', 'unbuilt', 'unbuilt']);
-  for (const s of out.merged) assert.ok(['unbuilt', 'built', 'primed', 'base', 'shade', 'highlight', 'details', 'edge_highlight', 'basing', 'done'].includes(s), s);
-  assert.ok(out.merged.includes('highlight'));
+  assert.deepEqual(out.migrated, [
+    'base', 'basing', 'primed', 'unbuilt', 'done', 'unbuilt', 'base', 'shade', 'highlight',
+    'details', 'edge_highlight', 'edge_highlight',
+    'varnished', 'varnished', 'varnished', 'varnished', 'varnished', 'varnished',
+    'done', 'unbuilt', 'unbuilt'
+  ]);
+  for (const s of out.merged) assert.ok(['unbuilt', 'built', 'primed', 'base', 'shade', 'highlight', 'details', 'edge_highlight', 'basing', 'varnished', 'done'].includes(s), s);
+  assert.ok(out.merged.includes('done'), 'existing Complete job stays Complete');
+  assert.ok(out.merged.includes('varnished'), 'sealed alias merges as varnished');
+  assert.deepEqual(out.csvStatuses, [
+    ['Old Complete Squad', 'done'],
+    ['Old Basing Hero', 'basing'],
+    ['Sealed Tank', 'varnished'],
+    ['Matte Unit', 'varnished']
+  ]);
   await context.close();
 });
 
