@@ -62,6 +62,15 @@ MiniPaint Studio tracks miniature painting projects and manages a paint inventor
 
 ## 2. Navigation, header & shortcuts
 
+**Welcome & guided tour**
+- **Welcome sheet** on a first visit only: it appears when the app finds no saved data on this device, so anyone with a saved paint inventory never sees it. It shows four feature tiles (Jobs & queue, Recipes, Paint rack, Focus desk), an offline/privacy note, a sign-off from Matthew, and three equal buttons:
+  - **Take the 1-minute tour**
+  - **Explore the sample army** (keeps the sample data)
+  - **Start with a clean slate**: clears the sample jobs, recipes, paints and achievements, keeps one "My Collection" folder, opens Paints, and offers Undo.
+- The sample data's achievements are recorded but not announced over the welcome.
+- **5-step tour**: dims the app and spotlights one tab per step, switching to it: Paints → Recipes → Home → Queue → Desk. Back / Next (or ← / →), Skip tour (or Escape), progress bar, focus kept inside the card, and the app's single-key shortcuts paused. Finishing returns Home. Replay it from Tools › Settings.
+- Automated browsers skip the welcome unless the URL has `?welcome=auto` (normal first-visit rule) or `?welcome=1` (always); `?welcome=0` never shows it.
+
 **Main views**
 - Home, Queue, Recipes & Mixes, Paint Rack, Tools, and Stats & Momentum.
 - On desktop (820 px and wider) they appear as tabs, including a Tools tab, and Stats & Momentum stays a tab. On phones there is a fixed bottom bar with six slots: Home, Queue, **Desk**, Recipes, Paints, **Tools**. Stats is not in the phone bar; open it with the 🏆 button in the header.
@@ -477,11 +486,12 @@ Most of these tools live on the **Tools** tab (a bottom-bar slot on phones, a ta
 | Plan a palette | Palette from Photo, Palette Generator |
 | Mix & blend | Mix Finder, Blend Ladder |
 | Your rack | Rack Map, Rack Audit |
-| Settings | Dry Times |
+| Settings | Dry Times, Take the tour |
 
 - 🎨 **Palette from Photo**: camera, gallery, paste, or job photo through the shared zoom/pan/crop viewport; k-means++ with white balance, glare removal, and backdrop exclusion; 3–6 paints with Complementary / Split-Complementary / Analogous / Triadic harmony labels, 60-30-10 roles, L* value check, owned-first `Owned` / `Mix` / `Buy?` badges, Save Palette, Make Recipe, + Shopping List, and Open in Generator.
 - 🎲 **Palette Generator**: from scratch or seeded from any saved palette or recipe; lock swatches with `L`, reroll unlocked with `Space`, apply Warmer / Cooler / Grimdark / Brighter / Higher Contrast variations, L* value check, owned-first matching, Save, Make Recipe, + Shopping List, and `#palette=` Link / QR sharing.
 - 💧 **Dry Times**: editable default dry minutes per paint type/technique, learned 25th-percentile times, and on-palette idle drop-off window.
+- 🧭 **Take the tour**: replays the 5-step guided tour (see Welcome & guided tour).
 - Saving a palette from Tools jumps to Recipes › Palettes. Saving a recipe from Mix Finder or Blend Ladder jumps to it in Recipes.
 - Recipe from Photo, Convert and the plain-language parser stay in Recipes (see the Recipes header **+ New** menu).
 

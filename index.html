@@ -995,6 +995,44 @@ button:disabled {
   }
 }
 
+/* ---------- First-visit welcome sheet ---------- */
+.welcome-sheet { display: flex; flex-direction: column; gap: 14px; }
+.welcome-lead { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
+.welcome-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.welcome-tile { background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+.welcome-tile strong { font-size: 14px; font-weight: 700; }
+.welcome-tile span { font-size: 12px; line-height: 1.4; color: #a3b1c6; }
+.welcome-fine { margin: 0; font-size: 12px; line-height: 1.45; color: #a3b1c6; }
+.welcome-sign { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid var(--border-subtle); font-size: 14px; color: var(--text-secondary); }
+.welcome-signature { font-family: 'Caveat', 'Segoe Script', 'Bradley Hand', 'Snell Roundhand', 'Brush Script MT', cursive; font-size: 24px; font-weight: 600; line-height: 1; color: var(--accent-text); }
+.welcome-actions { display: flex; flex-direction: column; gap: 8px; }
+.welcome-actions .btn { width: 100%; min-height: 48px; font-size: 15px; gap: 8px; }
+.welcome-actions .btn-primary { font-weight: 800; }
+.welcome-actions .btn-secondary { border-color: var(--border-strong); }
+
+/* ---------- Guided tour ---------- */
+.tour-root { position: fixed; inset: 0; z-index: 9000; }
+.tour-ring { position: fixed; border: 2px solid var(--accent); border-radius: 14px; box-shadow: 0 0 0 9999px rgba(2, 4, 10, 0.78); transition: left 0.25s ease, top 0.25s ease, width 0.25s ease, height 0.25s ease; pointer-events: none; }
+.tour-card { position: fixed; width: min(358px, calc(100vw - 32px)); box-sizing: border-box; background: var(--bg-elevated); border: 1px solid var(--border-strong); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45); }
+.tour-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tour-kicker { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-text); }
+.tour-skip { min-height: 44px; margin: -12px -8px -12px 0; padding: 0 8px; border: 0; background: transparent; color: #a3b1c6; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.tour-skip:hover { color: var(--text-primary); }
+.tour-card h2 { margin: 0; font-size: 20px; line-height: 1.25; font-weight: 800; }
+.tour-card p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
+.tour-bars { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; margin-top: 4px; }
+.tour-bars span { height: 4px; border-radius: 4px; background: var(--border-strong); }
+.tour-bars span.on { background: var(--accent); }
+.tour-actions { display: flex; gap: 8px; margin-top: 4px; }
+.tour-actions .btn { min-height: 46px; font-size: 14px; }
+.tour-back { flex: 1; }
+.tour-next { flex: 2; font-weight: 800; }
+.tour-back:disabled { opacity: 0.4; }
+.tour-arrow { position: absolute; width: 14px; height: 14px; background: var(--bg-elevated); transform: rotate(45deg); }
+.tour-arrow.down { bottom: -8px; border-right: 1px solid var(--border-strong); border-bottom: 1px solid var(--border-strong); }
+.tour-arrow.up { top: -8px; border-left: 1px solid var(--border-strong); border-top: 1px solid var(--border-strong); }
+@media (prefers-reduced-motion: reduce) { .tour-ring { transition: none; } }
+
 .modal-panel {
   background: var(--bg-surface);
   border: 1px solid var(--border-default);
@@ -11624,6 +11662,19 @@ function createSeedState() {
   });
 }
 
+// An empty workspace for people who want to start with their own paints
+// instead of the sample army. Keeps one folder, since the app needs at least one.
+function createBlankState() {
+  return migrateStateToV2({
+    folders: [{ id: 'fld_main', name: 'My Collection', targetPoints: 0 }],
+    paints: [],
+    recipes: [],
+    jobs: [],
+    shoppingExtras: [],
+    activeTimer: null
+  });
+}
+
 // ==========================================================================
 // Reactive Store Singleton
 // ==========================================================================
@@ -11677,6 +11728,8 @@ const store = {
   async init() {
     const { state: loaded, mode } = await loadPersistedState();
     this.storageMode = mode;
+    // Nothing saved on this device yet: a first visit (drives the welcome sheet).
+    this.isFirstRun = !loaded;
     if (loaded) {
       this.state = loaded;
     } else {
@@ -12265,7 +12318,7 @@ function bindMenuEvents() {
   });
 }
 
-  return { STATUS_FLOW, STATUS_LABELS, STOCK_LABELS, TECHNIQUES, store, esc, formatMinutes, formatHMS, createSeedState, toast, showModal, closeModal, confirmDialog, downloadFile, downloadDataUrl, UI_ICONS, menuHtml, menuItemsHtml, splitButtonHtml, segHtml, filterButtonHtml, filterChipsHtml, setViewActions, closeAllMenus, bindMenuEvents };
+  return { STATUS_FLOW, STATUS_LABELS, STOCK_LABELS, TECHNIQUES, store, esc, formatMinutes, formatHMS, createSeedState, createBlankState, toast, showModal, closeModal, confirmDialog, downloadFile, downloadDataUrl, UI_ICONS, menuHtml, menuItemsHtml, splitButtonHtml, segHtml, filterButtonHtml, filterChipsHtml, setViewActions, closeAllMenus, bindMenuEvents };
 })();
 
 // --- Module: src/state/timer.js ---
@@ -26641,7 +26694,10 @@ async function initAchievements() {
   if (fresh.length) await store.persist();
   markSeenAchievements();
   refreshAchievementBadges();
-  if (fresh.length) {
+  // On a first visit the welcome sheet takes the stage; the sample army's
+  // achievements are still recorded, just not announced over it.
+  const welcomeShowing = __modules['src/views/welcomeTour.js']?.shouldShowWelcome();
+  if (fresh.length && !welcomeShowing) {
     if (fresh.length <= 2 && !firstTime) celebrate(fresh);
     else achievementToast({
       icon: '🏆',
@@ -27307,6 +27363,232 @@ function renderStatsView() {
   return { renderStatsView, computeBacklogAnalytics };
 })();
 
+// --- Module: src/views/welcomeTour.js ---
+__modules['src/views/welcomeTour.js'] = (function () {
+// ==========================================================================
+// First-visit welcome sheet and the 5-step guided tour.
+// The welcome only appears when nothing was saved on this device before, so
+// anyone with a saved paint inventory never sees it. The tour can be replayed
+// from Tools › Settings.
+// ==========================================================================
+const { store, toast, showModal, closeModal, createBlankState } = __modules['src/state/store.js'];
+
+const WELCOME_ICONS = {
+  jobs: '<path d="M4 6h16M4 12h16M4 18h10"/>',
+  recipes: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>',
+  paints: '<circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M5 20v-4h14v4"/>',
+  desk: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',
+  play: '<path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/>',
+  grid: '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>'
+};
+const icon = (name, color, size = 24) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${WELCOME_ICONS[name]}</svg>`;
+
+const TOUR_STEPS = [
+  { tab: 'paints', label: 'Paints', targets: ['[data-nav-tab="paints"]'], title: 'Build your paint rack', body: 'Add the paints you own from the built-in catalog and mark each one In stock, Low or Out. Paints a recipe needs that you are missing go on your Shopping list.' },
+  { tab: 'recipes', label: 'Recipes', targets: ['[data-nav-tab="recipes"]'], title: 'Save your recipes', body: 'Build a scheme step by step, or use Paste / write recipe to drop in text from a forum comment. You can start from a photo too.' },
+  { tab: 'catalog', label: 'Home', targets: ['[data-nav-tab="catalog"]'], title: 'Add your paint jobs', body: 'Tap + New Job for each unit or model, apply a recipe, and move it from Box to Done as you work.' },
+  { tab: 'queue', label: 'Queue', targets: ['[data-nav-tab="queue"]'], title: 'Line up what’s next', body: 'Add jobs to the Queue and order them with ↑ / ↓. The top job is Up Next. Short on time? Tap I have X min to plan a quick session.' },
+  { tab: null, label: 'Desk', targets: ['#btn-open-desk-mobile', '#btn-open-desk-top'], title: 'Paint at the Desk', body: 'Focus mode shows one step at a time with a timer. Tap Done · Next to move on, and dry-time alerts tell you when a layer is ready.' }
+];
+
+// ---------------------------------------------------------------- Welcome
+
+function welcomeParam() {
+  try { return new URLSearchParams(location.search).get('welcome'); } catch { return null; }
+}
+
+// ?welcome=1 always shows it, ?welcome=0 never does, and ?welcome=auto applies
+// the normal first-visit rule even in an automated browser (used by tests).
+function shouldShowWelcome() {
+  const param = welcomeParam();
+  if (param === '0') return false;
+  if (param === '1') return true;
+  if (!store.isFirstRun) return false;
+  if (navigator.webdriver && param !== 'auto') return false;
+  return true;
+}
+
+function maybeShowWelcome() {
+  if (!shouldShowWelcome()) return false;
+  // Something else (a shared recipe link, for example) already opened a dialog.
+  if (!document.getElementById('modal-root').classList.contains('hidden')) return false;
+  openWelcome();
+  return true;
+}
+
+function openWelcome() {
+  showModal('Welcome to MiniPaint Studio', `
+    <div class="welcome-sheet">
+      <p class="welcome-lead">Your hobby desk, organised. Track every model from box to done, and keep your recipes and paints in one place.</p>
+      <div class="welcome-tiles">
+        <div class="welcome-tile">${icon('jobs', '#fcd34d')}<strong>Jobs &amp; queue</strong><span>Follow each model from Box to Done and line up what’s next.</span></div>
+        <div class="welcome-tile">${icon('recipes', '#6ee7b7')}<strong>Recipes</strong><span>Save step-by-step schemes, even from a forum post or photo.</span></div>
+        <div class="welcome-tile">${icon('paints', '#7dd3fc')}<strong>Paint rack</strong><span>Know what you own. Missing paints land on your shopping list.</span></div>
+        <div class="welcome-tile">${icon('desk', '#fda4af')}<strong>Focus desk</strong><span>One step at a time, with a timer and dry-time alerts.</span></div>
+      </div>
+      <p class="welcome-fine">Works offline. Everything stays on this device unless you turn on sync.</p>
+      <div class="welcome-sign"><span>Thanks and enjoy painting.</span><span class="welcome-signature">– Matthew</span></div>
+      <div class="welcome-actions">
+        <button id="welcome-tour-btn" type="button" class="btn btn-primary">${icon('play', 'currentColor', 18)}Take the 1-minute tour</button>
+        <button id="welcome-sample-btn" type="button" class="btn btn-secondary">${icon('grid', '#fcd34d', 18)}Explore the sample army</button>
+        <button id="welcome-clean-btn" type="button" class="btn btn-secondary">${icon('plus', '#fcd34d', 18)}Start with a clean slate</button>
+      </div>
+    </div>
+  `);
+  document.getElementById('welcome-tour-btn').addEventListener('click', () => { closeModal(); startTour(); });
+  document.getElementById('welcome-sample-btn').addEventListener('click', closeModal);
+  document.getElementById('welcome-clean-btn').addEventListener('click', startClean);
+  setTimeout(() => document.getElementById('welcome-tour-btn')?.focus(), 30);
+}
+
+async function startClean() {
+  closeModal();
+  store.pushUndo('Cleared the sample data');
+  store.state = createBlankState();
+  await store.persist();
+  store.notify();
+  store.navigate?.('paints');
+  toast('Clean slate ready. Start by adding the paints you own.', 'success', { onUndo: () => store.popUndo() });
+}
+
+// ---------------------------------------------------------------- Tour
+
+let tour = null;
+
+function visibleTarget(selectors) {
+  for (const sel of selectors) {
+    for (const el of document.querySelectorAll(sel)) {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden') return el;
+    }
+  }
+  return null;
+}
+
+function startTour(startAt = 0) {
+  endTour(false);
+  const root = document.createElement('div');
+  root.id = 'tour-root';
+  root.className = 'tour-root';
+  root.innerHTML = `
+    <div class="tour-ring" aria-hidden="true"></div>
+    <div class="tour-card" role="dialog" aria-modal="true" aria-labelledby="tour-title" aria-describedby="tour-body">
+      <div class="tour-top">
+        <span class="tour-kicker" id="tour-kicker"></span>
+        <button type="button" class="tour-skip" id="tour-skip">Skip tour</button>
+      </div>
+      <h2 id="tour-title"></h2>
+      <p id="tour-body"></p>
+      <div class="tour-bars" aria-hidden="true">${TOUR_STEPS.map(() => '<span></span>').join('')}</div>
+      <div class="tour-actions">
+        <button type="button" class="btn btn-secondary tour-back" id="tour-back">Back</button>
+        <button type="button" class="btn btn-primary tour-next" id="tour-next">Next</button>
+      </div>
+      <div class="tour-arrow" aria-hidden="true"></div>
+    </div>`;
+  document.body.appendChild(root);
+  tour = { root, index: startAt, returnFocus: document.activeElement };
+  root.querySelector('#tour-skip').addEventListener('click', () => endTour(true, 'skip'));
+  root.querySelector('#tour-back').addEventListener('click', () => showStep(tour.index - 1));
+  root.querySelector('#tour-next').addEventListener('click', () => {
+    if (tour.index >= TOUR_STEPS.length - 1) endTour(true, 'finish');
+    else showStep(tour.index + 1);
+  });
+  tour.onResize = () => positionTour();
+  tour.onKey = onTourKey;
+  window.addEventListener('resize', tour.onResize);
+  window.addEventListener('keydown', tour.onKey, true);
+  showStep(startAt);
+}
+
+function showStep(i) {
+  if (!tour) return;
+  tour.index = Math.max(0, Math.min(TOUR_STEPS.length - 1, i));
+  const step = TOUR_STEPS[tour.index];
+  if (step.tab) store.navigate?.(step.tab);
+  const { root } = tour;
+  root.dataset.step = String(tour.index + 1);
+  root.querySelector('#tour-kicker').textContent = `Step ${tour.index + 1} of ${TOUR_STEPS.length} · ${step.label}`;
+  root.querySelector('#tour-title').textContent = step.title;
+  root.querySelector('#tour-body').textContent = step.body;
+  root.querySelectorAll('.tour-bars span').forEach((b, k) => b.classList.toggle('on', k <= tour.index));
+  root.querySelector('#tour-back').disabled = tour.index === 0;
+  const next = root.querySelector('#tour-next');
+  next.textContent = tour.index === TOUR_STEPS.length - 1 ? 'Finish' : 'Next';
+  requestAnimationFrame(() => { positionTour(); next.focus(); });
+}
+
+function positionTour() {
+  if (!tour) return;
+  const { root } = tour;
+  const ring = root.querySelector('.tour-ring');
+  const card = root.querySelector('.tour-card');
+  const arrow = root.querySelector('.tour-arrow');
+  const target = visibleTarget(TOUR_STEPS[tour.index].targets);
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const cw = card.offsetWidth, ch = card.offsetHeight;
+  if (!target) {
+    ring.style.cssText = `left:${vw / 2}px; top:${vh / 2}px; width:0; height:0; border-width:0;`;
+    card.style.left = `${Math.max(16, (vw - cw) / 2)}px`;
+    card.style.top = `${Math.max(16, (vh - ch) / 2)}px`;
+    card.style.bottom = 'auto';
+    arrow.style.display = 'none';
+    return;
+  }
+  const r = target.getBoundingClientRect();
+  const pad = 4;
+  ring.style.cssText = `left:${r.left - pad}px; top:${r.top - pad}px; width:${r.width + pad * 2}px; height:${r.height + pad * 2}px;`;
+  const center = r.left + r.width / 2;
+  const left = Math.max(16, Math.min(vw - 16 - cw, center - cw / 2));
+  card.style.left = `${left}px`;
+  const below = r.top + r.height / 2 < vh / 2;
+  if (below) {
+    card.style.top = `${r.bottom + pad + 14}px`;
+    card.style.bottom = 'auto';
+  } else {
+    card.style.top = 'auto';
+    card.style.bottom = `${vh - r.top + pad + 14}px`;
+  }
+  arrow.style.display = '';
+  arrow.className = `tour-arrow ${below ? 'up' : 'down'}`;
+  arrow.style.left = `${Math.max(14, Math.min(cw - 28, center - left - 7))}px`;
+}
+
+function onTourKey(e) {
+  if (!tour) return;
+  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); endTour(true, 'skip'); return; }
+  if (e.key === 'Tab') {
+    const focusables = [...tour.root.querySelectorAll('button:not(:disabled)')];
+    const idx = focusables.indexOf(document.activeElement);
+    const nextIdx = e.shiftKey ? (idx <= 0 ? focusables.length - 1 : idx - 1) : (idx + 1) % focusables.length;
+    e.preventDefault();
+    e.stopPropagation();
+    focusables[nextIdx]?.focus();
+    return;
+  }
+  if (e.key === 'ArrowRight') { e.preventDefault(); tour.root.querySelector('#tour-next').click(); }
+  else if (e.key === 'ArrowLeft' && tour.index > 0) { e.preventDefault(); showStep(tour.index - 1); }
+  // Keep the app's single-key shortcuts (N, D, T, /) from firing behind the tour.
+  if (e.key !== 'Enter' && e.key !== ' ') e.stopPropagation();
+}
+
+function endTour(navigateHome = true, reason = null) {
+  if (!tour) return;
+  window.removeEventListener('resize', tour.onResize);
+  window.removeEventListener('keydown', tour.onKey, true);
+  tour.root.remove();
+  const returnFocus = tour.returnFocus;
+  tour = null;
+  if (navigateHome) store.navigate?.('catalog');
+  if (reason === 'finish') toast('You’re all set. Replay the tour any time from Tools › Settings.', 'success');
+  else if (reason === 'skip') toast('Tour skipped. You can replay it from Tools › Settings.', 'info');
+  if (returnFocus && document.contains(returnFocus)) returnFocus.focus?.();
+}
+
+return { maybeShowWelcome, openWelcome, startTour, endTour, shouldShowWelcome, TOUR_STEPS };
+})();
+
 // --- Module: src/app.js ---
 __modules['src/views/toolsView.js'] = (function () {
 // ==========================================================================
@@ -27322,7 +27604,8 @@ const TOOL_ICONS = {
   ladder: '<rect x="4" y="4" width="4" height="16" rx="1"/><rect x="10" y="4" width="4" height="16" rx="1"/><rect x="16" y="4" width="4" height="16" rx="1"/>',
   grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   check: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8 12 3 3 5-6"/>',
-  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  compass: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>'
 };
 
 // tint: [background, icon colour]
@@ -27340,7 +27623,8 @@ const TOOL_SECTIONS = [
     { id: 'tool-rack-audit', name: 'Rack Audit', desc: 'Walk your shelf and confirm what you really own.', icon: 'check', tint: ['rgba(16,185,129,0.14)', '#6ee7b7'] }
   ] },
   { label: 'Settings', tools: [
-    { id: 'tool-dry-times', name: 'Dry Times', desc: 'Default dry times between steps and the palette idle timeout.', icon: 'clock', tint: ['rgba(148,163,184,0.14)', '#cbd5e1'] }
+    { id: 'tool-dry-times', name: 'Dry Times', desc: 'Default dry times between steps and the palette idle timeout.', icon: 'clock', tint: ['rgba(148,163,184,0.14)', '#cbd5e1'] },
+    { id: 'tool-tour', name: 'Take the tour', desc: 'A quick 5-step walk through the app, from your paints to the Desk.', icon: 'compass', tint: ['rgba(245,158,11,0.14)', '#fcd34d'] }
   ] }
 ];
 
@@ -27380,6 +27664,7 @@ function renderToolsView() {
   on('tool-rack-map', () => __modules['src/views/rackMap.js'].openRackMapModal());
   on('tool-rack-audit', () => __modules['src/views/rackAudit.js'].openRackAudit());
   on('tool-dry-times', () => __modules['src/views/recipesView.js'].openDryTimeSettingsModal());
+  on('tool-tour', () => __modules['src/views/welcomeTour.js'].startTour());
 }
 
 return { renderToolsView, TOOL_SECTIONS };
@@ -28459,6 +28744,7 @@ async function bootstrap() {
   };
   await handleSharedHash();
   window.addEventListener('hashchange', handleSharedHash);
+  __modules['src/views/welcomeTour.js'].maybeShowWelcome();
 }
 
 bootstrap();
