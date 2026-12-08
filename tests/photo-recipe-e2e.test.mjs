@@ -91,6 +91,7 @@ function getRecipe(page, name) {
 test('Recipe from Photo: white balance, two parts, detailed mode, saved with a thumbnail', async () => {
   const { context, page, errors } = await openApp();
   await page.click('[data-nav-tab="recipes"]');
+  await page.click('.split-btn [data-menu-toggle]');
   await page.click('#btn-photo-recipe');
   await page.setInputFiles('#pw-file', PHOTO);
   await page.waitForSelector('#pw-canvas');
@@ -149,6 +150,7 @@ test('Recipe from Photo: white balance, two parts, detailed mode, saved with a t
 test('Convert to My Paints: preset uses owned paints, brand + slider change results, buy goes to shopping list only on tap', async () => {
   const { context, page, errors } = await openApp();
   await page.click('[data-nav-tab="recipes"]');
+  await page.click('.split-btn [data-menu-toggle]');
   await page.click('#btn-preset-recipes');
   await page.click('[data-convert-preset="pre_blood_angels"]');
   await page.waitForSelector('#cv-root');
@@ -210,6 +212,7 @@ test('Preset loading still works after the refactor', async () => {
   const { context, page, errors } = await openApp();
   await page.click('[data-nav-tab="recipes"]');
   const before = await page.evaluate(() => window.__modules['src/state/store.js'].store.state.recipes.length);
+  await page.click('.split-btn [data-menu-toggle]');
   await page.click('#btn-preset-recipes');
   await page.click('[data-load-preset="pre_black_templars"]');
   await page.waitForSelector('#modal-root.hidden', { state: 'attached' });
@@ -277,6 +280,7 @@ test('Phone: a screenshot is trimmed to the photo, and the part tools work in th
   });
   writeFileSync(shot, Buffer.from(b64, 'base64'));
   await page.locator('[data-nav-tab="recipes"]:visible').first().click();
+  await page.click('.split-btn [data-menu-toggle]');
   await page.click('#btn-photo-recipe');
   await page.setInputFiles('#pw-file', shot);
   await page.waitForSelector('#pw-canvas');

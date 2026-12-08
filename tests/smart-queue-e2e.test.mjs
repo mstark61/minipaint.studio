@@ -77,8 +77,8 @@ test('multi-job Desk tray from Queue, auto concurrent dry timers surviving reloa
   assert.ok(survived >= 2, `expected >= 2 dry timers to survive reload, got ${survived}`);
 
   // Check per-step dry override input & Dry Times settings modal in Recipes tab
-  await page.locator('[data-nav-tab="recipes"]').first().click();
-  await page.locator('#btn-dry-settings').click();
+  await page.locator('[data-nav-tab="tools"]:visible').first().click();
+  await page.locator('#tool-dry-times').click();
   await page.locator('#dry-settings-form').waitFor();
   await page.locator('#dry-cancel-btn').click();
 

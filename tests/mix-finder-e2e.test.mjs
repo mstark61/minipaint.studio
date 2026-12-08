@@ -101,7 +101,8 @@ test('search finds a known mix again, respects max paints, and stays fast', asyn
 
 test('Mix Finder on an iPhone-sized screen: hex target, paint search, save as recipe', async () => {
   const { page, errors, context } = await openRecipes({ width: 390, height: 844 });
-  await page.click('#btn-mix-finder');
+  await page.locator('[data-nav-tab="tools"]:visible').first().click();
+  await page.click('#tool-mix-finder');
   await page.waitForSelector('#mf-root');
   await page.fill('#mf-hex', '#5E8A9C');
   await page.waitForFunction(() => document.querySelectorAll('.mf-card').length >= 2);
@@ -147,7 +148,8 @@ test('Mix Finder samples a target color from a photo', async () => {
     x.fillStyle = '#2E6FB0'; x.fillRect(100, 0, 100, 100);
     return c.toDataURL('image/png').split(',')[1];
   });
-  await page.click('#btn-mix-finder');
+  await page.locator('[data-nav-tab="tools"]:visible').first().click();
+  await page.click('#tool-mix-finder');
   await page.waitForSelector('#mf-root');
   await page.locator('[data-mf-source="photo"]').click();
   await page.setInputFiles('#mf-photo-in', { name: 'mini.png', mimeType: 'image/png', buffer: Buffer.from(b64, 'base64') });

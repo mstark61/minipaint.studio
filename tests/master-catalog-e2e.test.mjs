@@ -44,7 +44,7 @@ async function scrollToEnd(page) {
 
 test('Show all reveals every catalog paint on an iPhone-sized screen', async () => {
   const { page, errors, context } = await openCatalog({ width: 390, height: 844 });
-  const total = await page.evaluate(() => document.querySelector('[data-paint-subtab="master"]').textContent.match(/\((\d+)\)/)[1]).then(Number);
+  const total = await page.evaluate(() => document.querySelector('[data-paint-subtab="master"]').dataset.count).then(Number);
   assert.ok(total > 90, `catalog has ${total} paints`);
   assert.equal(await cardCount(page), 90, 'first page is capped at 90');
 
@@ -125,7 +125,7 @@ for (const [label, viewport] of [['iPhone', { width: 390, height: 844 }], ['desk
       if (showAll) await page.locator('#btn-master-show-all').click();
       await page.evaluate(() => window.scrollTo(0, 2000));
       await page.waitForTimeout(300);
-      const rackBefore = await page.evaluate(() => document.querySelector('[data-paint-subtab="rack"]').textContent.match(/\((\d+)\)/)[1]).then(Number);
+      const rackBefore = await page.evaluate(() => document.querySelector('[data-paint-subtab="rack"]').dataset.count).then(Number);
       await startWatching(page);
 
       // First add with no toast on screen, then a second while it shows,
@@ -144,7 +144,7 @@ for (const [label, viewport] of [['iPhone', { width: 390, height: 844 }], ['desk
 
       assert.deepEqual(await page.evaluate(() => window.__jumps), [], 'page never moved');
       assert.ok(await page.evaluate(() => window.__grid === document.getElementById('master-grid')), 'list was not rebuilt');
-      const rackAfter = await page.evaluate(() => document.querySelector('[data-paint-subtab="rack"]').textContent.match(/\((\d+)\)/)[1]).then(Number);
+      const rackAfter = await page.evaluate(() => document.querySelector('[data-paint-subtab="rack"]').dataset.count).then(Number);
       assert.equal(rackAfter, rackBefore + 3, 'three paints added, rack count updated');
       assert.deepEqual(errors, []);
       await context.close();
@@ -158,11 +158,11 @@ test('+ Shop updates the card in place and the store run count', async () => {
   await page.waitForTimeout(200);
   await startWatching(page);
   const card = await cardOf(await midScreenRackButton(page));
-  const before = await page.evaluate(() => document.querySelector('[data-paint-subtab="shopping"]').textContent.match(/\((\d+)\)/)[1]).then(Number);
+  const before = await page.evaluate(() => document.querySelector('[data-paint-subtab="shopping"]').dataset.count).then(Number);
   await card.locator('[data-add-master-shop]').click();
   await page.waitForTimeout(150);
   assert.match(await card.textContent(), /On List/);
-  const after = await page.evaluate(() => document.querySelector('[data-paint-subtab="shopping"]').textContent.match(/\((\d+)\)/)[1]).then(Number);
+  const after = await page.evaluate(() => document.querySelector('[data-paint-subtab="shopping"]').dataset.count).then(Number);
   assert.equal(after, before + 1);
   assert.deepEqual(await page.evaluate(() => window.__jumps), []);
   assert.deepEqual(errors, []);

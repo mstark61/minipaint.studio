@@ -67,7 +67,7 @@ test('Paint Rack Coverage Map & Duplicate Detector: inspect cells, add gap to sh
   const { page, errors, context } = await openApp();
 
   await page.locator('[data-nav-tab="paints"]:visible').first().click();
-  await page.waitForSelector('#btn-rack-map');
+  await page.locator('#view-actions [data-menu-toggle]').click();
   await page.locator('#btn-rack-map').click();
   await page.waitForSelector('.rack-map-grid');
 
