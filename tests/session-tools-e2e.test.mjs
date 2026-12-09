@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { createServer } from 'node:http';
 import { INDEX_HTML } from './load-engine.mjs';
 
 const require = createRequire(import.meta.url);
@@ -18,11 +18,26 @@ writeFileSync(testHtml, readFileSync(INDEX_HTML, 'utf8').replace(
   'const __modules = Object.create(null);',
   'const __modules = Object.create(null); window.__modules = __modules;'
 ));
-const APP_URL = pathToFileURL(testHtml).href;
-
+// Serve the page over http rather than file://: headless Chromium can drop a
+// file:// page's localStorage when it reloads, which loses the session-tools
+// state these reload tests depend on.
+let APP_URL;
+let server;
 let browser;
-before(async () => { browser = await chromium.launch(); });
-after(async () => { await browser?.close(); });
+before(async () => {
+  const html = readFileSync(testHtml);
+  server = createServer((req, res) => {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(html);
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  APP_URL = `http://127.0.0.1:${server.address().port}/index.html`;
+  browser = await chromium.launch();
+});
+after(async () => {
+  await browser?.close();
+  await new Promise(resolve => server ? server.close(resolve) : resolve());
+});
 
 test('Quick session: Home button, Up Next plan, Focus card, countdown survives reload, time-up logs and stops', async () => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
