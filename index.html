@@ -2355,7 +2355,7 @@ body.ra-open { overflow: hidden; }
         <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h10"/></svg>
         <span>Queue</span>
       </button>
-      <button id="btn-open-desk-mobile" type="button" class="mobile-nav-btn" style="color:var(--accent-text);">
+      <button id="btn-open-desk-mobile" type="button" class="mobile-nav-btn">
         <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>
         <span>Focus</span>
       </button>
@@ -16430,6 +16430,7 @@ async function openDeskMode(jobId = null, opts = {}) {
     store.deskState.stepIdx = firstUnchecked >= 0 ? firstUnchecked : 0;
   }
   store.deskState.open = true;
+  document.getElementById('btn-open-desk-mobile')?.classList.add('active');
 
   await acquireWakeLock();
   renderDeskOverlay();
@@ -16445,6 +16446,7 @@ async function closeDeskMode() {
   const sq = __modules['src/state/smartQueue.js'];
   if (store.deskState.jobId) sq.setDeskStepForJob(store.deskState.jobId, store.deskState.stepIdx);
   store.deskState.open = false;
+  document.getElementById('btn-open-desk-mobile')?.classList.remove('active');
   stopVoiceIfRunning();
   await releaseWakeLock();
   const root = document.getElementById('desk-overlay-root');
