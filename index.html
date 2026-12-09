@@ -24036,7 +24036,9 @@ function openMassAddModal() {
   });
 
   renderPreview();
-  setTimeout(() => linesEl.focus(), 50);
+  // Focus the list box, unless the user (or a slow device's queued taps) already
+  // moved into another field: stealing focus then sends their typing to the list.
+  setTimeout(() => { if (!form.contains(document.activeElement)) linesEl.focus(); }, 50);
 }
 
 // --------------------------------------------------------------------------
