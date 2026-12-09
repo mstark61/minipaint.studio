@@ -768,7 +768,7 @@ All recipe tools share an **owned-first matching engine**:
 
 - The **Hobby Score** is the total of your unlocked points, out of a maximum of 4,005.
 - Example achievements:
-  - Fresh Paint up to Apocalypse (1 to 1,000 minis painted).
+  - Fresh Paint up to Apocalypse (1 to 250 minis painted).
   - By the Book (every recipe step checked on a finished job).
   - Rainbow Warrior (6 or more colors on a finished job).
   - Full Toolkit (all 12 techniques used).
