@@ -25275,14 +25275,14 @@ function openJobModal(jobId) {
       <div class="panel-inset stack-sm">
         <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
           <h4 style="font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-secondary);">
-            Recipes, Batch Matrix & Palette
+            Recipes &amp; Batch Matrix
           </h4>
           <div style="display:flex; gap:6px;">
             ${flatSteps.length && modelCount > 1 ? `
               <button type="button" data-jm-viewmode="checklist" class="btn btn-sm ${jobModalMatrixTab === 'checklist' ? 'btn-soft' : 'btn-secondary'}">Checklist</button>
               <button type="button" data-jm-viewmode="matrix" class="btn btn-sm ${jobModalMatrixTab === 'matrix' ? 'btn-soft' : 'btn-secondary'}">Batch Matrix (${modelCount})</button>
             ` : ''}
-            <button id="jm-pick-paints" type="button" class="btn btn-sm btn-soft">+ Select Paints</button>
+            <button id="jm-pick-paints" type="button" class="btn btn-sm btn-secondary" title="Link or unlink paints for this job">🎨 Paints (${paints.length})</button>
           </div>
         </div>
 
@@ -25312,32 +25312,6 @@ function openJobModal(jobId) {
             : renderStepChecklistHtml(job, flatSteps)
         ) : ''}
 
-        <!-- Linked Paints List -->
-        <div class="stack-sm" style="padding-top:4px;">
-          <p style="font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Linked Palette (${paints.length})</p>
-          ${paints.length ? `
-            <div class="form-grid-2">
-              ${paints.map(p => `
-                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 10px; border-radius:10px; background:var(--bg-surface); border:1px solid var(--border-subtle);">
-                  <div style="display:flex; align-items:center; gap:8px; min-width:0;">
-                    <span class="swatch-dot" style="background:${esc(p.hex)};"></span>
-                    <div style="min-width:0;">
-                      <p class="truncate" style="font-size:12px; font-weight:600;">${esc(p.name)}</p>
-                      <p class="truncate" style="font-size:10.5px; color:var(--text-muted);">${esc(p.brand)}</p>
-                    </div>
-                  </div>
-                  <div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
-                    ${p.stock === 'out'
-                      ? `<button type="button" data-equiv-paint="${esc(p.id)}" class="badge stock-out" title="Find in-stock substitute">Out · ⇄</button>`
-                      : `<span class="badge stock-${p.stock}">${STOCK_LABELS[p.stock]}</span>`
-                    }
-                    <button type="button" data-remove-job-paint="${esc(p.id)}" style="color:var(--text-muted); padding:0 3px;">✕</button>
-                  </div>
-                </div>
-              `).join('')}
-            </div>
-          ` : `<p style="font-size:12px; color:var(--text-muted);">No paints linked yet.</p>`}
-        </div>
       </div>
 
       <!-- Sub-Assemblies & Magnetization -->
