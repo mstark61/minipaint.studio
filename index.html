@@ -26610,9 +26610,6 @@ const ACHIEVEMENTS = [
   { id: 'step_batch_10', cat: 'time',    tier: 'silver', icon: '📐', name: 'Batch Benchmarker',    desc: 'Measure a batch step across 10 or more models.',                       target: 10,  value: c => c.maxSampledBatch },
   { id: 'mini_20',       cat: 'time',    tier: 'bronze', icon: '⚡', name: 'Twenty-Minute Hero',   desc: 'Log 5 quick painting sessions of 25 minutes or less.',                 target: 5,   value: c => c.shortSessions },
   { id: 'mini_25',       cat: 'time',    tier: 'silver', icon: '🏃', name: 'Micro-Session Master', desc: 'Log 25 quick painting sessions of 25 minutes or less.',                target: 25,  value: c => c.shortSessions },
-  { id: 'pomo_first',    cat: 'time',    tier: 'bronze', icon: '🍅', name: 'First Pomodoro',       desc: 'Complete and log your first Pomodoro work block.',                     target: 1,   value: c => c.pomoSessions },
-  { id: 'pomo_10',       cat: 'time',    tier: 'silver', icon: '🍅', name: 'Pomodoro Rhythm',      desc: 'Complete 10 Pomodoro work blocks.',                                    target: 10,  value: c => c.pomoSessions },
-  { id: 'pomo_50',       cat: 'time',    tier: 'gold',   icon: '🍅', name: 'Pomodoro Master',      desc: 'Complete 50 Pomodoro work blocks.',                                    target: 50,  value: c => c.pomoSessions },
   { id: 'varnish_1',     cat: 'jobs',    tier: 'bronze', icon: '🛡️', name: 'Sealed & Protected',   desc: 'Reach the Varnished stage on a paint job.',                            target: 1,   value: c => c.varnishedJobs },
   { id: 'varnish_10',    cat: 'jobs',    tier: 'silver', icon: '✨', name: 'Matte Coat Veteran',   desc: 'Have 10 paint jobs reach the Varnished stage.',                        target: 10,  value: c => c.varnishedJobs },
   { id: 'dry_override',  cat: 'recipes', tier: 'bronze', icon: '💧', name: 'Dry Time Tuner',       desc: 'Set a custom dry-time override on a recipe step.',                     target: 1,   value: c => c.dryOverrides },
@@ -26821,13 +26818,11 @@ function buildContext(state) {
   c.maxSampledBatch = allSamples.reduce((m, s) => Math.max(m, Number(s.modelCount) || 1), 0);
 
   c.shortSessions = 0;
-  c.pomoSessions = 0;
   const jobsByDay = new Map();
   for (const j of jobs) {
     for (const tl of j.timeLogs || []) {
       const m = Number(tl.minutes) || 0;
       if (m > 0 && m <= 25) c.shortSessions++;
-      if (tl.source === 'pomodoro' || /pomodoro/i.test(String(tl.note || ''))) c.pomoSessions++;
       if (tl.date && m > 0) {
         const dk = String(tl.date).slice(0, 10);
         if (!jobsByDay.has(dk)) jobsByDay.set(dk, new Set());
