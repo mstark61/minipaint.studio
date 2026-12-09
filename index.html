@@ -515,6 +515,20 @@ button:disabled {
   margin-left: 4px;
 }
 
+.btn-sub {
+  flex-direction: column;
+  gap: 1px;
+  min-height: 52px;
+  padding: 6px 14px;
+  white-space: normal;
+  text-align: center;
+}
+.btn-sub small {
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.8;
+}
+
 .btn-soft {
   background: var(--accent-soft);
   border: 1px solid var(--accent-border);
@@ -28300,9 +28314,6 @@ async function openBackupSyncModal() {
           <p style="font-size:13px;"><strong>Active Storage:</strong> ${esc(store.storageMode)} <span class="v2-pill">Standalone v3</span></p>
           <span class="pill-meta">${store.state.jobs.length} Jobs · ${store.state.paints.length} Paints · ${store.state.recipes.length} Recipes</span>
         </div>
-        <p style="font-size:12px; color:var(--text-muted);">
-          100% standalone &amp; serverless: all data lives locally in your browser and can be synced across devices via a <strong>Linked Sync File</strong> or a portable <code>.json</code> sync file.
-        </p>
         <p id="sync-status-line" style="font-size:12px; color:${hasUnsyncedChanges(store.state) ? 'var(--sky)' : 'var(--text-secondary)'};">
           ${(() => {
             const st = readSyncStatus();
@@ -28313,15 +28324,15 @@ async function openBackupSyncModal() {
         </p>
       </div>
 
-      <!-- 1. File System Sync (Local / Cloud-Synced Folder) -->
+      <!-- 1. File System Sync (Local / Cloud-Synced Folder): desktop Chrome/Edge only -->
+      ${fsSupported ? `
       <div class="card card-pad stack-sm">
         <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
           <h4 style="font-size:13.5px; font-weight:700;">📁 Linked Sync File (Local / Synced Folder)</h4>
           ${handle ? `<span class="badge stock-in_stock">Linked: ${esc(handle.name)}</span>` : `<span class="pill-meta">No Sign-In Needed</span>`}
         </div>
 
-        ${fsSupported ? (
-          handle ? `
+        ${handle ? `
             <p style="font-size:12px; color:var(--text-secondary);">Directly reading &amp; writing <strong>${esc(handle.name)}</strong> on disk (great for a synced local, iCloud, or Dropbox folder). <strong>Sync Now</strong> pulls in changes from your other devices (you review them first), then saves everything back to the file.</p>
             ${store.linkedFileNeedsPermission && !store.linkedFileBehind ? `<p style="font-size:12px; color:var(--sky); padding:8px 10px; border-radius:8px; background:var(--sky-soft); border:1px solid var(--sky-border);">Your browser needs your OK to use this file again after a restart. Click <strong>Sync Now</strong> and allow access.</p>` : ''}
             ${store.linkedFileBehind ? `<p style="font-size:12px; color:var(--sky); padding:8px 10px; border-radius:8px; background:var(--sky-soft); border:1px solid var(--sky-border);">This file has changes from another device. Auto-save is paused so they aren't overwritten. Click <strong>Sync Now</strong> to review them.</p>` : ''}
@@ -28339,29 +28350,26 @@ async function openBackupSyncModal() {
               <button id="fs-create-link-btn" type="button" class="btn btn-sm btn-soft">+ Create New Sync File</button>
               <button id="fs-open-link-btn" type="button" class="btn btn-sm btn-secondary">Link Existing .json File</button>
             </div>
-          `
-        ) : `
-          <p style="font-size:12px; color:var(--text-muted);">Direct folder linking requires desktop Chrome/Edge. On iPhone, iPad, Safari and Firefox, sync through iCloud Drive with the <strong>Sync File</strong> buttons below.</p>
-        `}
+          `}
       </div>
+      ` : ''}
 
       <!-- 2. Universal JSON Export / Smart Merge / Full Replace -->
       <div class="card card-pad stack-sm">
         <h4 style="font-size:13.5px; font-weight:700;">📦 Sync File &amp; Backup (.json)</h4>
         <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap:8px;">
-          <button id="bk-export-sync-json" type="button" class="btn btn-primary">${canShareSyncFile() ? '⬆ Save to Files / iCloud' : '⬇ Save Sync File (.json)'}</button>
-          <label class="btn btn-soft" style="cursor:pointer;">
+          <button id="bk-export-sync-json" type="button" class="btn btn-primary btn-sub"><span>${canShareSyncFile() ? '⬆ Save to Files / iCloud' : '⬇ Save Sync File (.json)'}</span><small>Send your latest work to the sync file</small></button>
+          <label class="btn btn-soft btn-sub" style="cursor:pointer;">
             <span>⇄ Smart Merge File(s)</span>
+            <small>Bring in changes from your other devices</small>
             <input id="bk-merge-json" type="file" accept=".json,application/json" multiple class="hidden" />
           </label>
-          <label class="btn btn-secondary" style="cursor:pointer;">
+          <label class="btn btn-secondary btn-sub" style="cursor:pointer;">
             <span>↻ Replace State (.json)</span>
+            <small>Overwrite this device with a file</small>
             <input id="bk-replace-json" type="file" accept=".json,application/json" class="hidden" />
           </label>
         </div>
-        <p style="font-size:11.5px; color:var(--text-muted);">
-          Works offline on every browser &amp; OS: save <code>minipaint_studio_sync.json</code> to your device or cloud storage, then <strong>Smart Merge</strong> on another device without overwriting progress.
-        </p>
         <details style="font-size:12px; color:var(--text-secondary);">
           <summary style="cursor:pointer; font-weight:600;">How to sync with iCloud Drive (no account needed)</summary>
           <ol style="margin:8px 0 0 18px; display:grid; gap:4px;">
@@ -28373,6 +28381,17 @@ async function openBackupSyncModal() {
           </ol>
         </details>
       </div>
+
+      ${fsSupported ? '' : `
+      <!-- Linked Sync File is unavailable in this browser: compact note -->
+      <div class="card card-pad stack-sm" style="opacity:0.55;">
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+          <h4 style="font-size:13.5px; font-weight:700;">📁 Linked Sync File</h4>
+          <span class="pill-meta">Chrome / Edge on a computer</span>
+        </div>
+        <p style="font-size:12px; color:var(--text-muted);">Auto-sync isn't available in this browser.</p>
+      </div>
+      `}
 
       <!-- 4. Rolling Local Snapshots -->
       <div class="card card-pad stack-sm">
@@ -28400,6 +28419,12 @@ async function openBackupSyncModal() {
         <span style="font-size:12px; color:var(--text-muted);">Want a fresh v3 demo workspace?</span>
         <button id="bk-reset-seed" type="button" class="btn btn-sm btn-danger">Reset to Sample Data</button>
       </div>
+
+      <!-- Support -->
+      <p style="text-align:center; font-size:12px; color:var(--text-muted);">
+        Enjoying MiniPaint Studio?
+        <a href="https://ko-fi.com/1s22s22p2" target="_blank" rel="noopener noreferrer" style="color:var(--accent-text); font-weight:600; text-decoration:none;">☕ Buy me a coffee on Ko-fi</a>
+      </p>
     </div>
   `);
 
