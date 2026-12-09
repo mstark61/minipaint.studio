@@ -1486,14 +1486,7 @@ button:disabled {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  max-height: calc(100vh - 200px);
-  overflow-y: auto;
   padding-right: 2px;
-}
-@media (max-width: 960px) {
-  .recipe-list-col {
-    max-height: none;
-  }
 }
 
 .recipe-list-card {
@@ -21934,7 +21927,6 @@ function renderRecipeSourceHtml(rec) {
 function renderStudioEditorHtml(rec, profiles) {
   const defaultPaintId = store.state.paints[0]?.id || '';
   const timeEst = store.estimateRecipeTime(rec, profiles);
-  const partTimeById = new Map(timeEst.parts.map(p => [p.sectionId, p]));
   return `
     <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; padding-bottom:10px; border-bottom:1px solid var(--border-subtle);">
       <div style="flex:1; min-width:220px;" class="stack-sm">
@@ -21991,7 +21983,6 @@ function renderStudioEditorHtml(rec, profiles) {
       ${(rec.sections || []).map((sec, sIdx) => {
         const isCollapsed = studioCollapsedSecs.has(sec.id);
         const steps = sec.steps || [];
-        const pTime = partTimeById.get(sec.id);
         return `
           <div class="panel-inset stack-sm">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
@@ -22000,7 +21991,6 @@ function renderStudioEditorHtml(rec, profiles) {
                 <input data-studio-sec-name="${sIdx}" value="${esc(sec.partName)}" placeholder="Part / Area (e.g., Main Armor)" class="input input-sm" style="font-weight:700;" />
               </div>
               <div style="display:flex; align-items:center; gap:6px;">
-                ${pTime && steps.length ? `<span class="pill-meta" title="${esc(pTime.confidenceLabel)}">~${esc(formatStepMin(pTime.perModelMin))}/mdl</span>` : ''}
                 <span class="pill-meta">${steps.length} step(s)</span>
                 <button type="button" data-studio-del-sec="${sIdx}" class="btn btn-sm btn-ghost" style="color:var(--rose); min-height:26px; padding:0 8px;">Remove</button>
               </div>
