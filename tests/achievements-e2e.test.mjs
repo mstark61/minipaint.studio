@@ -165,7 +165,7 @@ test('smart merge unions unlocks from both devices and keeps the earliest time',
   await context.close();
 });
 
-test('Phase 1-5 achievements (124 total, 4,090 max Hobby Score) unlock accurately', async () => {
+test('Phase 1-5 achievements (121 total, 4,005 max Hobby Score) unlock accurately', async () => {
   const context = await browser.newContext();
   const { page, errors } = await boot(context);
   const res = await page.evaluate(() => {
@@ -201,9 +201,9 @@ test('Phase 1-5 achievements (124 total, 4,090 max Hobby Score) unlock accuratel
     const r = computeAchievements({ folders: [], paints: [{ id: 'p1', brand: 'B', name: 'P1', hex: '#0000ff', stock: 'in_stock' }], recipes, jobs, palettes, achievements: [] });
     return { total: ACHIEVEMENTS.length, maxScore: r.maxScore, met: r.list.filter(a => a.met).map(a => a.def.id) };
   });
-  assert.equal(res.total, 124);
-  assert.equal(res.maxScore, 4090);
-  for (const id of ['step_first', 'step_25', 'step_100', 'step_tech_5', 'step_batch_10', 'mini_20', 'pomo_first', 'varnish_1', 'dry_override', 'juggler_2', 'queue_5', 'color_runner', 'photo_crop', 'pal_first', 'pal_5', 'pal_photo', 'pal_theorist', 'pal_to_recipe']) {
+  assert.equal(res.total, 121);
+  assert.equal(res.maxScore, 4005);
+  for (const id of ['step_first', 'step_25', 'step_100', 'step_tech_5', 'step_batch_10', 'mini_20', 'varnish_1', 'dry_override', 'juggler_2', 'queue_5', 'color_runner', 'photo_crop', 'pal_first', 'pal_5', 'pal_photo', 'pal_theorist', 'pal_to_recipe']) {
     assert.ok(res.met.includes(id), `expected achievement ${id} to unlock`);
   }
   assert.deepEqual(errors, []);

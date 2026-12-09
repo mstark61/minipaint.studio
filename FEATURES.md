@@ -83,7 +83,7 @@ MiniPaint Studio tracks miniature painting projects and manages a paint inventor
 - Storage/sync status text line. The line shows the linked file name and messages such as "Synced 5m ago", "Unsynced changes", "Changes to review" or "Tap Sync to reconnect". It is hidden on phones and still shown on desktop.
 - A live timer pill appears while a timer runs: "Job · HH:MM:SS", with Focus/Desk and Log buttons.
 - A live countdown / Pomodoro pill appears when a fixed-window session or Pomodoro is active, showing time left and quick Skip Break / Clear buttons.
-- Global buttons: Focus (Desk Mode), 🏆 (opens the Stats screen, where the achievements summary has a **View all** button; shows an x/124 count), and Sync/Backup.
+- Global buttons: Focus (Desk Mode), 🏆 (opens the Stats screen, where the achievements summary has a **View all** button; shows an x/121 count), and Sync/Backup.
 - The Sync button is an icon. A dot on it means there are unsynced changes, and it lights up when something needs your attention.
 - Each screen adds its own buttons to the header:
   - **Home**: **+ New Job** with a ▾ menu (New Job, Mass Add, Import / export CSV).
@@ -743,7 +743,7 @@ All recipe tools share an **owned-first matching engine**:
 
 ## 16. Achievements
 
-- **124 achievements in 9 categories**:
+- **121 achievements in 9 categories**:
 
 | Category | Count |
 |---|---|
@@ -752,7 +752,7 @@ All recipe tools share an **owned-first matching engine**:
 | Color & Paints | 17 |
 | Recipes & Mixes | 19 |
 | Paint Rack | 11 |
-| Time at the Desk | 22 |
+| Time at the Desk | 19 |
 | Streaks | 8 |
 | Photos | 9 |
 | Armies & Points | 9 |
@@ -761,19 +761,19 @@ All recipe tools share an **owned-first matching engine**:
 
 | Tier | Points each | Achievements |
 |---|---|---|
-| Bronze | 10 | 44 |
-| Silver | 25 | 40 |
-| Gold | 50 | 27 |
+| Bronze | 10 | 43 |
+| Silver | 25 | 39 |
+| Gold | 50 | 26 |
 | Platinum | 100 | 13 |
 
-- The **Hobby Score** is the total of your unlocked points, out of a maximum of 4,090.
+- The **Hobby Score** is the total of your unlocked points, out of a maximum of 4,005.
 - Example achievements:
-  - Fresh Paint up to Apocalypse (1 to 1,000 minis painted).
+  - Fresh Paint up to Apocalypse (1 to 250 minis painted).
   - By the Book (every recipe step checked on a finished job).
   - Rainbow Warrior (6 or more colors on a finished job).
   - Full Toolkit (all 12 techniques used).
   - Snapshot Scheme, Brand Switcher and Smooth Operator (using the photo, convert and Blend Ladder tools).
-  - Time Lord (100 step time samples), Twenty-Minute Hero (5 quick sessions ≤25 min), Pomodoro Master (50 Pomodoro blocks).
+  - Time Lord (100 step time samples), Twenty-Minute Hero (5 quick sessions ≤25 min).
   - Sealed & Protected (varnishing a job), Juggler (2+ jobs in one day), Color Runner (one paint across 5+ jobs).
   - Close-Up Specialist (pre-analysis photo crop), Color Theorist (all 4 harmonies saved), Palette Alchemist (turning a saved palette into a recipe).
   - Full Spectrum (a paint in all 12 hue slices).

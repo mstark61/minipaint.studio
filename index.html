@@ -1486,14 +1486,7 @@ button:disabled {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  max-height: calc(100vh - 200px);
-  overflow-y: auto;
   padding-right: 2px;
-}
-@media (max-width: 960px) {
-  .recipe-list-col {
-    max-height: none;
-  }
 }
 
 .recipe-list-card {
@@ -21934,7 +21927,6 @@ function renderRecipeSourceHtml(rec) {
 function renderStudioEditorHtml(rec, profiles) {
   const defaultPaintId = store.state.paints[0]?.id || '';
   const timeEst = store.estimateRecipeTime(rec, profiles);
-  const partTimeById = new Map(timeEst.parts.map(p => [p.sectionId, p]));
   return `
     <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; padding-bottom:10px; border-bottom:1px solid var(--border-subtle);">
       <div style="flex:1; min-width:220px;" class="stack-sm">
@@ -21991,7 +21983,6 @@ function renderStudioEditorHtml(rec, profiles) {
       ${(rec.sections || []).map((sec, sIdx) => {
         const isCollapsed = studioCollapsedSecs.has(sec.id);
         const steps = sec.steps || [];
-        const pTime = partTimeById.get(sec.id);
         return `
           <div class="panel-inset stack-sm">
             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
@@ -22000,7 +21991,6 @@ function renderStudioEditorHtml(rec, profiles) {
                 <input data-studio-sec-name="${sIdx}" value="${esc(sec.partName)}" placeholder="Part / Area (e.g., Main Armor)" class="input input-sm" style="font-weight:700;" />
               </div>
               <div style="display:flex; align-items:center; gap:6px;">
-                ${pTime && steps.length ? `<span class="pill-meta" title="${esc(pTime.confidenceLabel)}">~${esc(formatStepMin(pTime.perModelMin))}/mdl</span>` : ''}
                 <span class="pill-meta">${steps.length} step(s)</span>
                 <button type="button" data-studio-del-sec="${sIdx}" class="btn btn-sm btn-ghost" style="color:var(--rose); min-height:26px; padding:0 8px;">Remove</button>
               </div>
@@ -26491,9 +26481,9 @@ const ACHIEVEMENTS = [
   { id: 'paint_25',  cat: 'painting', tier: 'silver',   icon: '🎖️', name: 'Company Commander',  desc: 'Finish 25 minis.',                            target: 25,   value: c => c.modelsDone },
   { id: 'paint_50',  cat: 'painting', tier: 'silver',   icon: '⚔️', name: 'Warband',            desc: 'Finish 50 minis.',                            target: 50,   value: c => c.modelsDone },
   { id: 'paint_100', cat: 'painting', tier: 'gold',     icon: '💯', name: 'Centurion',          desc: 'Finish 100 minis.',                           target: 100,  value: c => c.modelsDone },
-  { id: 'paint_250', cat: 'painting', tier: 'gold',     icon: '🏛️', name: 'Legion',             desc: 'Finish 250 minis.',                           target: 250,  value: c => c.modelsDone },
-  { id: 'paint_500', cat: 'painting', tier: 'platinum', icon: '👑', name: 'Grand Army',         desc: 'Finish 500 minis.',                           target: 500,  value: c => c.modelsDone },
-  { id: 'paint_1000', cat: 'painting', tier: 'platinum', icon: '🌌', name: 'Apocalypse',        desc: 'Finish 1,000 minis.',                         target: 1000, value: c => c.modelsDone },
+  { id: 'paint_250', cat: 'painting', tier: 'gold',     icon: '🏛️', name: 'Legion',             desc: 'Finish 150 minis.',                           target: 150,  value: c => c.modelsDone },
+  { id: 'paint_500', cat: 'painting', tier: 'platinum', icon: '👑', name: 'Grand Army',         desc: 'Finish 200 minis.',                           target: 200,  value: c => c.modelsDone },
+  { id: 'paint_1000', cat: 'painting', tier: 'platinum', icon: '🌌', name: 'Apocalypse',        desc: 'Finish 250 minis.',                           target: 250,  value: c => c.modelsDone },
   { id: 'paint_horde', cat: 'painting', tier: 'gold',   icon: '🐝', name: 'Horde Mode',         desc: 'Finish a single job of 20 or more models.',   target: 20,   value: c => c.maxDoneJobModels },
 
   // Paint jobs
@@ -26610,9 +26600,6 @@ const ACHIEVEMENTS = [
   { id: 'step_batch_10', cat: 'time',    tier: 'silver', icon: '📐', name: 'Batch Benchmarker',    desc: 'Measure a batch step across 10 or more models.',                       target: 10,  value: c => c.maxSampledBatch },
   { id: 'mini_20',       cat: 'time',    tier: 'bronze', icon: '⚡', name: 'Twenty-Minute Hero',   desc: 'Log 5 quick painting sessions of 25 minutes or less.',                 target: 5,   value: c => c.shortSessions },
   { id: 'mini_25',       cat: 'time',    tier: 'silver', icon: '🏃', name: 'Micro-Session Master', desc: 'Log 25 quick painting sessions of 25 minutes or less.',                target: 25,  value: c => c.shortSessions },
-  { id: 'pomo_first',    cat: 'time',    tier: 'bronze', icon: '🍅', name: 'First Pomodoro',       desc: 'Complete and log your first Pomodoro work block.',                     target: 1,   value: c => c.pomoSessions },
-  { id: 'pomo_10',       cat: 'time',    tier: 'silver', icon: '🍅', name: 'Pomodoro Rhythm',      desc: 'Complete 10 Pomodoro work blocks.',                                    target: 10,  value: c => c.pomoSessions },
-  { id: 'pomo_50',       cat: 'time',    tier: 'gold',   icon: '🍅', name: 'Pomodoro Master',      desc: 'Complete 50 Pomodoro work blocks.',                                    target: 50,  value: c => c.pomoSessions },
   { id: 'varnish_1',     cat: 'jobs',    tier: 'bronze', icon: '🛡️', name: 'Sealed & Protected',   desc: 'Reach the Varnished stage on a paint job.',                            target: 1,   value: c => c.varnishedJobs },
   { id: 'varnish_10',    cat: 'jobs',    tier: 'silver', icon: '✨', name: 'Matte Coat Veteran',   desc: 'Have 10 paint jobs reach the Varnished stage.',                        target: 10,  value: c => c.varnishedJobs },
   { id: 'dry_override',  cat: 'recipes', tier: 'bronze', icon: '💧', name: 'Dry Time Tuner',       desc: 'Set a custom dry-time override on a recipe step.',                     target: 1,   value: c => c.dryOverrides },
@@ -26821,13 +26808,11 @@ function buildContext(state) {
   c.maxSampledBatch = allSamples.reduce((m, s) => Math.max(m, Number(s.modelCount) || 1), 0);
 
   c.shortSessions = 0;
-  c.pomoSessions = 0;
   const jobsByDay = new Map();
   for (const j of jobs) {
     for (const tl of j.timeLogs || []) {
       const m = Number(tl.minutes) || 0;
       if (m > 0 && m <= 25) c.shortSessions++;
-      if (tl.source === 'pomodoro' || /pomodoro/i.test(String(tl.note || ''))) c.pomoSessions++;
       if (tl.date && m > 0) {
         const dk = String(tl.date).slice(0, 10);
         if (!jobsByDay.has(dk)) jobsByDay.set(dk, new Set());
