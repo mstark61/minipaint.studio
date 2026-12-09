@@ -348,6 +348,44 @@ button:disabled {
   position: relative;
 }
 
+.jm-more {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  background: var(--bg-inset);
+}
+.jm-more > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.jm-more > summary::-webkit-details-marker { display: none; }
+.jm-more > summary::before {
+  content: '▸';
+  color: var(--text-muted);
+  font-size: 11px;
+  transition: transform 0.15s;
+}
+.jm-more[open] > summary::before { transform: rotate(90deg); }
+.jm-more[open] .jm-more-summary { display: none; }
+.jm-more-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+.jm-more-summary {
+  font-size: 12px;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
 .mobile-nav-btn.active {
   color: var(--accent-hover);
 }
@@ -25117,6 +25155,19 @@ function openNewJobModal() {
 // Full Paint Job Detail Studio Modal
 // ==========================================================================
 let jobModalMatrixTab = 'checklist'; // 'checklist' | 'matrix'
+let jobModalDetailsOpen = false; // 'More details' fold in the job modal
+
+// One-line preview of the folded job fields, e.g. "40K / Space Marines · 5 models · 80 pts · 3 tags"
+function jobDetailsSummary(job) {
+  const n = Math.max(1, job.modelCount || 1);
+  const tags = (job.tags || []).length;
+  return [
+    store.getFolderName(job.folderId),
+    `${n} model${n === 1 ? '' : 's'}`,
+    job.points ? `${job.points} pts` : '',
+    tags ? `${tags} tag${tags === 1 ? '' : 's'}` : ''
+  ].filter(Boolean).join(' · ');
+}
 
 function openJobModal(jobId) {
   const job = store.state.jobs.find(j => j.id === jobId);
@@ -25163,40 +25214,47 @@ function openJobModal(jobId) {
         }
       </div>
 
-      <!-- Core Metadata -->
-      <div class="form-grid-4">
+      <!-- Core fields: Title and Status always visible -->
+      <div class="form-grid-2">
         <div>
-          <label class="field-label">Status</label>
+          <label class="field-label" for="jm-title">Project Title</label>
+          <input id="jm-title" value="${esc(job.title)}" class="input input-sm" />
+        </div>
+        <div>
+          <label class="field-label" for="jm-status">Status</label>
           <select id="jm-status" class="select select-sm">
             ${STATUS_FLOW.map(s => `<option value="${s}" ${job.status === s ? 'selected' : ''}>${STATUS_LABELS[s]}</option>`).join('')}
           </select>
         </div>
-        <div>
-          <label class="field-label">Folder</label>
-          <select id="jm-folder" class="select select-sm">
-            ${store.state.folders.map(f => `<option value="${esc(f.id)}" ${job.folderId === f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}
-          </select>
-        </div>
-        <div>
-          <label class="field-label" for="jm-count">Models</label>
-          <input id="jm-count" type="number" min="1" inputmode="numeric" value="${modelCount}" title="Number of models" class="input input-sm mono" />
-        </div>
-        <div>
-          <label class="field-label">Army Points (pts)</label>
-          <input id="jm-points" type="number" min="0" value="${job.points || 0}" class="input input-sm mono" />
-        </div>
       </div>
 
-      <div class="form-grid-2">
-        <div>
-          <label class="field-label">Project Title</label>
-          <input id="jm-title" value="${esc(job.title)}" class="input input-sm" />
+      <!-- Rarely changed fields, folded away -->
+      <details id="jm-more-details" class="jm-more" ${jobModalDetailsOpen ? 'open' : ''}>
+        <summary>
+          <span class="jm-more-label">More details</span>
+          <span id="jm-more-summary" class="jm-more-summary">${esc(jobDetailsSummary(job))}</span>
+        </summary>
+        <div class="form-grid-2" style="margin-top:10px;">
+          <div>
+            <label class="field-label" for="jm-folder">Folder</label>
+            <select id="jm-folder" class="select select-sm">
+              ${store.state.folders.map(f => `<option value="${esc(f.id)}" ${job.folderId === f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="jm-tags">Keywords / Tags</label>
+            <input id="jm-tags" value="${esc((job.tags || []).join(', '))}" placeholder="infantry, ultramarines" class="input input-sm" />
+          </div>
+          <div>
+            <label class="field-label" for="jm-count">Models</label>
+            <input id="jm-count" type="number" min="1" inputmode="numeric" value="${modelCount}" title="Number of models" class="input input-sm mono" />
+          </div>
+          <div>
+            <label class="field-label" for="jm-points">Army Points (pts)</label>
+            <input id="jm-points" type="number" min="0" inputmode="numeric" value="${job.points || 0}" class="input input-sm mono" />
+          </div>
         </div>
-        <div>
-          <label class="field-label">Keywords / Tags</label>
-          <input id="jm-tags" value="${esc((job.tags || []).join(', '))}" placeholder="infantry, ultramarines" class="input input-sm" />
-        </div>
-      </div>
+      </details>
 
       <!-- Time Tracking -->
       <div class="panel-inset stack-sm">
@@ -25492,9 +25550,13 @@ function bindJobModalEvents(job) {
   const saveField = async fn => {
     fn();
     job.updatedAt = Date.now();
+    const sum = document.getElementById('jm-more-summary');
+    if (sum) sum.textContent = jobDetailsSummary(job);
     await store.persist();
     store.notify();
   };
+
+  document.getElementById('jm-more-details')?.addEventListener('toggle', e => { jobModalDetailsOpen = e.target.open; });
 
   document.getElementById('jm-status').addEventListener('change', e => saveField(() => {
     job.status = e.target.value;

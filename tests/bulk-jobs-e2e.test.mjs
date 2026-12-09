@@ -239,6 +239,8 @@ test('job type is gone: old saves load without it, details show only Models, siz
   assert.ok(out.est);
 
   await page.locator('[data-open-job]').first().click();
+  // Models sits in the folded "More details" section of the job modal
+  await page.locator('#jm-more-details > summary').click();
   await page.locator('#jm-count').waitFor();
   assert.equal(await page.locator('#jm-type').count(), 0);
   await page.locator('#jm-count').fill('7');
