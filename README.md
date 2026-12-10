@@ -20,7 +20,7 @@ Files saved by older versions still merge safely: anything without timestamps is
 
 ## Recipe from a photo
 
-On the **Recipes & Mixes** tab, tap **📷 From Photo** (or **📷 Build Recipe from This Photo** in a job's Photo Studio). Take a picture with your phone, pick a saved photo, or paste a screenshot.
+On the **Recipes & Mixes** tab, open **+ New ▾** and choose **From a photo** (or **📷 Build Recipe from This Photo** in a job's Photo Studio). Take a picture with your phone, pick a saved photo, or paste a screenshot.
 
 1. Optionally tap something white or grey (a base rim, primer, a grey card) so the app can correct the photo's color cast. Box art and edited photos especially benefit.
 2. Tap the middle of each painted part, or tap one of the main-color chips. The app outlines the part and reads its real shadow, midtone and highlight from the photo.
@@ -36,21 +36,21 @@ Everything runs in your browser. Photos are never uploaded anywhere.
 
 ## Blend Ladder
 
-Tap **🎚 Blend Ladder**, pick a dark paint and a light one (or let it suggest one), and optionally a middle paint. It builds a 3 to 7 step ladder using simple wet-palette ratios like 2:1, spaced evenly in color, and tells you when a paint you already own matches a mixed step. Save it as a new recipe or add it to an existing one.
+On the **Tools** tab, tap **Blend Ladder**, pick a dark paint and a light one (or let it suggest one), and optionally a middle paint. It builds a 3 to 7 step ladder using simple wet-palette ratios like 2:1, spaced evenly in color, and tells you when a paint you already own matches a mixed step. Save it as a new recipe or add it to an existing one.
 
 ## Mix Finder
 
-Tap **🎯 Mix Finder** in Recipes and set a target color: use the color picker, type a hex code, search any paint in the catalog (handy for paints you don't own), tap a spot on a photo, or use the screen eyedropper on desktop Chrome/Edge. It tries mixes of 2 to 5 of your in-stock base and layer paints in small part ratios (like 3 : 1 : 1) and shows the best few with the target and predicted mix side by side, a match score (CIEDE2000 ΔE), and tips such as "add the black last". Mixing is predicted with a pigment model (spectral reflectance + Kubelka-Munk, data from spectral.js, MIT) rather than averaging RGB, so blue and yellow make green. It's a starting point: test a small mix on your palette. Save any result as a recipe step.
+On the **Tools** tab, tap **Mix Finder** and set a target color: use the color picker, type a hex code, search any paint in the catalog (handy for paints you don't own), tap a spot on a photo, or use the screen eyedropper on desktop Chrome/Edge. It tries mixes of 2 to 5 of your in-stock base and layer paints in small part ratios (like 3 : 1 : 1) and shows the best few with the target and predicted mix side by side, a match score (CIEDE2000 ΔE), and tips such as "add the black last". Mixing is predicted with a pigment model (spectral reflectance + Kubelka-Munk, data from spectral.js, MIT) rather than averaging RGB, so blue and yellow make green. It's a starting point: test a small mix on your palette. Save any result as a recipe step.
 
 ## Rack Audit & Rack Map
 
-On the **Paint Rack**, tap **✅ Rack Audit** to go through your paints one at a time and tap (or swipe) **In stock**, **Low** or **Out**. You can stop and resume, and the summary lets you undo everything. Paints marked Out go on your Shopping List.
+On the **Tools** tab (or the **⋯** menu on **Paint Rack**), tap **Rack Audit** to go through your paints one at a time and tap (or swipe) **In stock**, **Low** or **Out**. You can stop and resume, and the summary lets you undo everything. Paints marked Out go on your Shopping List.
 
-Tap **🎨 Rack Map** to see your owned paints plotted on a **Hue × Lightness Coverage Map** (tap any empty gap cell for Master Catalog suggestions you can add straight to your shopping list) and a **Near-Duplicates** tab that flags perceptually close paints within the same finish family using CIEDE2000.
+Tap **Rack Map** (same places) to see your owned paints plotted on a **Hue × Lightness Coverage Map** (tap any empty gap cell for Master Catalog suggestions you can add straight to your shopping list) and a **Near-Duplicates** tab that flags perceptually close paints within the same finish family using CIEDE2000.
 
 ## Session Prep ("Pull These Paints")
 
-Inside any paint job (or from **At the Desk** Focus Mode), tap **🧰 Pull Paints** to get a consolidated checklist of every bottle needed for the remaining steps, grouped by brand or finish. Check bottles off as you pull them onto your desk, and swap any **Low** or **Out** paint to your closest owned in-stock equivalent in one tap.
+Inside any paint job (or from **Focus**), tap **🧰 Pull Paints** to get a consolidated checklist of every bottle needed for the remaining steps, grouped by brand or finish. Check bottles off as you pull them onto your desk, and swap any **Low** or **Out** paint to your closest owned in-stock equivalent in one tap.
 
 ## Photo Studio Contrast & Value Analyzer
 
@@ -65,7 +65,7 @@ On any recipe in **Recipes & Mixes**:
 
 ## Achievements
 
-Tap the 🏆 in the header (or **View all** on Stats & Momentum) to see 100 video-game style achievements in nine categories: minis painted, paint jobs, colors, recipes, paint rack, time, streaks, photos and armies. Each is Bronze, Silver, Gold or Platinum and adds to your Hobby Score. They are worked out from the data the app already keeps, so past work counts: the first time the app opens with this feature, everything you have already earned unlocks at once. New unlocks pop up as you paint. Once earned, an achievement stays earned, and unlocks sync between devices with Smart Merge (the earliest unlock date wins). A few are secret until you find them.
+Tap the 🏆 in the header (or **View all** on Stats & Momentum) to see 121 video-game style achievements in nine categories: minis painted, paint jobs, colors, recipes, paint rack, time, streaks, photos and armies. Each is Bronze, Silver, Gold or Platinum and adds to your Hobby Score. They are worked out from the data the app already keeps, so past work counts: the first time the app opens with this feature, everything you have already earned unlocks at once. New unlocks pop up as you paint. Once earned, an achievement stays earned, and unlocks sync between devices with Smart Merge (the earliest unlock date wins). A few are secret until you find them.
 
 ## Tests
 
@@ -73,13 +73,13 @@ The app stays a single self-contained `index.html`. Tests live in `tests/` and l
 
 ```
 cd tests
-node --test sync-engine.test.mjs photo-palette.test.mjs feature-pack.test.mjs   # unit tests, no install needed
+npm test                                          # unit tests, no install needed
 npm install && npx playwright install chromium
-node --test sync-e2e.test.mjs                    # two simulated devices in a real browser
-node --test photo-recipe-e2e.test.mjs            # photo recipes and conversions in a real browser
-node --test paint-tools-e2e.test.mjs rack-audit-e2e.test.mjs   # Blend Ladder, Rack Audit
-node --test mix-finder-e2e.test.mjs                             # Mix Finder
-node --test feature-pack-e2e.test.mjs            # Pull Paints, Rack Map, Photo Analyzer, Backlog, QR/Print
+npm run test:e2e                                  # every in-browser (*-e2e) test
+npm run test:all                                  # everything
+node --test mix-finder-e2e.test.mjs               # or any single file
 ```
+
+GitHub Actions runs the same tests on every push to `main` and every pull request.
 
 Have fun.

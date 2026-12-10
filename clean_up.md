@@ -127,12 +127,94 @@ You can also revert the clean-up commit on this branch. The original Pomodoro te
 
 ---
 
-## Still open (found in the audit, not yet done)
+## 2026-12-10 (part 2) — Dead code, orphaned handlers, CSS, tests and docs
 
-- Orphaned click handlers whose buttons no longer exist: `data-remove-job-paint`, `data-open-timebox`, `data-edit-recipe`, `data-export-recipe`, `data-badge-paints`.
-- Dead functions and constants: `shiftHex`, `DEF_BY_ID`, `JOB_STATUS_KEYS`, `deltaEHex`, `ensureMeta`.
-- About 11 lines of unused CSS (`.pw-step-row`, `.bulk-toolbar-btns`, `.filter-sheet-opts`, `--purple*`) and 6 ids nothing refers to.
-- CI skips `recipe-delete-e2e` and `welcome-tour-e2e`, and `tests/package.json` `test:e2e` lists only the sync tests.
-- `palette-tools-e2e.test.mjs` imports `playwright` differently from the other tests. It fails where `tests/node_modules` isn't installed, though CI installs it.
-- The README is out of date (achievement count, where the tools live, "At the Desk").
-- `index.html` has a wrong module marker: it says `src/app.js` above `toolsView.js`.
+- **Base commit (before):** `2081f12` "Remove Pomodoro and purge backup/ folder" (line numbers below are from this commit)
+- **Branch / PR:** `claude/kind-albattani-srictn`, PR #38
+- **Tests:** all 118 unit and in-browser tests pass (`cd tests && npm run test:all`).
+
+### 1. Old recipe editor removed (`openRecipeModal`, about 316 lines)
+
+- **What:** `openRecipeModal` in `src/views/recipesView.js` (base lines 22514–22833). This was the old "New Paint & Mix Recipe" / "Edit Paint Recipe" pop-up.
+- **Why:** the Recipes Studio (2-column editor) replaced it. Its only caller was the `[data-edit-recipe]` click handler, and no button in the app has emitted `data-edit-recipe` since the Studio rebuild (commit `6191a1f`). Nothing could open it.
+- **Also removed:** its export, and the `openRecipeModal` import in `src/app.js`.
+- **If something breaks:** you'd see "openRecipeModal is not defined" in the console from some path I missed. `grep -n openRecipeModal index.html` should find nothing. To restore: `git show 2081f12:index.html` and copy the function back.
+
+### 2. Orphaned click handlers removed
+
+Each of these waited for a button that no longer exists anywhere in the app.
+
+| Handler | Base line | Button was removed in |
+|---|---|---|
+| `[data-remove-job-paint]` (remove a paint from a job) | 28557 | #35 (Linked Palette list removed). Paints are now linked and unlinked with the 🎨 Paints picker |
+| `[data-open-timebox]` | 28410 | #32 (Desk → Focus). The Quick session modal still opens from its own buttons, `T` and voice |
+| `[data-edit-recipe]` | 28449 | Recipes Studio rebuild (`6191a1f`) |
+| `[data-export-recipe]` | 21856 | #12. Single-recipe JSON export still works from the Share / QR modal (`exportSingleRecipeJson` is kept) |
+| `[data-badge-paints]` badge update, plus the now-unused `computeShoppingList()` call | 27719 | Paint Rack rename (`430c802`) |
+
+### 3. Dead functions and constants removed
+
+| Name | Module | Base line | Notes |
+|---|---|---|---|
+| `deltaEHex` | `src/utils/color.js` | 6321 | Exported; no caller anywhere, tests included |
+| `ensureMeta` | `src/sync/engine.js` | 8692 | Exported; no caller. The sync engine uses `normalizeMeta` / `stampChanges` instead |
+| `JOB_STATUS_KEYS` | `src/db/storage.js` | 9260 | Never read. The list of status keys is kept in the comment above `JOB_STATUS_ALIASES` |
+| `shiftHex` | `src/views/schemeTools.js` | 14870 | Never called |
+| `DEF_BY_ID` | `src/views/achievementsView.js` | 26349 | Never read |
+
+**Unused imports removed** (names a module imported but never used):
+- `uid` in `store.js`
+- `normalizeHex` in `photoRecipe.js`
+- `labToHex` in `rackMap.js`
+- `STOCK_LABELS` in `catalogView.js`
+- `renderPaintsView` and `openAchievementsModal` in `app.js`
+
+The functions themselves still exist and are used elsewhere.
+
+**Kept on purpose** (used only by tests, but they're the tested core of their features): `growRegion`, `cropImageRgba`, `estimateJobStepTotal`, `generateRankedPlans`.
+
+### 4. Unused CSS and ids removed
+
+- **CSS classes:**
+  - `.pw-step-row` / `.pw-step-label` (base lines 1632, 1638, 1641, 1642). Line 1632 was shared with `.cv-row`, which stays.
+  - `.bulk-toolbar-btns` (2050, 2080, 2081).
+  - `.filter-sheet-opts` (2279).
+- **CSS variables:** `--purple`, `--purple-soft`, `--purple-border` (57–59).
+- **Ids that nothing referred to:** `desk-color-run-banner`, `rack-count-note`, `pf-stock` (the select keeps `name="stock"`), `pg-harmony-label`, `studio-wrap`, `tools-hub`. Only the `id` attribute was dropped; each element and its classes stay.
+- **If something looks off:** a layout change in the Recipe-from-Photo wizard rows, the Mass Add toolbar or the filter sheet would point here, but none of these classes appeared anywhere in the markup.
+
+### 5. Code comments fixed
+
+- The module marker above `toolsView.js` wrongly said `src/app.js` (base line 27567). It now says `src/views/toolsView.js`, and `src/app.js` has its own marker.
+- The mobile nav comment "6-slot with Desk Mode" now says "with Focus".
+
+### 6. Tests and CI
+
+- `.github/workflows/tests.yml` now also runs `recipe-delete-e2e.test.mjs` and `welcome-tour-e2e.test.mjs`. CI previously skipped them.
+- `tests/package.json`:
+  - `test:e2e` now runs all 17 `*-e2e` files (it only ran the 2 sync tests).
+  - `test:all` was rebuilt from the same lists.
+  - The redundant `test:photo-e2e` and `test:achievements` scripts were removed; use `node --test <file>` for a single file.
+- `tests/palette-tools-e2e.test.mjs` now loads Playwright with `createRequire`, like every other test. Its `import ... from 'playwright'` failed wherever Playwright wasn't installed in `tests/node_modules`.
+
+### 7. Docs
+
+- `README.md`:
+  - Blend Ladder, Mix Finder, Rack Audit and Rack Map now point to the **Tools** tab.
+  - "From a photo" is now under **+ New ▾**.
+  - "At the Desk" is now "Focus".
+  - The achievement count is now 121, not 100.
+  - The Tests section now uses the npm scripts.
+- `FEATURES.md`: replaced "+ Select Paints" with "🎨 Paints (N)" and removed the "Linked Palette" line, both changed in #35.
+- **Correction to part 1 and the audit:** the achievement total is **121**, not 124.
+
+### Not done (decided against)
+
+- **Renaming the "Desk" ids and code names** (`deskMode.js`, `desk-*` ids, `data-launch-desk`) to "Focus": about 195 references, and tests depend on the ids. It's churn with no change for users.
+- **Trimming export lists:** names exported but used only inside their own module. That's harmless noise, and some are reached by tests through `window.__modules`.
+
+---
+
+## Still open
+
+Nothing from the 2026-12-10 audit is left open. See "Not done (decided against)" above.

@@ -54,10 +54,6 @@
   --sky-soft: rgba(56, 189, 248, 0.14);
   --sky-border: rgba(56, 189, 248, 0.36);
 
-  --purple: #c084fc;
-  --purple-soft: rgba(192, 132, 252, 0.14);
-  --purple-border: rgba(192, 132, 252, 0.36);
-
   --rose: #fb7185;
   --rose-soft: rgba(251, 113, 133, 0.14);
   --rose-border: rgba(251, 113, 133, 0.36);
@@ -1629,17 +1625,13 @@ button:disabled {
   .pw-handle { display: block; }
 }
 
-.pw-step-row,
 .cv-row {
   display: grid;
   gap: 8px;
   align-items: center;
 }
-.pw-step-row { grid-template-columns: 110px 22px minmax(0, 1fr) auto; }
 .cv-row { grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1.3fr) auto; }
 @media (max-width: 640px) {
-  .pw-step-row { grid-template-columns: 22px minmax(0, 1fr) auto; }
-  .pw-step-row .pw-step-label { grid-column: 1 / -1; }
   .cv-row { grid-template-columns: 18px minmax(0, 1fr) auto; }
   .cv-row .cv-orig { grid-column: 1 / -1; }
 }
@@ -2047,7 +2039,6 @@ body.ra-open { overflow: hidden; }
 }
 
 /* Bulk jobs: Mass Add + CSV (src/views/bulkJobs.js) */
-.bulk-toolbar-btns { display: flex; gap: 8px; }
 .bulk-textarea { font-size: 16px; line-height: 1.45; min-height: 150px; }
 .bulk-hint, .bulk-muted { font-size: 12px; color: var(--text-muted); margin-top: 5px; }
 .bulk-row-wrap { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
@@ -2077,8 +2068,6 @@ body.ra-open { overflow: hidden; }
 .bulk-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 4px; }
 .bulk-list s { opacity: .6; }
 @media (max-width: 600px) {
-  .bulk-toolbar-btns { width: 100%; }
-  .bulk-toolbar-btns .btn { flex: 1; }
   .bulk-actions .btn { flex: 1; }
 }
 .bulk-recipe-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -2276,7 +2265,6 @@ body.ra-open { overflow: hidden; }
     .filter-chip { min-height: 30px; padding: 0 10px; border-radius: 15px; font-size: 12.5px; font-weight: 600; background: var(--accent-soft); border: 1px solid var(--accent-border); color: var(--accent-text); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
     .filter-sheet-group + .filter-sheet-group { margin-top: 16px; }
     .filter-sheet-label { font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #94a3b8; margin-bottom: 8px; }
-    .filter-sheet-opts { display: flex; flex-wrap: wrap; gap: 8px; }
     .chips-fade { position: relative; }
     .chips-fade::after { content: ''; position: absolute; top: 0; right: 0; bottom: 4px; width: 32px; background: linear-gradient(90deg, rgba(6, 9, 17, 0), var(--bg-canvas)); pointer-events: none; }
     .chip.warn { background: var(--rose-soft); border-color: var(--rose-border); color: #fda4af; }
@@ -2374,7 +2362,7 @@ body.ra-open { overflow: hidden; }
     <section id="view-stats" class="hidden"></section>
   </main>
 
-  <!-- Mobile Bottom Navigation (6-slot with Desk Mode) -->
+  <!-- Mobile Bottom Navigation (6 slots, with Focus) -->
   <nav class="mobile-nav">
     <div class="mobile-nav-grid">
       <button type="button" data-nav-tab="catalog" class="mobile-nav-btn active">
@@ -6318,10 +6306,6 @@ function deltaE2000(lab1, lab2) {
   return Math.sqrt(termL * termL + termC * termC + termH * termH + RT * termC * termH);
 }
 
-function deltaEHex(hex1, hex2) {
-  return deltaE2000(hexToLab(hex1), hexToLab(hex2));
-}
-
 function matchQuality(deltaE) {
   const similarity = Math.max(0, Math.min(100, Math.round(100 - deltaE * 2.35)));
   if (deltaE <= 2.6) return { label: 'Exact Twin', similarity, tone: 'emerald' };
@@ -6450,7 +6434,7 @@ function mixPaintsHex(components) {
 }
 
 
-  return { normalizeHex, hexToRgb, rgbToHex, hexToLab, labToHex, deltaE2000, deltaEHex, matchQuality, findClosestPaints, suggestTriadFromPaints, mixPaintsHex };
+  return { normalizeHex, hexToRgb, rgbToHex, hexToLab, labToHex, deltaE2000, matchQuality, findClosestPaints, suggestTriadFromPaints, mixPaintsHex };
 })();
 
 // --- Module: src/utils/pigmentMix.js ---
@@ -8689,14 +8673,6 @@ function deepEqual(a, b) {
   return true;
 }
 
-function ensureMeta(state) {
-  if (!state.syncMeta || typeof state.syncMeta !== 'object' || typeof state.syncMeta.t !== 'object' || !state.syncMeta.t) {
-    state.syncMeta = { v: SYNC_META_VERSION, t: {} };
-  }
-  state.syncMeta.v = SYNC_META_VERSION;
-  return state.syncMeta;
-}
-
 function normalizeMeta(raw) {
   const t = {};
   if (raw && typeof raw === 'object' && raw.t && typeof raw.t === 'object') {
@@ -9202,7 +9178,7 @@ function mergeSyncStates(baseRaw, incomingRaw, opts = {}) {
 }
 
 return {
-  SYNC_META_VERSION, COLLECTIONS, deepEqual, normalizeMeta, ensureMeta,
+  SYNC_META_VERSION, COLLECTIONS, deepEqual, normalizeMeta,
   stampChanges, createTracker, mergeSyncStates
 };
 })();
@@ -9256,8 +9232,9 @@ function normalizeAchievements(list) {
 
 // Job status keys (labels live in STATUS_LABELS in store.js). Keys are stored in
 // saved data and sync files, so they never change: only labels do. Older saves
-// and hand-edited imports are mapped to the nearest current stage.
-const JOB_STATUS_KEYS = ['unbuilt', 'built', 'primed', 'base', 'shade', 'highlight', 'details', 'edge_highlight', 'basing', 'varnished', 'done'];
+// and hand-edited imports are mapped to the nearest current stage. Current keys:
+// unbuilt, built, primed, base, shade, highlight, details, edge_highlight,
+// basing, varnished, done.
 const JOB_STATUS_ALIASES = {
   box: 'unbuilt', in_box: 'unbuilt', unbuilt: 'unbuilt', new: 'unbuilt',
   built: 'built', assembled: 'built',
@@ -11546,7 +11523,7 @@ __modules['src/state/store.js'] = (function () {
 // ==========================================================================
 const { DEFAULT_BRANDS } = __modules['src/data/masterPaints.js'];
 const { mixPaintsHex, normalizeHex } = __modules['src/utils/color.js'];
-const { uid, migrateStateToV2, mergeStates, loadPersistedState, savePersistedState, getLinkedFileHandle, writeStateToHandle, readStateFromHandle, markSynced } = __modules['src/db/storage.js'];
+const { migrateStateToV2, mergeStates, loadPersistedState, savePersistedState, getLinkedFileHandle, writeStateToHandle, readStateFromHandle, markSynced } = __modules['src/db/storage.js'];
 const { buildStepTimeProfiles, estimateRecipeTime: _estimateRecipeTime, estimateJobRemainingFromSteps } = __modules['src/state/stepProfile.js'];
 // Speed estimates group jobs by size, worked out from the model count
 // (jobs no longer carry a Single / Unit / Batch type).
@@ -14125,7 +14102,7 @@ const { compressImageFile, loadImage } = __modules['src/utils/image.js'];
 const PP = __modules['src/utils/photoPalette.js'];
 const PV = __modules['src/views/photoViewport.js'];
 const RT = __modules['src/state/recipeTools.js'];
-const { normalizeHex, deltaE2000, hexToLab, matchQuality } = __modules['src/utils/color.js'];
+const { deltaE2000, hexToLab, matchQuality } = __modules['src/utils/color.js'];
 const { uid } = __modules['src/db/storage.js'];
 const { store, esc, toast, showModal, closeModal } = __modules['src/state/store.js'];
 
@@ -14865,11 +14842,6 @@ function hexToLch(hex) {
 function lchToHex(L, C, h) {
   const r = h * Math.PI / 180;
   return normalizeHex(labToHex(clamp(L, 2, 98), C * Math.cos(r), C * Math.sin(r)));
-}
-
-function shiftHex(hex, dL, cMul = 1) {
-  const c = hexToLch(hex);
-  return lchToHex(c.L + dL, c.C * cMul, c.h);
 }
 
 function paintById(id) { return id ? store.getPaint(id) : null; }
@@ -16540,7 +16512,7 @@ async function renderDeskOverlay() {
 
           <!-- Color Run Banner -->
           ${activeColorRun && activeColorRun.allMatches.length ? `
-            <div id="desk-color-run-banner" class="card card-pad" style="margin:0 16px 10px; padding:10px 14px; border-color:rgba(16,185,129,0.45); background:rgba(16,185,129,0.1); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
+            <div class="card card-pad" style="margin:0 16px 10px; padding:10px 14px; border-color:rgba(16,185,129,0.45); background:rgba(16,185,129,0.1); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px;">
               <div style="display:flex; align-items:center; gap:8px; font-size:13px;">
                 <span class="swatch-dot" style="background:${esc(activeColorRun.paintHex)}; width:14px; height:14px;"></span>
                 <span>
@@ -17732,7 +17704,7 @@ __modules['src/views/rackMap.js'] = (function () {
 // Paint Rack Coverage Map (Hue x Lightness) & Cross-Brand Duplicate Detector
 // ==========================================================================
 const { MASTER_PAINTS } = __modules['src/data/masterPaints.js'];
-const { hexToLab, labToHex, deltaE2000, normalizeHex } = __modules['src/utils/color.js'];
+const { hexToLab, deltaE2000, normalizeHex } = __modules['src/utils/color.js'];
 const { uid } = __modules['src/db/storage.js'];
 const { store, STOCK_LABELS, esc, toast, showModal } = __modules['src/state/store.js'];
 
@@ -18278,7 +18250,7 @@ function renderRackSubView(container) {
         ${filterButtonHtml('rack-filter-btn', chips.length)}
       </div>
       ${chips.length ? filterChipsHtml(chips) : ''}
-      ${narrowed ? `<p id="rack-count-note" style="font-size:12.5px; color:#94a3b8;">Showing ${filtered.length} of ${store.state.paints.length} paints</p>` : ''}
+      ${narrowed ? `<p style="font-size:12.5px; color:#94a3b8;">Showing ${filtered.length} of ${store.state.paints.length} paints</p>` : ''}
 
       ${filtered.length ? `
         <div class="grid-cards">
@@ -18957,7 +18929,7 @@ function openPaintModal(paintId = null) {
         </div>
         <div>
           <label class="field-label">Stock Status</label>
-          <select id="pf-stock" name="stock" class="select">
+          <select name="stock" class="select">
             <option value="in_stock" ${p.stock === 'in_stock' ? 'selected' : ''}>In Stock</option>
             <option value="low" ${p.stock === 'low' ? 'selected' : ''}>Low</option>
             <option value="out" ${p.stock === 'out' ? 'selected' : ''}>Out / Need</option>
@@ -20940,7 +20912,7 @@ function openPaletteGeneratorModal(opts = {}) {
               <option value="any" ${s.requestedHarmony === 'any' ? 'selected' : ''}>Any Harmony</option>
               ${PE.HARMONY_KEYS.map(k => `<option value="${k}" ${s.requestedHarmony === k ? 'selected' : ''}>${esc(PE.HARMONY_LABELS[k])}</option>`).join('')}
             </select>
-            <span class="badge status-wip" id="pg-harmony-label">${esc(PE.HARMONY_LABELS[s.harmony] || s.harmony)}</span>
+            <span class="badge status-wip">${esc(PE.HARMONY_LABELS[s.harmony] || s.harmony)}</span>
           </div>
           <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
             <select id="pg-seed" class="select select-sm" style="width:auto; max-width:200px;" aria-label="Seed from saved palette or recipe">
@@ -21853,9 +21825,6 @@ function bindStudioEditorEvents(rec) {
     await saveStudio(false);
   });
 
-  pane.querySelectorAll('[data-export-recipe]').forEach(btn => {
-    btn.addEventListener('click', () => exportSingleRecipeJson(btn.dataset.exportRecipe));
-  });
   pane.querySelectorAll('[data-print-recipe]').forEach(btn => {
     btn.addEventListener('click', () => __modules['src/utils/recipeShare.js'].printRecipeCard(btn.dataset.printRecipe));
   });
@@ -22513,326 +22482,6 @@ function openApplyRecipeModal(recipeId) {
 }
 
 // ==========================================================================
-// Create / Edit Multi-Paint Mix Recipe Modal
-// ==========================================================================
-function openRecipeModal(recipeId = null) {
-  const existing = recipeId ? store.state.recipes.find(r => r.id === recipeId) : null;
-  const defaultPaintId = store.state.paints[0]?.id || '';
-
-  const draft = existing
-    ? JSON.parse(JSON.stringify(existing))
-    : {
-        id: uid('rec'),
-        name: '',
-        folderId: store.state.folders[0]?.id || '',
-        tags: [],
-        notes: '',
-        sections: [
-          {
-            id: uid('sec'),
-            partName: 'Main Armor / Body',
-            steps: [
-              {
-                id: uid('st'),
-                paintId: defaultPaintId,
-                components: defaultPaintId ? [{ paintId: defaultPaintId, parts: 1 }] : [],
-                technique: 'Basecoat',
-                medium: '',
-                note: ''
-              }
-            ]
-          }
-        ]
-      };
-
-  function renderSections() {
-    const secContainer = document.getElementById('rm-sections');
-    if (!secContainer) return;
-
-    secContainer.innerHTML = draft.sections.map((sec, sIdx) => `
-      <div class="panel-inset stack-sm">
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-          <input data-sec-name="${sIdx}" value="${esc(sec.partName)}" placeholder="Part / Area (e.g., Power Armor, Trim, Plasma)" class="input input-sm" style="font-weight:700;" />
-          <button type="button" data-del-sec="${sIdx}" class="btn btn-sm btn-ghost" style="color:var(--rose);">Remove Area</button>
-        </div>
-
-        ${sec.steps.length ? `
-          <div class="swatch-strip" title="Click any swatch chip to change its paint">
-            ${sec.steps.map((st, stIdx) => {
-              const info = store.resolveStepInfo(st);
-              return `
-                ${stIdx > 0 ? '<span class="swatch-arrow">→</span>' : ''}
-                <button type="button" data-rm-chip="${sIdx}:${stIdx}" class="swatch-chip" style="background:rgba(20,28,47,0.9); color:var(--text-primary);">
-                  <span class="swatch-chip-dot" style="background-color:${esc(info.swatchHex)};"></span>
-                  <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${st.technique ? `${esc(st.technique)}: ` : ''}${esc(info.label)}</span>
-                </button>
-              `;
-            }).join('')}
-          </div>
-        ` : ''}
-
-        <div class="stack-sm">
-          ${sec.steps.map((st, stIdx) => {
-            if (!st.components || !st.components.length) {
-              st.components = [{ paintId: st.paintId || defaultPaintId, parts: 1 }];
-            }
-            const info = store.resolveStepInfo(st);
-            return `
-              <div class="card card-pad stack-sm" style="padding:10px 12px; background:var(--bg-surface);">
-                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-                  <div style="display:flex; align-items:center; gap:8px;">
-                    <span class="swatch-dot" data-step-swatch="${sIdx}:${stIdx}" style="background:${esc(info.swatchHex)}; width:20px; height:20px;"></span>
-                    <span data-step-preview-lbl="${sIdx}:${stIdx}" style="font-size:12px; font-weight:700;">Step ${stIdx + 1}: ${esc(info.label)}</span>
-                  </div>
-                  <div style="display:flex; gap:4px;">
-                    <button type="button" data-move-step="${sIdx}:${stIdx}:-1" class="btn btn-sm btn-ghost" style="min-height:26px; padding:0 7px;" ${stIdx === 0 ? 'disabled' : ''}>↑</button>
-                    <button type="button" data-move-step="${sIdx}:${stIdx}:1" class="btn btn-sm btn-ghost" style="min-height:26px; padding:0 7px;" ${stIdx === sec.steps.length - 1 ? 'disabled' : ''}>↓</button>
-                    <button type="button" data-add-mix-comp="${sIdx}:${stIdx}" class="btn btn-sm btn-soft" style="min-height:26px; padding:0 8px; font-size:11px;">+ Mix Paint</button>
-                    <button type="button" data-del-step="${sIdx}:${stIdx}" class="btn btn-sm btn-ghost" style="min-height:26px; padding:0 7px; color:var(--rose);">✕</button>
-                  </div>
-                </div>
-
-                <!-- Paint Component(s) with Ratio Parts + Inventory Paint Picker -->
-                <div class="stack-sm">
-                  ${st.components.map((comp, cIdx) => {
-                    const p = store.getPaint(comp.paintId);
-                    return `
-                      <div style="display:flex; align-items:center; gap:6px;">
-                        <input type="number" min="1" max="20" data-comp-parts="${sIdx}:${stIdx}:${cIdx}" value="${comp.parts || 1}" title="Mix Parts Ratio" class="input input-sm mono" style="width:58px; text-align:center;" />
-                        <span style="font-size:11px; color:var(--text-muted);">pt</span>
-                        <button type="button" data-comp-pick="${sIdx}:${stIdx}:${cIdx}" class="paint-pick-btn">
-                          ${p
-                            ? `<span class="swatch-dot" style="background:${esc(normalizeHex(p.hex))}; width:14px; height:14px; flex-shrink:0;"></span><span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"><strong>${esc(p.name)}</strong> <span style="color:var(--text-muted);">(${esc(p.brand)})</span></span>`
-                            : `<span style="color:var(--text-muted);">Select paint from Paint Rack...</span>`
-                          }
-                        </button>
-                        ${st.components.length > 1
-                          ? `<button type="button" data-del-comp="${sIdx}:${stIdx}:${cIdx}" class="btn btn-sm btn-ghost" style="color:var(--rose); padding:0 6px;">✕</button>`
-                          : ''
-                        }
-                      </div>
-                    `;
-                  }).join('')}
-                </div>
-
-                <div class="form-grid-4" style="grid-template-columns: 1fr 1fr 1.6fr;">
-                  <select data-step-tech="${sIdx}:${stIdx}" class="select select-sm">
-                    ${TECHNIQUES.map(t => `<option value="${esc(t)}" ${(st.technique || 'Layer') === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}
-                  </select>
-                  <input data-step-medium="${sIdx}:${stIdx}" value="${esc(st.medium || '')}" placeholder="Thinning (e.g. Water 2:1)" class="input input-sm" />
-                  <input data-step-note="${sIdx}:${stIdx}" value="${esc(st.note || '')}" placeholder="Application note..." class="input input-sm" />
-                </div>
-              </div>
-            `;
-          }).join('')}
-        </div>
-
-        <button type="button" data-add-step="${sIdx}" class="btn btn-sm btn-secondary">+ Add Paint / Mix Step</button>
-      </div>
-    `).join('');
-  }
-
-  showModal(existing ? 'Edit Paint Recipe' : 'New Paint & Mix Recipe', `
-    <div class="stack-md">
-      <div class="form-grid-2">
-        <div>
-          <label class="field-label">Recipe Name *</label>
-          <input id="rm-name" value="${esc(draft.name)}" placeholder="e.g., Grimdark Ultramarines Armor" class="input" />
-        </div>
-        <div>
-          <label class="field-label">Folder / Collection</label>
-          <select id="rm-folder" class="select">
-            ${store.state.folders.map(f => `<option value="${esc(f.id)}" ${draft.folderId === f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}
-          </select>
-        </div>
-      </div>
-
-      <div class="form-grid-2">
-        <div>
-          <label class="field-label">Keywords / Tags (comma separated)</label>
-          <input id="rm-tags" value="${esc((draft.tags || []).join(', '))}" placeholder="power-armor, glaze, batch" class="input" />
-        </div>
-        <div>
-          <label class="field-label">General Primer / Varnish Notes</label>
-          <input id="rm-notes" value="${esc(draft.notes || '')}" placeholder="e.g., Black primer + zenithal white ink" class="input" />
-        </div>
-      </div>
-
-      <div style="display:flex; align-items:center; justify-content:space-between;">
-        <span style="font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-secondary);">Parts / Areas &amp; Mix Steps</span>
-        <button id="rm-add-sec" type="button" class="btn btn-sm btn-soft">+ Add Part / Area</button>
-      </div>
-
-      <div id="rm-sections" class="stack-md"></div>
-
-      <div style="display:flex; justify-content:flex-end; gap:8px; padding-top:8px; border-top:1px solid var(--border-subtle);">
-        <button id="rm-cancel" type="button" class="btn btn-secondary">Cancel</button>
-        <button id="rm-save" type="button" class="btn btn-primary">Save Recipe</button>
-      </div>
-    </div>
-  `, { xl: true });
-
-  renderSections();
-
-  const secRoot = document.getElementById('rm-sections');
-
-  function refreshStepPreview(sIdx, stIdx) {
-    const st = draft.sections[sIdx]?.steps[stIdx];
-    if (!st) return;
-    st.paintId = st.components[0]?.paintId || '';
-    const info = store.resolveStepInfo(st);
-    const sw = secRoot.querySelector(`[data-step-swatch="${sIdx}:${stIdx}"]`);
-    const lbl = secRoot.querySelector(`[data-step-preview-lbl="${sIdx}:${stIdx}"]`);
-    if (sw) sw.style.background = info.swatchHex;
-    if (lbl) lbl.textContent = `Step ${stIdx + 1}: ${info.label}`;
-  }
-
-  secRoot.addEventListener('input', e => {
-    if (e.target.dataset.secName !== undefined) {
-      draft.sections[Number(e.target.dataset.secName)].partName = e.target.value;
-    } else if (e.target.dataset.stepNote !== undefined) {
-      const [s, st] = e.target.dataset.stepNote.split(':').map(Number);
-      draft.sections[s].steps[st].note = e.target.value;
-    } else if (e.target.dataset.stepMedium !== undefined) {
-      const [s, st] = e.target.dataset.stepMedium.split(':').map(Number);
-      draft.sections[s].steps[st].medium = e.target.value;
-    } else if (e.target.dataset.compParts !== undefined) {
-      const [s, st, c] = e.target.dataset.compParts.split(':').map(Number);
-      draft.sections[s].steps[st].components[c].parts = Math.max(1, Number(e.target.value) || 1);
-      refreshStepPreview(s, st);
-    }
-  });
-
-  secRoot.addEventListener('change', e => {
-    if (e.target.dataset.stepTech !== undefined) {
-      const [s, st] = e.target.dataset.stepTech.split(':').map(Number);
-      draft.sections[s].steps[st].technique = e.target.value;
-      renderSections();
-    }
-  });
-
-  secRoot.addEventListener('click', e => {
-    const pickBtn = e.target.closest('[data-comp-pick]');
-    if (pickBtn) {
-      const [s, st, c] = pickBtn.dataset.compPick.split(':').map(Number);
-      const currentId = draft.sections[s].steps[st].components[c]?.paintId || '';
-      openInventoryPaintPicker(currentId, paintId => {
-        draft.sections[s].steps[st].components[c].paintId = paintId;
-        draft.sections[s].steps[st].paintId = draft.sections[s].steps[st].components[0]?.paintId || '';
-        renderSections();
-      });
-      return;
-    }
-
-    const chipBtn = e.target.closest('[data-rm-chip]');
-    if (chipBtn) {
-      const [s, st] = chipBtn.dataset.rmChip.split(':').map(Number);
-      const currentId = draft.sections[s].steps[st].components?.[0]?.paintId || '';
-      openInventoryPaintPicker(currentId, paintId => {
-        draft.sections[s].steps[st].components[0].paintId = paintId;
-        draft.sections[s].steps[st].paintId = paintId;
-        renderSections();
-      });
-      return;
-    }
-
-    const moveBtn = e.target.closest('[data-move-step]');
-    if (moveBtn) {
-      const [s, st, dir] = moveBtn.dataset.moveStep.split(':').map(Number);
-      const arr = draft.sections[s].steps;
-      const target = st + dir;
-      if (target >= 0 && target < arr.length) {
-        [arr[st], arr[target]] = [arr[target], arr[st]];
-        renderSections();
-      }
-      return;
-    }
-
-    const addStepBtn = e.target.closest('[data-add-step]');
-    if (addStepBtn) {
-      const s = Number(addStepBtn.dataset.addStep);
-      openInventoryPaintPicker('', paintId => {
-        if (!paintId) return;
-        draft.sections[s].steps.push({
-          id: uid('st'),
-          paintId,
-          components: [{ paintId, parts: 1 }],
-          technique: 'Layer',
-          medium: '',
-          note: ''
-        });
-        renderSections();
-      });
-      return;
-    }
-
-    const delStepBtn = e.target.closest('[data-del-step]');
-    if (delStepBtn) {
-      const [s, st] = delStepBtn.dataset.delStep.split(':').map(Number);
-      draft.sections[s].steps.splice(st, 1);
-      return renderSections();
-    }
-
-    const addMixBtn = e.target.closest('[data-add-mix-comp]');
-    if (addMixBtn) {
-      const [s, st] = addMixBtn.dataset.addMixComp.split(':').map(Number);
-      openInventoryPaintPicker('', paintId => {
-        if (!paintId) return;
-        draft.sections[s].steps[st].components.push({ paintId, parts: 1 });
-        renderSections();
-      });
-      return;
-    }
-
-    const delCompBtn = e.target.closest('[data-del-comp]');
-    if (delCompBtn) {
-      const [s, st, c] = delCompBtn.dataset.delComp.split(':').map(Number);
-      draft.sections[s].steps[st].components.splice(c, 1);
-      draft.sections[s].steps[st].paintId = draft.sections[s].steps[st].components[0]?.paintId || '';
-      return renderSections();
-    }
-
-    const delSecBtn = e.target.closest('[data-del-sec]');
-    if (delSecBtn) {
-      draft.sections.splice(Number(delSecBtn.dataset.delSec), 1);
-      return renderSections();
-    }
-  });
-
-  document.getElementById('rm-add-sec').addEventListener('click', () => {
-    draft.sections.push({ id: uid('sec'), partName: 'New Area', steps: [] });
-    renderSections();
-  });
-
-  document.getElementById('rm-cancel').addEventListener('click', closeModal);
-  document.getElementById('rm-save').addEventListener('click', async () => {
-    const name = document.getElementById('rm-name').value.trim();
-    if (!name) return toast('Recipe name is required', 'error');
-    draft.name = name;
-    draft.folderId = document.getElementById('rm-folder').value;
-    draft.tags = document.getElementById('rm-tags').value.split(',').map(s => s.trim()).filter(Boolean);
-    draft.notes = document.getElementById('rm-notes').value.trim();
-    draft.sections.forEach(sec => {
-      sec.steps.forEach(st => {
-        st.paintId = st.components?.[0]?.paintId || st.paintId || '';
-      });
-    });
-
-    if (existing) {
-      const idx = store.state.recipes.findIndex(r => r.id === existing.id);
-      store.state.recipes[idx] = draft;
-    } else {
-      store.state.recipes.push(draft);
-      studioSelectedId = draft.id;
-    }
-    await store.persist();
-    closeModal();
-    store.notify();
-    toast('Recipe saved!', 'success');
-  });
-}
-
-// ==========================================================================
 // Starter Faction & Technique Preset Library Modal
 // ==========================================================================
 function openPresetRecipesModal() {
@@ -23020,7 +22669,7 @@ function handleSingleRecipeImport(e) {
   // Show a recipe in the studio (used by the Tools tab after a tool saves one).
   function selectRecipe(id) { studioSelectedId = id; store.recipesFilters.subtab = 'recipes'; }
 
-  return { renderRecipesView, applyRecipeToJob, openApplyRecipeModal, openRecipeModal, openPresetRecipesModal, openInventoryPaintPicker, openDryTimeSettingsModal, selectRecipe };
+  return { renderRecipesView, applyRecipeToJob, openApplyRecipeModal, openPresetRecipesModal, openInventoryPaintPicker, openDryTimeSettingsModal, selectRecipe };
 })();
 
 // --- Module: src/views/queueView.js ---
@@ -24312,7 +23961,7 @@ const { MASTER_PAINTS } = __modules['src/data/masterPaints.js'];
 const { findClosestPaints, suggestTriadFromPaints } = __modules['src/utils/color.js'];
 const { compressImageFile, loadImage, renderFilteredPhotoToCanvas, analyzePhotoValues, sampleImageHexAtNormalizedPoint, generateRecipeCardPng } = __modules['src/utils/image.js'];
 const { uid } = __modules['src/db/storage.js'];
-const { store, STATUS_FLOW, STATUS_LABELS, STOCK_LABELS, esc, formatMinutes, formatHMS, toast, showModal, closeModal, confirmDialog, downloadDataUrl, UI_ICONS, splitButtonHtml, filterButtonHtml, filterChipsHtml, setViewActions } = __modules['src/state/store.js'];
+const { store, STATUS_FLOW, STATUS_LABELS, esc, formatMinutes, formatHMS, toast, showModal, closeModal, confirmDialog, downloadDataUrl, UI_ICONS, splitButtonHtml, filterButtonHtml, filterChipsHtml, setViewActions } = __modules['src/state/store.js'];
 const { getActiveTimerElapsedMs, startTimerForJob, pauseTimer, resumeTimer, stopAndLogTimer, discardTimer } = __modules['src/state/timer.js'];
 const { recordStepCompletion, recordBatchTick, effectiveSampleMinutes, formatStepMin } = __modules['src/state/stepProfile.js'];
 const { applyRecipeToJob } = __modules['src/views/recipesView.js'];
@@ -25709,7 +25358,7 @@ async function openPhotoStudioModal(jobId, photoId) {
 
         <!-- Interactive Canvas Stage -->
         <div class="studio-stage">
-          <div id="studio-wrap" class="studio-canvas-wrap" style="width:100%;">
+          <div class="studio-canvas-wrap" style="width:100%;">
             <div id="studio-vp-mount"></div>
           </div>
         </div>
@@ -26346,7 +25995,6 @@ const ACHIEVEMENTS = [
   { id: 'pal_to_recipe', cat: 'recipes', tier: 'silver', icon: '⚗️', name: 'Palette Alchemist',    desc: 'Turn a saved palette into a full paint recipe.',                       target: 1,   value: c => c.paletteRecipes }
 ];
 
-const DEF_BY_ID = new Map(ACHIEVEMENTS.map(a => [a.id, a]));
 const DEVICE_FLAG_KEY = 'minipaint_achievements_seen_v1';
 
 // --------------------------------------------------------------------------
@@ -27564,7 +27212,7 @@ function endTour(navigateHome = true, reason = null) {
 return { maybeShowWelcome, openWelcome, startTour, endTour, shouldShowWelcome, TOUR_STEPS };
 })();
 
-// --- Module: src/app.js ---
+// --- Module: src/views/toolsView.js ---
 __modules['src/views/toolsView.js'] = (function () {
 // ==========================================================================
 // Tools hub: the colour helpers that used to crowd the Recipes header,
@@ -27622,7 +27270,7 @@ function renderToolsView() {
   if (!root) return;
   setViewActions('tools', '');
   root.innerHTML = `
-    <div id="tools-hub" style="max-width:820px;">
+    <div style="max-width:820px;">
       <p style="font-size:13.5px; color:#94a3b8; margin-bottom:16px;">Color helpers for planning schemes and keeping your rack in order.</p>
       ${TOOL_SECTIONS.map(sec => `
         <section class="tool-section">
@@ -27645,6 +27293,7 @@ function renderToolsView() {
 return { renderToolsView, TOOL_SECTIONS };
 })();
 
+// --- Module: src/app.js ---
 __modules['src/app.js'] = (function () {
 // ==========================================================================
 // MiniPaint Studio v3 — Application Bootstrapper, Global Event Delegation,
@@ -27656,10 +27305,10 @@ const { renderToolsView } = __modules['src/views/toolsView.js'];
 const { startTimerForJob, stopAndLogTimer, syncTimerLoop, cancelFixedCountdown } = __modules['src/state/timer.js'];
 const { renderCatalogView, openNewJobModal, openJobModal } = __modules['src/views/catalogView.js'];
 const { renderQueueView, moveJobInQueue, moveJobToTopInQueue, toggleJobInQueue } = __modules['src/views/queueView.js'];
-const { renderRecipesView, openRecipeModal, openApplyRecipeModal } = __modules['src/views/recipesView.js'];
-const { renderPaintsView, refreshPaintsView, notePaintsViewHidden, openPaintModal, openEquivalenceModal } = __modules['src/views/paintsView.js'];
+const { renderRecipesView, openApplyRecipeModal } = __modules['src/views/recipesView.js'];
+const { refreshPaintsView, notePaintsViewHidden, openPaintModal, openEquivalenceModal } = __modules['src/views/paintsView.js'];
 const { renderStatsView } = __modules['src/views/statsView.js'];
-const { initAchievements, openAchievementsModal } = __modules['src/views/achievementsView.js'];
+const { initAchievements } = __modules['src/views/achievementsView.js'];
 const { openDeskMode, openTimeBoxModal, closeDeskMode, renderDeskOverlay, reacquireDeskWakeLock } = __modules['src/views/deskMode.js'];
 const VIEW_TITLES = { catalog: 'My Jobs', queue: 'Queue', recipes: 'Recipes', paints: 'Paints', tools: 'Tools', stats: 'Stats' };
 
@@ -27710,20 +27359,8 @@ function updateHeaderAndNavBadges() {
   }
 
   const activeQueueCount = store.state.jobs.filter(j => j.status !== 'done' && j.inQueue !== false).length;
-  const shop = store.computeShoppingList();
-
   document.querySelectorAll('[data-badge-queue]').forEach(el => {
     el.textContent = String(activeQueueCount);
-  });
-
-  document.querySelectorAll('[data-badge-paints]').forEach(el => {
-    if (shop.outItems.length > 0) {
-      el.textContent = `${shop.outItems.length} Out`;
-      el.classList.add('warn');
-    } else {
-      el.textContent = String(store.state.paints.length);
-      el.classList.remove('warn');
-    }
   });
 }
 
@@ -28407,9 +28044,6 @@ function bindGlobalEvents() {
 
   // Delegated actions inside views & modals
   document.body.addEventListener('click', async e => {
-    const tbBtn = e.target.closest('[data-open-timebox]');
-    if (tbBtn) return openTimeBoxModal(30);
-
     const openJ = e.target.closest('[data-open-job]');
     if (openJ && !e.target.closest('select')) return openJobModal(openJ.dataset.openJob);
 
@@ -28445,9 +28079,6 @@ function bindGlobalEvents() {
       }
       return;
     }
-
-    const editRec = e.target.closest('[data-edit-recipe]');
-    if (editRec) return openRecipeModal(editRec.dataset.editRecipe);
 
     const dupRec = e.target.closest('[data-dup-recipe]');
     if (dupRec) {
@@ -28547,18 +28178,6 @@ function bindGlobalEvents() {
       const job = store.state.jobs.find(j => j.id === store.activeJobId);
       if (job) {
         job.timeLogs = job.timeLogs.filter(l => l.id !== delTl.dataset.delTimelog);
-        await store.persist();
-        store.notify();
-        openJobModal(store.activeJobId);
-      }
-      return;
-    }
-
-    const remJp = e.target.closest('[data-remove-job-paint]');
-    if (remJp && store.activeJobId) {
-      const job = store.state.jobs.find(j => j.id === store.activeJobId);
-      if (job) {
-        job.paintIds = job.paintIds.filter(id => id !== remJp.dataset.removeJobPaint);
         await store.persist();
         store.notify();
         openJobModal(store.activeJobId);

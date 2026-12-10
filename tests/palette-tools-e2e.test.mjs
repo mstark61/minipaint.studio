@@ -7,7 +7,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { chromium } from 'playwright';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const APP_URL = pathToFileURL(path.join(__dirname, '..', 'index.html')).href;

@@ -251,14 +251,13 @@ Mass Add creates one job per pasted line.
 - **Measured Step Samples**: lists per-step and batch-matrix timing samples recorded during timed sessions, with inline **✎ Edit** (override minutes) and **Exclude / Include** toggles (both undoable).
 
 **Recipes and progress**
-- **+ Select Paints**: a paint picker with search and brand filter.
+- **🎨 Paints (N)**: a paint picker with search and brand filter, to link or unlink paints for the job.
 - Attach saved recipes. Attached recipes show as removable badges.
 - **Checklist**: every step from every attached recipe in one list, with swatch, technique pill and note.
 - **Batch Assembly-Line Matrix**: for jobs with 2–20 models.
   - One row per step, and one column per model (M1…Mn) plus "All".
   - When every model is ticked, the step is marked complete.
   - The matrix, checklist, Desk Mode and card progress bar all share the same data.
-- **Linked Palette**: shows the stock state of each paint. Out paints show an "Out · ⇄" button that opens the substitute finder.
 
 **Sub-Assemblies & Magnetization checklist**
 - For detached heads, magnetized weapons, rubble bases and similar parts.
