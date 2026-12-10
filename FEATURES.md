@@ -82,7 +82,7 @@ MiniPaint Studio tracks miniature painting projects and manages a paint inventor
 - MP logo and title. On phones the title is the current screen's name (My Jobs, Queue, Recipes, Paints, Tools or Stats) instead of "MiniPaint Studio".
 - Storage/sync status text line. The line shows the linked file name and messages such as "Synced 5m ago", "Unsynced changes", "Changes to review" or "Tap Sync to reconnect". It is hidden on phones and still shown on desktop.
 - A live timer pill appears while a timer runs: "Job · HH:MM:SS", with Focus/Desk and Log buttons.
-- A live countdown / Pomodoro pill appears when a fixed-window session or Pomodoro is active, showing time left and quick Skip Break / Clear buttons.
+- A live countdown pill appears when a fixed-window session is active, showing time left and a Clear button.
 - Global buttons: Focus (Desk Mode), 🏆 (opens the Stats screen, where the achievements summary has a **View all** button; shows an x/121 count), and Sync/Backup.
 - The Sync button is an icon. A dot on it means there are unsynced changes, and it lights up when something needs your attention.
 - Each screen adds its own buttons to the header:
@@ -351,7 +351,7 @@ A full-screen view for hands-free painting.
 - A big **Done · Next** button. It reads "Mark Done" when Auto-next is off, and "✓ Step Done" when the step is already done.
 
 Voice Control details:
--  Commands: "next", "back" or "previous", "check" / "done" / "complete", "start timer" or "resume", "pause" or "stop timer", "I have twenty minutes" (any duration), "start pomodoro", "skip break", "how long left".
+-  Commands: "next", "back" or "previous", "check" / "done" / "complete", "start timer" or "resume", "pause" or "stop timer", "I have twenty minutes" (any duration), "how long left".
 
 **Smart Queueing banners & Suggested Order**
 - **Concurrent part dry timers**: marking a step done whose learned or overridden dry time exceeds 2 minutes automatically starts a timestamped dry timer for that job and part. Multiple dry timers run simultaneously as countdown chips, survive reloads, and play a soft chime + change state when ready.
@@ -376,7 +376,6 @@ Voice Control details:
 - Live session timer (Start, Pause / Resume, Stop & Log).
 - **Dry timer**: 5, 10 or 15 minutes (in addition to automatic per-part dry timers). Plays a two-note chime when time is up.
 - **Fixed-window countdown**: shows remaining time for an active Quick session.
-- **Pomodoro** (switched off): the panel was removed from Focus as redundant with the session timer and timed sessions. Its code is kept; setting localStorage `minipaint_feature_pomodoro` to `1` brings back the presets (`25/5`, `15/3`, `50/10`), custom lengths, Start / Skip Break / Stop, and the "start pomodoro" / "skip break" voice commands.
 - **Reference & Value Check**: Color, Luminance or 5-Band view of the job photo. 📷 Snap and + Photo are available, and the photo shows its pins.
 - Sub-assembly checklist.
 - If no recipe is attached, you can pick one and attach it from here.
@@ -394,11 +393,9 @@ Voice Control details:
   - **Start** opens Focus on the first step, starts the timer and arms the countdown.
   - When time runs out the session stops by itself: the time is logged to the job (note "Quick session (N min)"), Focus closes, and a message says how long was logged and how many steps were done. This also works if the app was closed when the time ran out; only the session window is logged. **End now** does the same early.
   - While a session runs, the Home button reads "Quick session running" and takes you back to Focus.
-- **Pomodoro & fixed-window countdown**:
-  - Custom work/break lengths with `25/5`, `15/3`, and `50/10` presets saved on the device.
-  - Completed work blocks auto-log to the active job; breaks pause the timer and resuming/skipping starts the next block.
-  - Fixed-window countdown warns at 5 minutes left ("finish this step and rinse your brush") and plays a distinct two-note chime at zero.
-  - Both timers store end timestamps in `localStorage` so they survive page reloads and background throttling, firing a browser Notification if permission is already granted and always showing a toast when you return.
+- **Fixed-window countdown**:
+  - Warns at 5 minutes left ("finish this step and rinse your brush") and plays a distinct two-note chime at zero.
+  - The countdown stores its end timestamp in `localStorage` so it survives page reloads and background throttling, firing a browser Notification if permission is already granted and always showing a toast when you return.
 - **Step time profiles**:
   - Checklist ticks (`stepDoneAt`) and batch-matrix ticks (`batchDoneAt`) record timestamps and sync across devices.
   - While the session timer is running on a job, step durations are measured between consecutive completions (and from session start to the first completion), subtracting paused time.
@@ -942,7 +939,7 @@ All recipe tools share an **owned-first matching engine**:
   - Job statuses.
   - Mass Add / CSV.
   - Step time profile (timer pause/resume, sample recording, edit/exclude with Undo, Recipe/Job/Stats surfacing).
-  - Session tools (Quick session from Home / Up Next plan / Focus card / countdown survival across reload / time-up auto-log / End now, Pomodoro auto-logging across reload, voice commands).
+  - Session tools (Quick session from Home / Up Next plan / Focus card / countdown survival across reload / time-up auto-log / End now, old Pomodoro data ignored, voice commands).
   - Smart queueing (multi-job Desk tray from Queue, concurrent part dry timers surviving reload, Switch Banner, Color Run Banner, Suggested Order).
   - Palette tools (photo zoom/crop, Palette from Photo extraction & Save, Random Palette Generator `L` lock / `Space` reroll / variations, and `#palette=` share link import).
 - **CI**: GitHub Actions on Node 22 runs all unit tests (including `recipe-parser.test.mjs`, `step-profile.test.mjs`, `session-planner.test.mjs`, `smart-queue.test.mjs`, and `palette-tools.test.mjs`) and Playwright E2E tests on every push to main and every pull request.

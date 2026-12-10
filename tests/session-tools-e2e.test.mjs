@@ -1,4 +1,4 @@
-// Playwright E2E tests for Phase 2: Quick session, Pomodoro, and Fixed-Window Countdown
+// Playwright E2E tests for Phase 2: Quick session and Fixed-Window Countdown
 // Run: cd tests && node --test session-tools-e2e.test.mjs
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -125,103 +125,67 @@ test('Quick session: Home button, Up Next plan, Focus card, countdown survives r
   await context.close();
 });
 
-test('Pomodoro custom presets, work block auto-logging across a reload, and voice commands (feature switched on)', async () => {
+test('Pomodoro is gone: old saved Pomodoro state and flag are ignored, Focus has no panel', async () => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
-  // Pomodoro is switched off in the UI by default; this test turns it back on.
-  await context.addInitScript(() => localStorage.setItem('minipaint_feature_pomodoro', '1'));
+  // A device that used Pomodoro before it was removed still has these keys.
+  await context.addInitScript(() => {
+    if (sessionStorage.getItem('seeded')) return;
+    sessionStorage.setItem('seeded', '1');
+    localStorage.setItem('minipaint_feature_pomodoro', '1');
+    localStorage.setItem('minipaint_session_tools_v1', JSON.stringify({
+      pomodoroPrefs: { workMin: 15, breakMin: 3 },
+      pomodoro: { active: true, phase: 'work', endsAt: Date.now() - 5000, workMin: 15, breakMin: 3, blockCount: 1, jobId: 'job_2' },
+      countdown: null,
+      activePlan: null
+    }));
+  });
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
 
   await page.goto(APP_URL);
   await page.waitForFunction(() => window.__MINIPAINT_BOOTED);
 
-  // Open Queue tab
-  await page.locator('[data-nav-tab="queue"]').first().click();
-  await page.locator('.spotlight-actions [data-launch-desk]').first().waitFor();
-
-  // Open Desk Mode on job_2 and start a 15/3 Pomodoro
-  await page.evaluate(() => window.__modules['src/views/deskMode.js'].openDeskMode('job_2'));
-  await page.locator('#desk-pomodoro-box').waitFor();
-  await page.locator('[data-pomo-preset="15:3"]').click();
-  await page.locator('#desk-pomo-start').click();
-  await page.locator('#desk-pomo-clock').waitFor();
-
-  // Record initial timeLog count for job_2
-  const initialLogs = await page.evaluate(() => {
+  const before = await page.evaluate(() => {
     const { store } = window.__modules['src/state/store.js'];
-    return store.state.jobs.find(j => j.id === 'job_2').timeLogs.length;
-  });
-
-  // Simulate 15m work block finishing just before reload (endsAt = now - 5s, break still has ~2m55s left)
-  await page.evaluate(async () => {
-    const { store } = window.__modules['src/state/store.js'];
-    const now = Date.now();
-    store.state.activeTimer.startedAt = now - 15 * 60000 - 5000;
-    await store.persist();
-    const raw = JSON.parse(localStorage.getItem('minipaint_session_tools_v1'));
-    raw.pomodoro.endsAt = now - 5000;
-    localStorage.setItem('minipaint_session_tools_v1', JSON.stringify(raw));
-  });
-
-  // Reload page -> boot checkSessionTimers() should auto-log the 15m work block and transition to break!
-  await page.reload();
-  await page.waitForFunction(() => window.__MINIPAINT_BOOTED);
-  // Wait briefly for async checkSessionTimers() to persist the log
-  await page.waitForFunction((prevCount) => {
-    const { store } = window.__modules['src/state/store.js'];
-    const j = store.state.jobs.find(x => x.id === 'job_2');
-    return j && j.timeLogs.length > prevCount;
-  }, initialLogs);
-
-  const pomoAfterReload = await page.evaluate(() => {
-    const { store } = window.__modules['src/state/store.js'];
-    const { getSessionToolsState } = window.__modules['src/state/timer.js'];
-    const j = store.state.jobs.find(x => x.id === 'job_2');
+    const timer = window.__modules['src/state/timer.js'];
     return {
-      latestLog: j.timeLogs[0],
-      pomoPhase: getSessionToolsState().pomodoro?.phase,
-      timerRunning: Boolean(store.state.activeTimer)
+      logs: store.state.jobs.find(j => j.id === 'job_2').timeLogs.length,
+      hasPomodoroState: 'pomodoro' in timer.getSessionToolsState() || 'pomodoroPrefs' in timer.getSessionToolsState(),
+      pomodoroApi: Object.keys(timer).filter(k => /pomodoro/i.test(k))
     };
   });
+  assert.equal(before.hasPomodoroState, false, 'old pomodoro keys are dropped on load');
+  assert.deepEqual(before.pomodoroApi, []);
 
-  assert.equal(pomoAfterReload.latestLog.minutes, 15, 'auto-logged 15m Pomodoro work block across reload');
-  assert.match(pomoAfterReload.latestLog.note, /Pomodoro work block/);
-  assert.equal(pomoAfterReload.pomoPhase, 'break', 'transitioned into break phase');
-  assert.equal(pomoAfterReload.timerRunning, false, 'session timer paused/stopped during break');
-
-  // Voice command "skip break" starts the next work block!
-  await page.evaluate(async () => {
-    const { openDeskMode, handleVoicePhrase } = window.__modules['src/views/deskMode.js'];
-    openDeskMode('job_2');
-    await handleVoicePhrase('skip break');
-  });
-
-  const afterSkip = await page.evaluate(() => {
-    const { store } = window.__modules['src/state/store.js'];
-    const { getSessionToolsState } = window.__modules['src/state/timer.js'];
-    return {
-      phase: getSessionToolsState().pomodoro?.phase,
-      blockCount: getSessionToolsState().pomodoro?.blockCount,
-      timerJobId: store.state.activeTimer?.jobId
-    };
-  });
-  assert.equal(afterSkip.phase, 'work');
-  assert.equal(afterSkip.blockCount, 2);
-  assert.equal(afterSkip.timerJobId, 'job_2');
-
-  assert.deepEqual(errors, []);
-  await context.close();
-});
-
-test('Focus hides the Pomodoro panel by default', async () => {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-  const page = await context.newPage();
-  await page.goto(APP_URL);
-  await page.waitForFunction(() => window.__MINIPAINT_BOOTED);
   await page.evaluate(() => window.__modules['src/views/deskMode.js'].openDeskMode('job_2'));
   await page.locator('#desk-live-clock').waitFor();
   assert.equal(await page.locator('#desk-pomodoro-box').count(), 0);
+  assert.equal(await page.locator('#global-countdown-skip').count(), 0);
   assert.equal(await page.locator('.mobile-nav-btn#btn-open-desk-mobile span').textContent(), 'Focus');
+
+  // The voice phrases no longer do anything Pomodoro-related, and nothing is logged.
+  await page.evaluate(async () => {
+    const { handleVoicePhrase } = window.__modules['src/views/deskMode.js'];
+    await handleVoicePhrase('start pomodoro');
+    await handleVoicePhrase('skip break');
+  });
+  const after = await page.evaluate(() => {
+    const { store } = window.__modules['src/state/store.js'];
+    return store.state.jobs.find(j => j.id === 'job_2').timeLogs.length;
+  });
+  assert.equal(after, before.logs, 'the stale Pomodoro block was not auto-logged');
+
+  // The fixed-window countdown pill still works on its own.
+  await page.evaluate(async () => {
+    await window.__modules['src/views/deskMode.js'].closeDeskMode();
+    window.__modules['src/state/timer.js'].startFixedCountdown(20);
+  });
+  await page.locator('#global-countdown-pill:not(.hidden)').waitFor();
+  assert.match(await page.locator('#global-countdown-label').textContent(), /⏳ (19:5\d|20:00)/);
+  await page.locator('#global-countdown-stop').click();
+  await page.locator('#global-countdown-pill.hidden').waitFor({ state: 'attached' });
+
+  assert.deepEqual(errors, []);
   await context.close();
 });
