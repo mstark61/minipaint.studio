@@ -131,5 +131,5 @@ self.addEventListener('fetch', (event) => {
   if (SHELL.includes('./' + rel)) {
     event.respondWith(handleShellAsset(request));
   }
-  // Everything else (including the backup/ copy) goes straight to the network.
+  // Everything else goes straight to the network.
 });
