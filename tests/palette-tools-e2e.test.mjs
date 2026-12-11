@@ -24,7 +24,7 @@ test('5a/5b/5c: Photo zoom/crop, Palette from Photo, Random Palette Generator, a
   page.on('pageerror', e => errors.push(e.message));
 
   await page.goto(APP_URL);
-  await page.waitForFunction(() => window.__MINIPAINT_BOOTED);
+  await page.waitForFunction(() => window.__SQUADBENCH_BOOTED);
 
   // Create a synthetic high-contrast 3-color miniature test photo (dark blue, gold, bright crimson on neutral grey backdrop)
   const testPhotoDataUrl = await page.evaluate(() => {

@@ -15,7 +15,7 @@ const require = createRequire(import.meta.url);
 const { chromium, devices } = require('playwright');
 
 const APP_URL = pathToFileURL(INDEX_HTML).href;
-const workDir = mkdtempSync(join(tmpdir(), 'minipaint-icloud-'));
+const workDir = mkdtempSync(join(tmpdir(), 'squadbench-icloud-'));
 let browser;
 
 before(async () => { browser = await chromium.launch(); });
@@ -84,9 +84,9 @@ test('several iCloud copies merge in one pick, and the status badge tracks sync'
   await replaceWith(c.page, start);
 
   await deleteJob(b.page, 'Termagant Brood');
-  const fileB = await exportSync(b.page, 'minipaint_studio_sync.json');
+  const fileB = await exportSync(b.page, 'squadbench_sync.json');
   await deleteJob(c.page, 'Ballistus Dreadnought');
-  const fileC = await exportSync(c.page, 'minipaint_studio_sync 2.json');
+  const fileC = await exportSync(c.page, 'squadbench_sync 2.json');
 
   // Device A edits locally, so it now has unsynced changes
   await deleteJob(a.page, 'Captain in Terminator Armour');
@@ -149,7 +149,7 @@ test('on iPhone the sync file goes to the share sheet (Save to Files)', async ()
   await phone.page.waitForSelector('.toast-item:has-text("Save it to iCloud Drive")');
   const shared = await phone.page.evaluate(() => window.__shared);
   assert.equal(shared.length, 1);
-  assert.equal(shared[0].name, 'minipaint_studio_sync.json');
+  assert.equal(shared[0].name, 'squadbench_sync.json');
   // Only the file: a title or text would be saved by iOS as a second .txt file
   assert.deepEqual(await phone.page.evaluate(() => window.__shareKeys), ['files']);
   const data = JSON.parse(shared[0].text);
@@ -159,11 +159,11 @@ test('on iPhone the sync file goes to the share sheet (Save to Files)', async ()
   // Cancelling the share sheet does not count as synced
   await phone.page.evaluate(() => {
     navigator.share = async () => { throw new DOMException('cancelled', 'AbortError'); };
-    localStorage.removeItem('minipaint_sync_status_v1');
+    localStorage.removeItem('squadbench_sync_status_v1');
   });
   await phone.page.click('#bk-export-sync-json');
   await phone.page.waitForTimeout(300);
-  assert.equal(await phone.page.evaluate(() => localStorage.getItem('minipaint_sync_status_v1')), null);
+  assert.equal(await phone.page.evaluate(() => localStorage.getItem('squadbench_sync_status_v1')), null);
 
   assert.deepEqual(phone.errors, []);
   await phone.context.close();
@@ -187,7 +187,7 @@ async function serveApp() {
 }
 
 const fakePickers = () => {
-  const handle = async () => (await navigator.storage.getDirectory()).getFileHandle('minipaint_studio_sync.json', { create: true });
+  const handle = async () => (await navigator.storage.getDirectory()).getFileHandle('squadbench_sync.json', { create: true });
   window.showSaveFilePicker = handle;
   window.showOpenFilePicker = async () => [await handle()];
   window.__writeLinkedFile = async text => {
@@ -210,7 +210,7 @@ test('a linked file is checked for other devices\' changes when the app comes ba
     // The auto-save setting survives a restart
     await a.page.reload();
     await a.page.waitForSelector('#view-catalog .card');
-    assert.equal(await a.page.evaluate(() => localStorage.getItem('minipaint_linked_autosave_v1')), '1');
+    assert.equal(await a.page.evaluate(() => localStorage.getItem('squadbench_linked_autosave_v1')), '1');
     await openSync(a.page);
     assert.ok(await a.page.isChecked('#fs-autosync-chk'));
     await closeModal(a.page);

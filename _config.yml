@@ -1,5 +1,5 @@
 theme: jekyll-theme-minimal
-title: MiniPaint Studio
+title: Squad Bench
 description: Miniature painting tracker and paint inventory system.
 exclude:
   - tests

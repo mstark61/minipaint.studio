@@ -12,7 +12,7 @@ import { INDEX_HTML } from './load-engine.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
-const dir = mkdtempSync(join(tmpdir(), 'minipaint-smart-queue-'));
+const dir = mkdtempSync(join(tmpdir(), 'squadbench-smart-queue-'));
 const testHtml = join(dir, 'index.html');
 writeFileSync(testHtml, readFileSync(INDEX_HTML, 'utf8').replace(
   'const __modules = Object.create(null);',
@@ -31,7 +31,7 @@ test('multi-job Desk tray from Queue, auto concurrent dry timers surviving reloa
   page.on('pageerror', e => errors.push(e.message));
 
   await page.goto(APP_URL);
-  await page.waitForFunction(() => window.__MINIPAINT_BOOTED);
+  await page.waitForFunction(() => window.__SQUADBENCH_BOOTED);
 
   // Navigate to Queue tab, select 2 jobs (job_1 and job_2), and launch Multi-Job Desk
   await page.locator('[data-nav-tab="queue"]').first().click();
@@ -68,7 +68,7 @@ test('multi-job Desk tray from Queue, auto concurrent dry timers surviving reloa
 
   // Reload page and verify multiple dry timers survive reload!
   await page.reload();
-  await page.waitForFunction(() => window.__MINIPAINT_BOOTED);
+  await page.waitForFunction(() => window.__SQUADBENCH_BOOTED);
   const survived = await page.evaluate(() => {
     const sq = window.__modules['src/state/smartQueue.js'];
     return sq.getSmartQueueState().dryTimers.filter(t => t.endsAt > Date.now()).length;

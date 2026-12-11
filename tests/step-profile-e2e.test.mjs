@@ -12,7 +12,7 @@ import { INDEX_HTML } from './load-engine.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
-const dir = mkdtempSync(join(tmpdir(), 'minipaint-step-profile-'));
+const dir = mkdtempSync(join(tmpdir(), 'squadbench-step-profile-'));
 const testHtml = join(dir, 'index.html');
 writeFileSync(testHtml, readFileSync(INDEX_HTML, 'utf8').replace(
   'const __modules = Object.create(null);',
@@ -31,7 +31,7 @@ test('timer pause/resume, step completion sampling, recipe/job/queue/stats surfa
   page.on('pageerror', e => errors.push(e.message));
 
   await page.goto(APP_URL);
-  await page.waitForFunction(() => window.__MINIPAINT_BOOTED);
+  await page.waitForFunction(() => window.__SQUADBENCH_BOOTED);
 
   // Open Job 2 (Captain in Terminator Armour, 1 model, Ultramarines recipe)
   await page.locator('[data-open-job="job_2"]').first().click();

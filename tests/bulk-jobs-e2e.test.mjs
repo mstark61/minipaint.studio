@@ -14,7 +14,7 @@ import { INDEX_HTML } from './load-engine.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
-const dir = mkdtempSync(join(tmpdir(), 'minipaint-bulk-'));
+const dir = mkdtempSync(join(tmpdir(), 'squadbench-bulk-'));
 const testHtml = join(dir, 'index.html');
 writeFileSync(testHtml, readFileSync(INDEX_HTML, 'utf8').replace(
   'const __modules = Object.create(null);',
@@ -32,7 +32,7 @@ async function openApp(opts = {}) {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(APP_URL);
-  await page.waitForFunction(() => window.__MINIPAINT_BOOTED);
+  await page.waitForFunction(() => window.__SQUADBENCH_BOOTED);
   return { context, page, errors };
 }
 
@@ -214,7 +214,7 @@ test('CSV export uses the share sheet alone on iPhone (no title or text)', async
   await page.waitForFunction(() => window.__shared.length === 1);
   const s = await page.evaluate(() => window.__shared[0]);
   assert.deepEqual(s.keys, ['files']);
-  assert.match(s.name, /^minipaint_jobs_\d{4}-\d{2}-\d{2}\.csv$/);
+  assert.match(s.name, /^squadbench_jobs_\d{4}-\d{2}-\d{2}\.csv$/);
   assert.equal(s.type, 'text/csv');
   assert.ok(s.text.replace(/^\ufeff/, '').startsWith('id,Name,Status,Models'), s.text.slice(0, 40)); // File.text() drops the BOM
   await context.close();

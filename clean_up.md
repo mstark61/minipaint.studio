@@ -1,6 +1,6 @@
 # Clean-up log
 
-A record of code and files removed from MiniPaint Studio, so that if something breaks later we know where to look and how to bring it back.
+A record of code and files removed from Squad Bench, so that if something breaks later we know where to look and how to bring it back.
 
 Each entry names the commit the removal started from (the **base**). Anything removed can be restored from that commit with git.
 

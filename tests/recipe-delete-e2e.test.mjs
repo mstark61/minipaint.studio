@@ -12,7 +12,7 @@ import { INDEX_HTML } from './load-engine.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
-const dir = mkdtempSync(join(tmpdir(), 'minipaint-recipe-delete-'));
+const dir = mkdtempSync(join(tmpdir(), 'squadbench-recipe-delete-'));
 const testHtml = join(dir, 'index.html');
 writeFileSync(testHtml, readFileSync(INDEX_HTML, 'utf8').replace(
   'const __modules = Object.create(null);',
@@ -31,7 +31,7 @@ test('deleting a recipe asks for confirmation, Cancel keeps it, Delete removes i
   page.on('pageerror', e => errors.push(e.message));
 
   await page.goto(APP_URL);
-  await page.waitForFunction(() => window.__MINIPAINT_BOOTED);
+  await page.waitForFunction(() => window.__SQUADBENCH_BOOTED);
   const recipeIds = () => page.evaluate(() => window.__modules['src/state/store.js'].store.state.recipes.map(r => r.id));
 
   await page.locator('[data-nav-tab="recipes"]:visible').first().click();

@@ -20,7 +20,7 @@ async function openApp() {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(APP_URL);
-  await page.waitForFunction(() => window.__MINIPAINT_BOOTED);
+  await page.waitForFunction(() => window.__SQUADBENCH_BOOTED);
   await page.locator('[data-nav-tab="paints"]:visible').first().click();
   await page.waitForSelector('#view-actions [data-menu-toggle]');
   return { page, errors, context };
@@ -93,7 +93,7 @@ test('rack audit: tap, swipe, resume, summary, undo', async () => {
   const txt = await page.locator('#rack-audit').textContent();
   assert.match(txt, /Audit summary/);
   assert.match(txt, /now on your Shopping List/);
-  assert.equal(await page.evaluate(() => localStorage.getItem('minipaint_rack_audit_v1')), null);
+  assert.equal(await page.evaluate(() => localStorage.getItem('squadbench_rack_audit_v1')), null);
 
   await page.locator('[data-ra-undo]').click();
   await page.waitForFunction(() => /Changes undone/.test(document.querySelector('#rack-audit').textContent));

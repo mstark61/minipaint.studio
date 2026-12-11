@@ -14,7 +14,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
 // Same app, with the module table exposed so the test can drive the store.
-const dir = mkdtempSync(join(tmpdir(), 'minipaint-ach-'));
+const dir = mkdtempSync(join(tmpdir(), 'squadbench-ach-'));
 const testHtml = join(dir, 'index.html');
 writeFileSync(testHtml, readFileSync(INDEX_HTML, 'utf8').replace(
   'const __modules = Object.create(null);',
@@ -31,7 +31,7 @@ async function boot(context) {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(APP_URL);
-  await page.waitForFunction(() => window.__MINIPAINT_BOOTED);
+  await page.waitForFunction(() => window.__SQUADBENCH_BOOTED);
   return { page, errors };
 }
 
@@ -84,7 +84,7 @@ test('past work unlocks quietly, new work toasts, and unlocks persist', async ()
 
   // Reload: unlocks are kept and nothing toasts again
   await page.reload();
-  await page.waitForFunction(() => window.__MINIPAINT_BOOTED);
+  await page.waitForFunction(() => window.__SQUADBENCH_BOOTED);
   await page.waitForTimeout(800);
   assert.equal(await page.locator('[data-ach-toast]').count(), 0);
   const after = await page.evaluate(() => window.__modules['src/state/store.js'].store.state.achievements.map(a => a.id).sort());

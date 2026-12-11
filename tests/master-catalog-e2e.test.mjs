@@ -20,7 +20,7 @@ async function openCatalog(viewport) {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(APP_URL);
-  await page.waitForFunction(() => window.__MINIPAINT_BOOTED);
+  await page.waitForFunction(() => window.__SQUADBENCH_BOOTED);
   await page.locator('[data-nav-tab="paints"]:visible').first().click();
   await page.locator('[data-paint-subtab="master"]').click();
   await page.waitForSelector('#master-grid');
