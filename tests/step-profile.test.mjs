@@ -35,8 +35,7 @@ const {
   estimateRecipeTime,
   estimateJobRemainingFromSteps,
   recordStepCompletion,
-  recordBatchTick,
-  computeTimeBreakdown
+  recordBatchTick
 } = mods['src/state/stepProfile.js'];
 
 function makeFixtureState() {
@@ -269,10 +268,5 @@ test('edited samples, recipe breakdown, remaining job time, and Stats breakdown 
   // Remaining: st_2 (5 * 10 default) + st_3 (3 * 12) + st_4 (5 * 10 default) = 50 + 36 + 50 = 136
   assert.equal(rem.remainingMin, 136);
 
-  const bd = computeTimeBreakdown(state, profiles);
-  assert.equal(bd.slowestSteps[0].stepKey, 'st_3');
-  assert.equal(bd.slowestSteps[0].median, 12);
-  assert.equal(bd.techniques[0].name, 'Edge Highlight');
-  assert.equal(bd.paintTypes[0].name, 'Layer');
   assert.equal(median([2, 10, 4]), 4);
 });

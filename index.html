@@ -10297,30 +10297,6 @@ function attachTimeLogToSessionSamples(job, sessionStartedAt, timeLogId) {
   }
 }
 
-function computeTimeBreakdown(state, profiles) {
-  const prof = profiles || buildStepTimeProfiles(state);
-  const techniques = [...prof.byTechnique.entries()]
-    .map(([name, v]) => ({ name, median: v.median, count: v.count }))
-    .sort((a, b) => b.median - a.median);
-  const paintTypes = [...prof.byPaintType.entries()]
-    .map(([name, v]) => ({ name, median: v.median, count: v.count }))
-    .sort((a, b) => b.median - a.median);
-  const avgStep = prof.overallStepMedian || 0;
-  const slowestSteps = [...prof.byStep.values()]
-    .map(v => ({
-      stepKey: v.stepKey,
-      stepLabel: v.stepLabel || v.technique || 'Step',
-      partName: v.partName || '',
-      technique: v.technique || 'Layer',
-      median: v.median,
-      count: v.count,
-      ratioToAvg: avgStep > 0 ? round1(v.median / avgStep) : 1
-    }))
-    .sort((a, b) => b.median - a.median)
-    .slice(0, 5);
-  return { techniques, paintTypes, slowestSteps, overallStepMedian: avgStep, totalSamples: prof.totalSamples };
-}
-
 function formatStepMin(min) {
   const n = Number(min) || 0;
   if (n <= 0) return '0m';
@@ -10350,7 +10326,6 @@ return {
   recordStepCompletion,
   recordBatchTick,
   attachTimeLogToSessionSamples,
-  computeTimeBreakdown,
   formatStepMin
 };
 })();
@@ -26550,7 +26525,7 @@ return {
 __modules['src/views/statsView.js'] = (function () {
 // ==========================================================================
 // Stats & Hobby Analytics View:
-// KPIs, Velocity Metrics, 16-Week Streak Heatmap, Pile of Potential Burndown,
+// KPIs, Paint Time, 16-Week Streak Heatmap, Pile of Potential Burndown,
 // Army Points Milestones by Folder, and Paint Rack Breakdown
 // ==========================================================================
 const { PAINT_TYPES } = __modules['src/data/masterPaints.js'];
