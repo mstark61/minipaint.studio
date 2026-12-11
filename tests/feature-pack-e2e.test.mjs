@@ -25,7 +25,7 @@ async function openApp(url = APP_URL) {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(url);
-  await page.waitForFunction(() => window.__MINIPAINT_BOOTED);
+  await page.waitForFunction(() => window.__SQUADBENCH_BOOTED);
   return { page, errors, context };
 }
 
@@ -160,7 +160,7 @@ test('Printable Desk Card & Zero-Backend Recipe QR / Share Link round-trip impor
     html: document.getElementById('print-recipe-sheet').innerHTML
   }));
   assert.equal(printed.called, true);
-  assert.match(printed.html, /MiniPaint Studio · Desk Card/);
+  assert.match(printed.html, /Squad Bench · Desk Card/);
   assert.match(printed.html, /Ultramarines/);
 
   // Open Share / QR modal and extract the #recipe=... hash

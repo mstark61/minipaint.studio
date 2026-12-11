@@ -1,5 +1,5 @@
 /*
- * MiniPaint Studio — offline shell (service worker).
+ * Squad Bench — offline shell (service worker).
  *
  * The whole app lives in index.html. This file only keeps a copy of it so the
  * app opens with no connection. It should not need editing when index.html
@@ -8,7 +8,7 @@
  *
  * It never caches the sync JSON, user files, or anything from other sites.
  */
-const CACHE = 'minipaint-shell-v12';
+const CACHE = 'squadbench-shell-v13';
 const SHELL = [
   './',
   './index.html',
@@ -32,7 +32,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('minipaint-') && k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => (k.startsWith('squadbench-') || k.startsWith('minipaint-')) && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -77,7 +77,7 @@ async function handlePage(event) {
     await cache.put(cacheKey, fresh);
     // Only prompt when this launch was served the older cached copy.
     if (servedFromCache && previous && oldTag && newTag && oldTag !== newTag) {
-      await tellClients({ type: 'minipaint-update-cached' });
+      await tellClients({ type: 'squadbench-update-cached' });
     }
   }).catch(() => {}));
 
@@ -97,7 +97,7 @@ async function handlePage(event) {
   } catch {
     const cached = await cache.match(cacheKey);
     if (cached) return cached;
-    return new Response('<h1>MiniPaint Studio is offline</h1><p>Open it once while online so it can be saved for offline use.</p>', {
+    return new Response('<h1>Squad Bench is offline</h1><p>Open it once while online so it can be saved for offline use.</p>', {
       status: 503,
       headers: { 'Content-Type': 'text/html; charset=utf-8' }
     });

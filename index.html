@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#060911" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>MiniPaint Studio</title>
+  <title>Squad Bench</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20512%20512%22%3E%20%3Cdefs%3E%20%3ClinearGradient%20id=%22bg%22%20x1=%220%25%22%20y1=%220%25%22%20x2=%22100%25%22%20y2=%22100%25%22%3E%20%3Cstop%20offset=%220%25%22%20stop-color=%22%230f172a%22/%3E%20%3Cstop%20offset=%22100%25%22%20stop-color=%22%23020617%22/%3E%20%3C/linearGradient%3E%20%3ClinearGradient%20id=%22gold%22%20x1=%220%25%22%20y1=%220%25%22%20x2=%22100%25%22%20y2=%22100%25%22%3E%20%3Cstop%20offset=%220%25%22%20stop-color=%22%23fbbf24%22/%3E%20%3Cstop%20offset=%22100%25%22%20stop-color=%22%23d97706%22/%3E%20%3C/linearGradient%3E%20%3ClinearGradient%20id=%22tip%22%20x1=%220%25%22%20y1=%220%25%22%20x2=%22100%25%22%20y2=%22100%25%22%3E%20%3Cstop%20offset=%220%25%22%20stop-color=%22%2338bdf8%22/%3E%20%3Cstop%20offset=%22100%25%22%20stop-color=%22%232563eb%22/%3E%20%3C/linearGradient%3E%20%3C/defs%3E%20%3Crect%20width=%22512%22%20height=%22512%22%20rx=%22112%22%20fill=%22url(%23bg)%22/%3E%20%3Crect%20x=%2224%22%20y=%2224%22%20width=%22464%22%20height=%22464%22%20rx=%2292%22%20fill=%22none%22%20stroke=%22%23f59e0b%22%20stroke-opacity=%220.28%22%20stroke-width=%228%22/%3E%20%3C%21--%20Shield%20/%20Palette%20silhouette%20--%3E%20%3Cpath%20d=%22M256%2086%20L392%20138%20V254%20C392%20344%20332%20408%20256%20438%20C180%20408%20120%20344%20120%20254%20V138%20Z%22%20fill=%22%231e293b%22%20stroke=%22url(%23gold)%22%20stroke-width=%2214%22%20stroke-linejoin=%22round%22/%3E%20%3C%21--%20Color%20dots%20--%3E%20%3Ccircle%20cx=%22190%22%20cy=%22202%22%20r=%2220%22%20fill=%22%23ef4444%22/%3E%20%3Ccircle%20cx=%22176%22%20cy=%22264%22%20r=%2220%22%20fill=%22%233b82f6%22/%3E%20%3Ccircle%20cx=%22208%22%20cy=%22318%22%20r=%2220%22%20fill=%22%2310b981%22/%3E%20%3C%21--%20Fine%20detail%20brush%20--%3E%20%3Cg%20transform=%22rotate(35%20280%20250)%22%3E%20%3Crect%20x=%22266%22%20y=%2296%22%20width=%2228%22%20height=%22190%22%20rx=%2212%22%20fill=%22url(%23gold)%22/%3E%20%3Crect%20x=%22264%22%20y=%22274%22%20width=%2232%22%20height=%2232%22%20rx=%224%22%20fill=%22%23cbd5e1%22/%3E%20%3Cpath%20d=%22M264%20306%20C264%20342%20280%20364%20280%20382%20C294%20358%20298%20334%20296%20306%20Z%22%20fill=%22url(%23tip)%22/%3E%20%3C/g%3E%20%3C/svg%3E" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
-  <meta name="apple-mobile-web-app-title" content="MiniPaint" />
+  <meta name="apple-mobile-web-app-title" content="Squad Bench" />
   <meta name="mobile-web-app-capable" content="yes" />
   <script>
     if (location.protocol === 'https:' || location.protocol === 'http:') {
@@ -21,7 +21,7 @@
   </script>
   <style>
 /* ==========================================================================
-   MiniPaint Studio v3 — Self-Contained Dark Studio Design System
+   Squad Bench — Self-Contained Dark Studio Design System
    Zero external CDN dependencies · 100% Offline PWA Ready
    ========================================================================== */
 
@@ -2293,10 +2293,10 @@ body.ra-open { overflow: hidden; }
   <header class="app-header">
     <div class="header-inner">
       <div class="brand-mark">
-        <div class="brand-logo">MP</div>
+        <div class="brand-logo">SB</div>
         <div class="truncate">
           <h1 class="brand-title truncate">
-            <span class="hide-xs">MiniPaint Studio</span>
+            <span class="hide-xs">Squad Bench</span>
             <span id="view-title" class="show-xs">My Jobs</span>
           </h1>
           <p id="storage-badge" class="brand-sub truncate hide-xs">Local Storage Ready</p>
@@ -7087,7 +7087,7 @@ async function generateRecipeCardPng({
 
     ctx.fillStyle = '#f59e0b';
     ctx.font = 'bold 24px system-ui, sans-serif';
-    ctx.fillText('MINIPAINT STUDIO · SCHEME CARD', 80, curY + 78);
+    ctx.fillText('SQUAD BENCH · SCHEME CARD', 80, curY + 78);
     ctx.fillStyle = '#94a3b8';
     ctx.font = '22px system-ui, sans-serif';
     ctx.fillText(`${paints.length} Paints · ${(recipeSections || []).length} Recipe Areas`, 80, curY + 118);
@@ -7199,7 +7199,7 @@ async function generateRecipeCardPng({
   // Footer
   ctx.fillStyle = '#64748b';
   ctx.font = '600 18px system-ui, sans-serif';
-  ctx.fillText('MiniPaint Studio v3 · Hobby & Paint Tracker', 56, H - 44);
+  ctx.fillText('Squad Bench · Hobby & Paint Tracker', 56, H - 44);
 
   return canvas.toDataURL('image/png');
 }
@@ -9192,10 +9192,10 @@ __modules['src/db/storage.js'] = (function () {
 const { normalizeHex } = __modules['src/utils/color.js'];
 const { mergeSyncStates, createTracker, normalizeMeta } = __modules['src/sync/engine.js'];
 const syncTracker = createTracker();
-const DB_NAME = 'MiniPaintStudioDB';
+const DB_NAME = 'SquadBenchDB';
 const DB_VERSION = 1;
 const STORE_NAME = 'appState';
-const LS_KEY = 'minipaint_studio_v1';
+const LS_KEY = 'squadbench_v1';
 
 function uid(prefix = 'id') {
   return prefix + '_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
@@ -9608,10 +9608,10 @@ async function saveSnapshot(label, state) {
     return updated;
   } catch {
     try {
-      const raw = localStorage.getItem('minipaint_snapshots_v2');
+      const raw = localStorage.getItem('squadbench_snapshots_v2');
       const list = raw ? JSON.parse(raw) : [];
       const updated = [snap, ...list].slice(0, 2);
-      localStorage.setItem('minipaint_snapshots_v2', JSON.stringify(updated));
+      localStorage.setItem('squadbench_snapshots_v2', JSON.stringify(updated));
       return updated;
     } catch {
       return [];
@@ -9624,7 +9624,7 @@ async function listSnapshots() {
     return (await idbGet('snapshots_v2')) || [];
   } catch {
     try {
-      const raw = localStorage.getItem('minipaint_snapshots_v2');
+      const raw = localStorage.getItem('squadbench_snapshots_v2');
       return raw ? JSON.parse(raw) : [];
     } catch {
       return [];
@@ -9652,10 +9652,10 @@ async function getLinkedFileHandle() {
 async function linkNewSyncFile(currentState) {
   if (!supportsFileSystemSync()) throw new Error('File System Access API not supported in this browser');
   const handle = await window.showSaveFilePicker({
-    suggestedName: 'minipaint_studio_sync.json',
+    suggestedName: 'squadbench_sync.json',
     types: [
       {
-        description: 'MiniPaint Studio JSON Sync File',
+        description: 'Squad Bench JSON Sync File',
         accept: { 'application/json': ['.json'] }
       }
     ]
@@ -9673,7 +9673,7 @@ async function linkExistingSyncFile() {
     multiple: false,
     types: [
       {
-        description: 'MiniPaint Studio JSON Sync File',
+        description: 'Squad Bench JSON Sync File',
         accept: { 'application/json': ['.json'] }
       }
     ]
@@ -9712,13 +9712,13 @@ async function readStateFromHandle(handle) {
   const file = await handle.getFile();
   const text = await file.text();
   const parsed = JSON.parse(text);
-  if (!parsed || !parsed.jobs || !parsed.paints) throw new Error('Invalid MiniPaint sync file');
+  if (!parsed || !parsed.jobs || !parsed.paints) throw new Error('Invalid Squad Bench sync file');
   return migrateStateToV2(parsed);
 }
 
 // Device-local record of the last time this device's data reached a sync file
 // (linked file, share sheet or download). Kept out of the synced state on purpose.
-const SYNC_STATUS_KEY = 'minipaint_sync_status_v1';
+const SYNC_STATUS_KEY = 'squadbench_sync_status_v1';
 
 function readSyncStatus() {
   try {
@@ -10782,7 +10782,7 @@ __modules['src/state/smartQueue.js'] = (function () {
 // ==========================================================================
 const { buildStepTimeProfiles, estimateStepMinutes, resolveStepPaintType } = __modules['src/state/stepProfile.js'];
 
-const SMART_QUEUE_LS_KEY = 'minipaint_smart_queue_v1';
+const SMART_QUEUE_LS_KEY = 'squadbench_smart_queue_v1';
 const DRY_VIRTUAL_PRIOR = 3;
 const DRY_MAX_GAP_MIN = 480;
 
@@ -11831,7 +11831,7 @@ const store = {
     if (handle && handle.name) {
       this.linkedFileName = handle.name;
       try {
-        this.autoSyncLinkedFile = localStorage.getItem('minipaint_linked_autosave_v1') === '1';
+        this.autoSyncLinkedFile = localStorage.getItem('squadbench_linked_autosave_v1') === '1';
       } catch {
         this.autoSyncLinkedFile = false;
       }
@@ -12421,7 +12421,7 @@ __modules['src/state/timer.js'] = (function () {
 const { uid } = __modules['src/db/storage.js'];
 const { store, formatMinutes, formatHMS, toast } = __modules['src/state/store.js'];
 const { activeElapsedMs, attachTimeLogToSessionSamples } = __modules['src/state/stepProfile.js'];
-const SESSION_TOOLS_LS_KEY = 'minipaint_session_tools_v1';
+const SESSION_TOOLS_LS_KEY = 'squadbench_session_tools_v1';
 let timerInterval = null;
 let checkingSessionTimers = false;
 
@@ -12911,7 +12911,7 @@ const { store, esc, toast, showModal, closeModal } = __modules['src/state/store.
 // --------------------------------------------------------------------------
 // Device-only matching preferences (kept out of the synced state)
 // --------------------------------------------------------------------------
-const PREFS_KEY = 'minipaint_match_prefs_v1';
+const PREFS_KEY = 'squadbench_match_prefs_v1';
 const DEFAULT_PREFS = { brand: 'any', threshold: 6.2, includeLow: true, detail: 'triad' };
 
 function loadMatchPrefs() {
@@ -15107,7 +15107,7 @@ const { MASTER_PAINTS } = __modules['src/data/masterPaints.js'];
 const RT = __modules['src/state/recipeTools.js'];
 const { store, esc, toast, showModal, closeModal } = __modules['src/state/store.js'];
 
-const PREFS_KEY = 'minipaint_mix_finder_v1';
+const PREFS_KEY = 'squadbench_mix_finder_v1';
 const DEFAULTS = { hex: '#7A8B5C', label: '', maxPaints: 4, fine: true };
 
 function loadPrefs() {
@@ -15579,7 +15579,7 @@ const { findClosestPaints } = __modules['src/utils/color.js'];
 const { store, STOCK_LABELS, esc, toast, showModal } = __modules['src/state/store.js'];
 
 // Per-job set of paintIds pulled onto the desk (persisted on this device)
-const PULLED_PAINTS_LS_KEY = 'minipaint_pulled_paints_v1';
+const PULLED_PAINTS_LS_KEY = 'squadbench_pulled_paints_v1';
 const pulledByJob = new Map();
 try {
   const saved = JSON.parse(localStorage.getItem(PULLED_PAINTS_LS_KEY) || '{}');
@@ -17310,7 +17310,7 @@ __modules['src/views/rackAudit.js'] = (function () {
 const { PAINT_TYPES } = __modules['src/data/masterPaints.js'];
 const { store, STOCK_LABELS, esc, toast } = __modules['src/state/store.js'];
 
-const LS_KEY = 'minipaint_rack_audit_v1';
+const LS_KEY = 'squadbench_rack_audit_v1';
 const PERSIST_DELAY = 700;
 const SWIPE_COMMIT = 90;
 
@@ -18358,7 +18358,7 @@ function renderShoppingSubView(container, shop) {
   });
 
   document.getElementById('btn-copy-shop-list')?.addEventListener('click', async () => {
-    const lines = ['MiniPaint Studio — Hobby Store Shopping List', ''];
+    const lines = ['Squad Bench — Hobby Store Shopping List', ''];
     for (const [brand, items] of [...byBrand.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
       lines.push(`[${brand}]`);
       for (const it of items) {
@@ -19635,7 +19635,7 @@ function buildPrintableRecipeHtml(rec) {
           ${esc(folder)}${(rec.tags || []).length ? ' · ' + (rec.tags || []).map(t => '#' + esc(t)).join(' ') : ''}
         </div>
       </div>
-      <div class="prs-meta" style="text-align:right;">MiniPaint Studio · Desk Card</div>
+      <div class="prs-meta" style="text-align:right;">Squad Bench · Desk Card</div>
     </div>
     ${rec.notes ? `<div class="prs-notes"><strong>Notes:</strong> ${esc(rec.notes)}</div>` : ''}
     ${uniquePaints.length ? `
@@ -19671,7 +19671,7 @@ function buildPrintableRecipeHtml(rec) {
         }).join('')}
       </div>
     `).join('')}
-    <div class="prs-footer">Printed ${new Date().toLocaleDateString()} · minipaint.studio</div>
+    <div class="prs-footer">Printed ${new Date().toLocaleDateString()} · squadbench.app</div>
   `;
 }
 
@@ -19691,7 +19691,7 @@ async function openShareRecipeModal(recipeId, { onDownloadJson } = {}) {
   const isWeb = location.protocol === 'http:' || location.protocol === 'https:';
   const baseUrl = isWeb
     ? `${location.origin}${location.pathname}`
-    : 'https://minipaint.studio/';
+    : 'https://squadbench.app/';
   const shareUrl = `${baseUrl}#recipe=${token}`;
   const qrSvg = generateQrSvg(shareUrl);
 
@@ -22557,7 +22557,7 @@ function exportSingleRecipeJson(recipeId) {
 
   const bundledPaints = [...paintIds].map(id => store.getPaint(id)).filter(Boolean);
   const payload = {
-    kind: 'minipaint_recipe_v2',
+    kind: 'squadbench_recipe_v2',
     exportedAt: new Date().toISOString(),
     recipe: rec,
     paints: bundledPaints
@@ -23053,7 +23053,7 @@ __modules['src/views/bulkJobs.js'] = (function () {
 const { uid, normalizeJobStatus } = __modules['src/db/storage.js'];
 const { store, STATUS_FLOW, STATUS_LABELS, esc, toast, showModal, closeModal, downloadFile } = __modules['src/state/store.js'];
 
-const MASS_ADD_PREFS_KEY = 'minipaint_mass_add_prefs_v1';
+const MASS_ADD_PREFS_KEY = 'squadbench_mass_add_prefs_v1';
 
 function statusFromText(v) {
   const k = String(v == null ? '' : v).trim();
@@ -23789,7 +23789,7 @@ async function shareOrDownload(filename, text, mime) {
 }
 
 function csvFileName() {
-  return `minipaint_jobs_${new Date().toISOString().slice(0, 10)}.csv`;
+  return `squadbench_jobs_${new Date().toISOString().slice(0, 10)}.csv`;
 }
 
 async function exportJobsCsv() {
@@ -23892,7 +23892,7 @@ function openCsvModal() {
   };
 
   document.getElementById('csv-export').addEventListener('click', () => exportJobsCsv());
-  document.getElementById('csv-template').addEventListener('click', () => shareOrDownload('minipaint_jobs_template.csv', '﻿' + csvTemplate(), 'text/csv'));
+  document.getElementById('csv-template').addEventListener('click', () => shareOrDownload('squadbench_jobs_template.csv', '﻿' + csvTemplate(), 'text/csv'));
   document.getElementById('csv-file').addEventListener('change', async e => {
     const file = e.target.files && e.target.files[0];
     if (!file) return;
@@ -25970,7 +25970,7 @@ const ACHIEVEMENTS = [
   { id: 'pal_to_recipe', cat: 'recipes', tier: 'silver', icon: '⚗️', name: 'Palette Alchemist',    desc: 'Turn a saved palette into a full paint recipe.',                       target: 1,   value: c => c.paletteRecipes }
 ];
 
-const DEVICE_FLAG_KEY = 'minipaint_achievements_seen_v1';
+const DEVICE_FLAG_KEY = 'squadbench_achievements_seen_v1';
 
 // --------------------------------------------------------------------------
 // Context: every number the checks need, computed in one pass over the data
@@ -26930,7 +26930,7 @@ function maybeShowWelcome() {
 }
 
 function openWelcome() {
-  showModal('Welcome to MiniPaint Studio', `
+  showModal('Welcome to Squad Bench', `
     <div class="welcome-sheet">
       <p class="welcome-lead">Your hobby desk, organised. Track every model from box to done, and keep your recipes and paints in one place.</p>
       <div class="welcome-tiles">
@@ -27185,7 +27185,7 @@ return { renderToolsView, TOOL_SECTIONS };
 // --- Module: src/app.js ---
 __modules['src/app.js'] = (function () {
 // ==========================================================================
-// MiniPaint Studio v3 — Application Bootstrapper, Global Event Delegation,
+// Squad Bench — Application Bootstrapper, Global Event Delegation,
 // Enhanced Local Backup / Smart Merge / Linked File Sync & PWA Registration
 // ==========================================================================
 const { uid, migrateStateToV2, mergeStates, adoptSyncedState, saveSnapshot, listSnapshots, supportsFileSystemSync, getLinkedFileHandle, linkNewSyncFile, linkExistingSyncFile, unlinkSyncFile, writeStateToHandle, readStateFromHandle, readSyncStatus, markSynced, hasUnsyncedChanges } = __modules['src/db/storage.js'];
@@ -27206,7 +27206,7 @@ function switchTab(tab) {
   store.activeTab = tab;
   closeAllMenus();
   const titleEl = document.getElementById('view-title');
-  if (titleEl) titleEl.textContent = VIEW_TITLES[tab] || 'MiniPaint Studio';
+  if (titleEl) titleEl.textContent = VIEW_TITLES[tab] || 'Squad Bench';
   // Each view fills the header's action slot with its own buttons when it renders.
   const slot = document.getElementById('view-actions');
   if (slot) slot.innerHTML = '';
@@ -27241,7 +27241,7 @@ function updateHeaderAndNavBadges() {
     syncBtn.title = store.linkedFileBehind
       ? 'Your linked file has changes from another device. Click to review and merge.'
       : store.linkedFileNeedsPermission
-        ? 'Tap Sync Now to let MiniPaint use your linked file again.'
+        ? 'Tap Sync Now to let Squad Bench use your linked file again.'
         : hasUnsyncedChanges(store.state)
           ? 'You have changes that are not in your sync file yet.'
           : 'Linked Local File & JSON Backup';
@@ -27398,7 +27398,7 @@ async function syncWithLinkedFile(handle) {
 // browser without the File System Access API). Files travel through iCloud
 // Drive (or any folder); Smart Merge does the combining.
 // ==========================================================================
-const SYNC_FILE_NAME = 'minipaint_studio_sync.json';
+const SYNC_FILE_NAME = 'squadbench_sync.json';
 
 function formatAgo(ts) {
   const diff = Math.max(0, Date.now() - Number(ts || 0));
@@ -27467,7 +27467,7 @@ function offerSaveBack() {
   showPwaBanner('Merged. Save the sync file now so your other devices get your changes too.', 'Save', () => saveSyncFile(), { id: 'sync-saveback-banner' });
 }
 
-// Read one or more sync files (for example iCloud's "minipaint_studio_sync 2.json"
+// Read one or more sync files (for example iCloud's "squadbench_sync 2.json"
 // conflict copies), combine them with Smart Merge, then review once.
 async function mergeSyncFiles(fileList) {
   const files = Array.from(fileList || []);
@@ -27487,7 +27487,7 @@ async function mergeSyncFiles(fileList) {
     toast('Could not parse backup JSON file', 'error');
     return;
   }
-  if (skipped.length) toast(`Skipped ${skipped.join(', ')}: not a MiniPaint sync file`, 'error');
+  if (skipped.length) toast(`Skipped ${skipped.join(', ')}: not a Squad Bench sync file`, 'error');
 
   let combined = parsed[0];
   for (let i = 1; i < parsed.length; i++) {
@@ -27561,7 +27561,7 @@ async function checkLinkedFileForChanges() {
 function maybeRemindUnsynced() {
   if (store.autoSyncLinkedFile && store.linkedFileName && !store.linkedFileNeedsPermission) return;
   if (!hasUnsyncedChanges(store.state)) return;
-  const KEY = 'minipaint_sync_reminder_v1';
+  const KEY = 'squadbench_sync_reminder_v1';
   let last = 0;
   try { last = Number(localStorage.getItem(KEY)) || 0; } catch {}
   if (Date.now() - last < 12 * 3600000) return;
@@ -27626,7 +27626,7 @@ async function openBackupSyncModal() {
               <button id="fs-unlink-btn" type="button" class="btn btn-sm btn-ghost" style="color:var(--rose);">Unlink</button>
             </div>
           ` : `
-            <p style="font-size:12px; color:var(--text-muted);">Point MiniPaint Studio to <code>minipaint_studio_sync.json</code> inside a local or cloud-synced folder (such as iCloud Drive or Dropbox) for instant file syncing with zero sign-in.</p>
+            <p style="font-size:12px; color:var(--text-muted);">Point Squad Bench to <code>squadbench_sync.json</code> inside a local or cloud-synced folder (such as iCloud Drive or Dropbox) for instant file syncing with zero sign-in.</p>
             <div class="toolbar">
               <button id="fs-create-link-btn" type="button" class="btn btn-sm btn-soft">+ Create New Sync File</button>
               <button id="fs-open-link-btn" type="button" class="btn btn-sm btn-secondary">Link Existing .json File</button>
@@ -27654,8 +27654,8 @@ async function openBackupSyncModal() {
         <details style="font-size:12px; color:var(--text-secondary);">
           <summary style="cursor:pointer; font-weight:600;">How to sync with iCloud Drive (no account needed)</summary>
           <ol style="margin:8px 0 0 18px; display:grid; gap:4px;">
-            <li><strong>Pick one place</strong> for the file, such as <em>iCloud Drive › MiniPaint</em>.</li>
-            <li><strong>When you sit down to paint:</strong> tap <em>Smart Merge File(s)</em>, open that folder and pick <code>minipaint_studio_sync.json</code>. If iCloud made copies like <code>… 2.json</code>, select them all and they're merged together.</li>
+            <li><strong>Pick one place</strong> for the file, such as <em>iCloud Drive › Squad Bench</em>.</li>
+            <li><strong>When you sit down to paint:</strong> tap <em>Smart Merge File(s)</em>, open that folder and pick <code>squadbench_sync.json</code>. If iCloud made copies like <code>… 2.json</code>, select them all and they're merged together.</li>
             <li><strong>When you're done:</strong> tap <em>Save to Files / iCloud</em>, choose <em>Save to Files</em>, pick the same folder and replace the old file.</li>
             <li><strong>On a Mac or PC with Chrome or Edge</strong>, use <em>Link Existing .json File</em> above on the same iCloud Drive file instead. It saves on every edit and checks for changes from your phone whenever you come back to the app.</li>
             <li><strong>Safari on a Mac:</strong> set Safari › Settings › General › File download location to <strong>Ask for each download</strong> (to get a save-location popup every time) or directly to your iCloud Drive folder.</li>
@@ -27703,7 +27703,7 @@ async function openBackupSyncModal() {
 
       <!-- Support -->
       <p style="text-align:center; font-size:12px; color:var(--text-muted);">
-        Enjoying MiniPaint Studio?
+        Enjoying Squad Bench?
         <a href="https://ko-fi.com/1s22s22p2" target="_blank" rel="noopener noreferrer" style="color:var(--accent-text); font-weight:600; text-decoration:none;">☕ Buy me a coffee on Ko-fi</a>
       </p>
     </div>
@@ -27737,7 +27737,7 @@ async function openBackupSyncModal() {
 
   document.getElementById('fs-autosync-chk')?.addEventListener('change', e => {
     store.autoSyncLinkedFile = e.target.checked;
-    try { localStorage.setItem('minipaint_linked_autosave_v1', store.autoSyncLinkedFile ? '1' : '0'); } catch {}
+    try { localStorage.setItem('squadbench_linked_autosave_v1', store.autoSyncLinkedFile ? '1' : '0'); } catch {}
     toast(store.autoSyncLinkedFile ? 'Auto-save to linked file enabled' : 'Auto-save disabled');
   });
 
@@ -27747,7 +27747,7 @@ async function openBackupSyncModal() {
     store.autoSyncLinkedFile = false;
     store.linkedFileNeedsPermission = false;
     store.linkedFileBehind = false;
-    try { localStorage.setItem('minipaint_linked_autosave_v1', '0'); } catch {}
+    try { localStorage.setItem('squadbench_linked_autosave_v1', '0'); } catch {}
     store.notify();
     openBackupSyncModal();
     toast('Sync file unlinked');
@@ -28172,13 +28172,13 @@ function maybeShowIosInstallTip() {
   const isIos = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (!isIos || isStandaloneApp() || !isHostedOverHttp()) return;
   try {
-    if (localStorage.getItem('minipaint_ios_install_tip_v1')) return;
+    if (localStorage.getItem('squadbench_ios_install_tip_v1')) return;
   } catch {
     return;
   }
-  const remember = () => { try { localStorage.setItem('minipaint_ios_install_tip_v1', String(Date.now())); } catch {} };
+  const remember = () => { try { localStorage.setItem('squadbench_ios_install_tip_v1', String(Date.now())); } catch {} };
   setTimeout(() => {
-    showPwaBanner('Install MiniPaint: tap Share, then "Add to Home Screen". It then works offline and your data is kept safer.', 'Got it', remember, { id: 'pwa-ios-tip', onDismiss: remember });
+    showPwaBanner('Install Squad Bench: tap Share, then "Add to Home Screen". It then works offline and your data is kept safer.', 'Got it', remember, { id: 'pwa-ios-tip', onDismiss: remember });
   }, 4000);
 }
 
@@ -28187,14 +28187,14 @@ function registerPwaServiceWorker() {
   const hadController = Boolean(navigator.serviceWorker.controller);
 
   navigator.serviceWorker.addEventListener('message', (event) => {
-    if (event.data && event.data.type === 'minipaint-update-cached') {
-      showPwaBanner('A new version of MiniPaint is ready.', 'Reload', () => location.reload(), { id: 'pwa-update-banner' });
+    if (event.data && event.data.type === 'squadbench-update-cached') {
+      showPwaBanner('A new version of Squad Bench is ready.', 'Reload', () => location.reload(), { id: 'pwa-update-banner' });
     }
   });
 
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (hadController) {
-      showPwaBanner('MiniPaint was updated.', 'Reload', () => location.reload(), { id: 'pwa-update-banner' });
+      showPwaBanner('Squad Bench was updated.', 'Reload', () => location.reload(), { id: 'pwa-update-banner' });
     }
   });
 
@@ -28213,7 +28213,7 @@ function registerPwaServiceWorker() {
 }
 
 async function bootstrap() {
-  window.__MINIPAINT_BOOTED = true;
+  window.__SQUADBENCH_BOOTED = true;
   store.subscribe(() => {
     renderActiveView();
     if (store.deskState.open) renderDeskOverlay();

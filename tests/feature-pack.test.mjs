@@ -111,7 +111,7 @@ test('Duplicate Detector finds near-duplicate paints within same finish family o
 });
 
 test('QR Code generator produces valid matrix with finder patterns and crisp SVG', () => {
-  const url = 'https://minipaint.studio/#recipe=u.eyJ2IjoxLCJuIjoiVGVzdCJ9';
+  const url = 'https://squadbench.app/#recipe=u.eyJ2IjoxLCJuIjoiVGVzdCJ9';
   const qr = encodeQrMatrix(url);
   assert.ok(qr, 'encodes recipe URL');
   assert.ok(qr.version >= 1 && qr.version <= 20);

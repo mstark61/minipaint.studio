@@ -13,7 +13,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
 // Serve a copy that exposes the app's modules on window so the test can read state.
-const workDir = mkdtempSync(join(tmpdir(), 'minipaint-tools-'));
+const workDir = mkdtempSync(join(tmpdir(), 'squadbench-tools-'));
 const testHtml = join(workDir, 'index.html');
 writeFileSync(testHtml, readFileSync(INDEX_HTML, 'utf8').replace(
   'const __modules = Object.create(null);',
@@ -32,7 +32,7 @@ async function openRecipes(viewport) {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(APP_URL);
-  await page.waitForFunction(() => window.__MINIPAINT_BOOTED);
+  await page.waitForFunction(() => window.__SQUADBENCH_BOOTED);
   await page.locator('[data-nav-tab="recipes"]:visible').first().click();
   return { page, errors, context };
 }

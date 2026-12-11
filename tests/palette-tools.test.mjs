@@ -159,6 +159,6 @@ test('5c: #palette= URL hash and QR code round-trip cleanly', async () => {
   assert.equal(decoded.harmony, 'complementary');
   assert.deepEqual(decoded.colors.map(c => c.hex), ['#065F46', '#B45309', '#FDE047']);
 
-  const svg = Share.generateQrSvg(`https://minipaint.studio/#palette=${token}`);
+  const svg = Share.generateQrSvg(`https://squadbench.app/#palette=${token}`);
   assert.ok(svg && svg.startsWith('<svg'), 'QR SVG should generate for palette link');
 });

@@ -14,7 +14,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
 const APP_URL = pathToFileURL(INDEX_HTML).href;
-const workDir = mkdtempSync(join(tmpdir(), 'minipaint-e2e-'));
+const workDir = mkdtempSync(join(tmpdir(), 'squadbench-e2e-'));
 let browser;
 
 before(async () => { browser = await chromium.launch(); });
@@ -208,7 +208,7 @@ async function serveApp() {
 const fakePickers = () => {
   const handle = async () => {
     const root = await navigator.storage.getDirectory();
-    return root.getFileHandle('minipaint_studio_sync.json', { create: true });
+    return root.getFileHandle('squadbench_sync.json', { create: true });
   };
   window.showSaveFilePicker = handle;
   window.showOpenFilePicker = async () => [await handle()];

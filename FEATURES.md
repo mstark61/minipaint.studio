@@ -1,6 +1,6 @@
-# MiniPaint Studio: Complete Feature List
+# Squad Bench: Complete Feature List
 
-MiniPaint Studio tracks miniature painting projects and manages a paint inventory. The whole app is one `index.html` file. It works offline, runs entirely on your device, and needs no account or server.
+Squad Bench tracks miniature painting projects and manages a paint inventory. The whole app is one `index.html` file. It works offline, runs entirely on your device, and needs no account or server.
 
 ---
 
@@ -49,14 +49,14 @@ MiniPaint Studio tracks miniature painting projects and manages a paint inventor
 - Legacy job status words are mapped to the current stages (for example "wip" becomes Base Color and "finished" becomes Complete).
 
 **Installable PWA**
-- Name: MiniPaint Studio. Short name: MiniPaint. Icons are 192 px, 512 px, 512 px maskable and SVG. The theme is dark (#060911) and any screen orientation works.
-- The service worker (`minipaint-shell-v7`):
+- Name: Squad Bench. Short name: Squad Bench. Icons are 192 px, 512 px, 512 px maskable and SVG. The theme is dark (#060911) and any screen orientation works.
+- The service worker (`squadbench-shell-v13`):
   - Loads the page from the network first, with a 3-second timeout before it falls back to the cached copy.
   - Serves icons and the manifest from the cache first.
   - Never caches sync JSON or user files.
   - Shows an offline fallback page if nothing has been cached yet.
   - Deletes old caches automatically.
-- When a new version is found, a "A new version of MiniPaint is ready" banner appears with a Reload button. After an update, a "MiniPaint was updated" banner appears.
+- When a new version is found, a "A new version of Squad Bench is ready" banner appears with a Reload button. After an update, a "Squad Bench was updated" banner appears.
 - On iPhone and iPad, a one-time tip explains how to install: Share, then Add to Home Screen.
 - The service worker only registers over HTTPS or localhost. Opening the file directly also works.
 
@@ -79,7 +79,7 @@ MiniPaint Studio tracks miniature painting projects and manages a paint inventor
   - Paints shows "N Out" in warning style when any paints are out, and the total paint count otherwise.
 
 **Header**
-- MP logo and title. On phones the title is the current screen's name (My Jobs, Queue, Recipes, Paints, Tools or Stats) instead of "MiniPaint Studio".
+- SB logo and title. On phones the title is the current screen's name (My Jobs, Queue, Recipes, Paints, Tools or Stats) instead of "Squad Bench".
 - Storage/sync status text line. The line shows the linked file name and messages such as "Synced 5m ago", "Unsynced changes", "Changes to review" or "Tap Sync to reconnect". It is hidden on phones and still shown on desktop.
 - A live timer pill appears while a timer runs: "Job · HH:MM:SS", with Focus/Desk and Log buttons.
 - A live countdown pill appears when a fixed-window session is active, showing time left and a Clear button.
@@ -216,7 +216,7 @@ Mass Add creates one job per pasted line.
 - The result can be undone.
 
 **Jobs CSV**
-- **Export** includes every job, sorted by queue order (`minipaint_jobs_YYYY-MM-DD.csv`).
+- **Export** includes every job, sorted by queue order (`squadbench_jobs_YYYY-MM-DD.csv`).
   - It includes a UTF-8 BOM so Excel reads accents correctly.
   - Cells starting with `= + - @` are guarded against formula injection.
   - On phones and tablets it opens the share sheet.
@@ -612,7 +612,7 @@ All recipe tools share an **owned-first matching engine**:
   - A "Paints Used" swatch list.
   - Numbered steps for each part, with technique and medium.
   - A footer with the print date.
-- **⬇ Download JSON** (`.recipe.json`, format `minipaint_recipe_v2`) includes the paints the recipe uses. **⬆ Import Scheme** reads it back and matches or adds those paints.
+- **⬇ Download JSON** (`.recipe.json`, format `squadbench_recipe_v2`) includes the paints the recipe uses. **⬆ Import Scheme** reads it back and matches or adds those paints.
 
 ## 12. Paint Rack, Shopping List & Master Catalog
 

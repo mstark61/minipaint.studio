@@ -12,7 +12,7 @@ import { INDEX_HTML } from './load-engine.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
-const workDir = mkdtempSync(join(tmpdir(), 'minipaint-mix-'));
+const workDir = mkdtempSync(join(tmpdir(), 'squadbench-mix-'));
 const testHtml = join(workDir, 'index.html');
 writeFileSync(testHtml, readFileSync(INDEX_HTML, 'utf8').replace(
   'const __modules = Object.create(null);',
@@ -31,7 +31,7 @@ async function openRecipes(viewport) {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(APP_URL);
-  await page.waitForFunction(() => window.__MINIPAINT_BOOTED);
+  await page.waitForFunction(() => window.__SQUADBENCH_BOOTED);
   await page.locator('[data-nav-tab="recipes"]:visible').first().click();
   return { page, errors, context };
 }

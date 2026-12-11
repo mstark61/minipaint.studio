@@ -12,7 +12,7 @@ import { INDEX_HTML } from './load-engine.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
-const dir = mkdtempSync(join(tmpdir(), 'minipaint-welcome-'));
+const dir = mkdtempSync(join(tmpdir(), 'squadbench-welcome-'));
 const testHtml = join(dir, 'index.html');
 writeFileSync(testHtml, readFileSync(INDEX_HTML, 'utf8').replace(
   'const __modules = Object.create(null);',
@@ -30,7 +30,7 @@ const counts = page => page.evaluate(() => {
 });
 async function boot(page, query = '') {
   await page.goto(APP_URL + query);
-  await page.waitForFunction(() => window.__MINIPAINT_BOOTED);
+  await page.waitForFunction(() => window.__SQUADBENCH_BOOTED);
   await page.waitForFunction(() => window.__modules['src/state/store.js'].store.storageMode !== undefined);
 }
 
@@ -42,7 +42,7 @@ test('welcome shows on a first visit only, and the tour walks all five tabs', as
 
   await boot(page, '?welcome=auto');
   await page.locator('#welcome-tour-btn').waitFor();
-  assert.match(await page.locator('#modal-title').textContent(), /Welcome to MiniPaint Studio/);
+  assert.match(await page.locator('#modal-title').textContent(), /Welcome to Squad Bench/);
   assert.match(await page.locator('#modal-body').textContent(), /Thanks and enjoy painting\./);
   assert.equal(await page.locator('.ach-toast, .toast-ach').count(), 0, 'no achievement toast over the welcome');
 

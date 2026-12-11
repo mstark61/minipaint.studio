@@ -14,7 +14,7 @@ const { chromium } = require('playwright');
 
 // The app keeps its modules inside a closure. For the test we serve a copy
 // that also exposes them on window, so the test can seed paints and inspect state.
-const workDir = mkdtempSync(join(tmpdir(), 'minipaint-photo-'));
+const workDir = mkdtempSync(join(tmpdir(), 'squadbench-photo-'));
 const testHtml = join(workDir, 'index.html');
 writeFileSync(testHtml, readFileSync(INDEX_HTML, 'utf8').replace(
   'const __modules = Object.create(null);',
@@ -37,7 +37,7 @@ async function openApp(viewport = { width: 1280, height: 900 }) {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(APP_URL);
-  await page.waitForFunction(() => window.__MINIPAINT_BOOTED);
+  await page.waitForFunction(() => window.__SQUADBENCH_BOOTED);
   await page.evaluate(owned => {
     const { store } = window.__modules['src/state/store.js'];
     const { MASTER_PAINTS } = window.__modules['src/data/masterPaints.js'];
@@ -140,7 +140,7 @@ test('Recipe from Photo: white balance, two parts, detailed mode, saved with a t
   assert.equal(await page.locator('.recipe-list-card.active h3').innerText(), 'E2E photo recipe');
   assert.ok(await page.locator('img[alt="Source photo with parts outlined"]').count());
   await page.reload();
-  await page.waitForFunction(() => window.__MINIPAINT_BOOTED);
+  await page.waitForFunction(() => window.__SQUADBENCH_BOOTED);
   const again = await getRecipe(page, 'E2E photo recipe');
   assert.equal(again.thumbBytes, r.thumbBytes, 'thumbnail persisted');
   assert.deepEqual(errors, []);

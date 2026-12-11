@@ -12,7 +12,7 @@ import { INDEX_HTML } from './load-engine.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
-const dir = mkdtempSync(join(tmpdir(), 'minipaint-session-tools-'));
+const dir = mkdtempSync(join(tmpdir(), 'squadbench-session-tools-'));
 const testHtml = join(dir, 'index.html');
 writeFileSync(testHtml, readFileSync(INDEX_HTML, 'utf8').replace(
   'const __modules = Object.create(null);',
@@ -46,7 +46,7 @@ test('Quick session: Home button, Up Next plan, Focus card, countdown survives r
   page.on('pageerror', e => errors.push(e.message));
 
   await page.goto(APP_URL);
-  await page.waitForFunction(() => window.__MINIPAINT_BOOTED);
+  await page.waitForFunction(() => window.__SQUADBENCH_BOOTED);
 
   // Home shows the Quick session button; it opens the sheet with 4 length chips.
   await page.locator('#btn-quick-session').click();
@@ -78,7 +78,7 @@ test('Quick session: Home button, Up Next plan, Focus card, countdown survives r
 
   // Survives a reload.
   await page.reload();
-  await page.waitForFunction(() => window.__MINIPAINT_BOOTED);
+  await page.waitForFunction(() => window.__SQUADBENCH_BOOTED);
   const after = await page.evaluate(() => {
     const t = window.__modules['src/state/timer.js'];
     return { remMs: t.getCountdownRemainingMs(), kind: t.getSessionToolsState().activePlan?.kind };
@@ -91,17 +91,17 @@ test('Quick session: Home button, Up Next plan, Focus card, countdown survives r
   const before = await page.evaluate(() => {
     const { store } = window.__modules['src/state/store.js'];
     const jobId = store.state.activeTimer.jobId;
-    const raw = JSON.parse(localStorage.getItem('minipaint_session_tools_v1'));
+    const raw = JSON.parse(localStorage.getItem('squadbench_session_tools_v1'));
     const now = Date.now();
     raw.activePlan.startedAt = now - 31 * 60000;
     raw.countdown.endsAt = now - 60000;
-    localStorage.setItem('minipaint_session_tools_v1', JSON.stringify(raw));
+    localStorage.setItem('squadbench_session_tools_v1', JSON.stringify(raw));
     store.state.activeTimer.startedAt = now - 31 * 60000;
     store.save?.();
     return { jobId, logs: store.state.jobs.find(j => j.id === jobId).timeLogs.length };
   });
   await page.reload();
-  await page.waitForFunction(() => window.__MINIPAINT_BOOTED);
+  await page.waitForFunction(() => window.__SQUADBENCH_BOOTED);
   await page.waitForFunction(() => !window.__modules['src/state/timer.js'].getSessionToolsState().activePlan);
   const done = await page.evaluate((jobId) => {
     const { store } = window.__modules['src/state/store.js'];
@@ -132,8 +132,8 @@ test('Pomodoro is gone: old saved Pomodoro state and flag are ignored, Focus has
   await context.addInitScript(() => {
     if (sessionStorage.getItem('seeded')) return;
     sessionStorage.setItem('seeded', '1');
-    localStorage.setItem('minipaint_feature_pomodoro', '1');
-    localStorage.setItem('minipaint_session_tools_v1', JSON.stringify({
+    localStorage.setItem('squadbench_feature_pomodoro', '1');
+    localStorage.setItem('squadbench_session_tools_v1', JSON.stringify({
       pomodoroPrefs: { workMin: 15, breakMin: 3 },
       pomodoro: { active: true, phase: 'work', endsAt: Date.now() - 5000, workMin: 15, breakMin: 3, blockCount: 1, jobId: 'job_2' },
       countdown: null,
@@ -144,7 +144,7 @@ test('Pomodoro is gone: old saved Pomodoro state and flag are ignored, Focus has
   page.on('pageerror', e => errors.push(e.message));
 
   await page.goto(APP_URL);
-  await page.waitForFunction(() => window.__MINIPAINT_BOOTED);
+  await page.waitForFunction(() => window.__SQUADBENCH_BOOTED);
 
   const before = await page.evaluate(() => {
     const { store } = window.__modules['src/state/store.js'];

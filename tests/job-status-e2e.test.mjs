@@ -13,7 +13,7 @@ import { INDEX_HTML } from './load-engine.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
-const dir = mkdtempSync(join(tmpdir(), 'minipaint-status-'));
+const dir = mkdtempSync(join(tmpdir(), 'squadbench-status-'));
 const testHtml = join(dir, 'index.html');
 writeFileSync(testHtml, readFileSync(INDEX_HTML, 'utf8').replace(
   'const __modules = Object.create(null);',
@@ -32,7 +32,7 @@ test('job card status dropdown lists the eleven stages and saves a new one', asy
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(APP_URL);
-  await page.waitForFunction(() => window.__MINIPAINT_BOOTED);
+  await page.waitForFunction(() => window.__SQUADBENCH_BOOTED);
 
   await page.locator('[data-open-job]').first().click();
   const sel = page.locator('#jm-status');
@@ -54,7 +54,7 @@ test('old saves, Varnished aliases, Complete jobs, and legacy 10-stage CSVs migr
   const context = await browser.newContext();
   const page = await context.newPage();
   await page.goto(APP_URL);
-  await page.waitForFunction(() => window.__MINIPAINT_BOOTED);
+  await page.waitForFunction(() => window.__SQUADBENCH_BOOTED);
   const out = await page.evaluate(() => {
     const { migrateStateToV2, mergeStates } = window.__modules['src/db/storage.js'];
     const { planCsvImport } = window.__modules['src/views/bulkJobs.js'];
@@ -103,8 +103,8 @@ test('header no longer shows a version number', async () => {
   const context = await browser.newContext();
   const page = await context.newPage();
   await page.goto(APP_URL);
-  await page.waitForFunction(() => window.__MINIPAINT_BOOTED);
+  await page.waitForFunction(() => window.__SQUADBENCH_BOOTED);
   const title = (await page.locator('.brand-title').innerText()).trim();
-  assert.equal(title, 'MiniPaint Studio');
+  assert.equal(title, 'Squad Bench');
   await context.close();
 });
