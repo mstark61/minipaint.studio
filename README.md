@@ -54,10 +54,10 @@ In a job's **Photo Studio Inspector**, switch between **Color**, **Luminance**, 
 
 ## Printable Desk Cards & Zero-Backend Recipe QR Codes
 
-On any recipe in **Recipes & Mixes**:
+Open any recipe in **Recipes & Mixes** and use its **⋯** menu:
 
-- Tap **🖨 Print Card** for a clean, ink-friendly desk reference sheet with color swatches, ratios, techniques, and notes.
-- Tap **📱 Share / QR** to generate a scannable QR code and compressed `#recipe=...` link (plus portable JSON download) that anyone can open to import the scheme directly — no server or account required.
+- Tap **Print card** for a clean, ink-friendly desk reference sheet with color swatches, ratios, techniques, and notes.
+- Tap **Share / QR** to generate a scannable QR code and compressed `#recipe=...` link (plus portable JSON download) that anyone can open to import the scheme directly — no server or account required.
 
 ## Achievements
 

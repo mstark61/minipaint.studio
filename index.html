@@ -1465,47 +1465,142 @@ button:disabled {
   flex-shrink: 0;
 }
 
-/* Recipes Studio (2-Column Workspace + Swatch Strips + Paint Picker Popover) */
-.recipes-studio-grid {
-  display: grid;
-  grid-template-columns: 320px minmax(0, 1fr);
-  gap: 16px;
-  align-items: start;
+/* Recipes tab: a grouped list, and one recipe opened as its own screen */
+.rec-groups { display: flex; flex-direction: column; gap: 14px; }
+.rec-group { display: flex; flex-direction: column; gap: 8px; }
+.rec-group-hdr {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  background: transparent; border: 0; padding: 4px 2px; min-height: 36px;
+  color: var(--text-secondary); cursor: pointer; text-align: left;
 }
-@media (max-width: 960px) {
-  .recipes-studio-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-.recipe-list-col {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding-right: 2px;
-}
+.rec-group-caret { width: 14px; color: var(--text-muted); font-size: 12px; }
+.rec-group-name { font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+.rec-group-count { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+.rec-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
 
 .recipe-list-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  padding: 12px;
-  cursor: pointer;
-  transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: flex; flex-direction: column; gap: 6px; width: 100%; min-width: 0;
+  background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+  padding: 12px 14px; color: var(--text-primary); text-align: left; cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
 }
-.recipe-list-card:hover {
-  border-color: var(--border-strong);
-  background: var(--bg-elevated);
+.recipe-list-card:hover { border-color: var(--border-strong); background: var(--bg-elevated); }
+.rlc-name { font-size: 14.5px; font-weight: 700; line-height: 1.3; }
+.rlc-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--text-muted); }
+.rlc-dots { display: inline-flex; }
+.rlc-dots span { width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 1px var(--border-strong); margin-right: 3px; }
+.rlc-used { color: var(--text-secondary); }
+.rlc-out { color: var(--rose); font-weight: 700; }
+
+.rec-editor { display: flex; flex-direction: column; gap: 14px; max-width: 860px; margin: 0 auto; padding-bottom: 120px; }
+.rec-ed-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.rec-back {
+  background: transparent; border: 0; padding: 0 4px 0 0; min-height: 40px;
+  color: var(--accent-text); font-size: 14.5px; font-weight: 700; cursor: pointer; flex: none;
 }
-.recipe-list-card.active {
-  border-color: var(--accent-border);
-  background: var(--bg-elevated);
-  box-shadow: 0 0 0 1px var(--accent-border);
+.rec-crumb { flex: 1; min-width: 0; font-size: 13px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rec-ed-name {
+  width: 100%; box-sizing: border-box; background: transparent; border: 1px solid transparent; border-radius: var(--radius-sm);
+  color: var(--text-primary); font-size: 24px; font-weight: 800; line-height: 1.25; padding: 4px 6px; margin: 0 -6px;
+  font-family: inherit;
+}
+.rec-ed-name:hover { border-color: var(--border-subtle); }
+.rec-ed-name:focus { outline: none; border-color: var(--accent-border); background: var(--bg-inset); }
+.rec-ed-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--text-muted); margin-top: -6px; }
+.rec-meta-out { color: var(--rose); font-weight: 600; }
+.rec-link {
+  background: transparent; border: 0; padding: 0; min-height: 32px; cursor: pointer;
+  color: var(--accent-text); font-size: 13px; font-weight: 600; font-family: inherit;
+}
+.rec-link-rose { color: var(--rose); }
+.rec-ed-details {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;
+  padding: 12px; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+}
+.rec-field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 600; color: var(--text-muted); min-width: 0; }
+.rec-field-wide { grid-column: 1 / -1; }
+.rec-apply { width: 100%; min-height: 46px; font-size: 15px; }
+.rec-parts-hdr {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px;
+  font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted);
+}
+.rec-parts-hdr .rec-link { text-transform: none; letter-spacing: 0; }
+.rec-parts { display: flex; flex-direction: column; gap: 12px; }
+
+.rec-part { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
+.rec-part:has(.menu-wrap.open), .rec-part:has(.quick-add-results:not(.hidden)) { position: relative; z-index: 6; }
+.rec-part-hdr { display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 4px; min-width: 0; }
+.rec-caret {
+  width: 36px; height: 40px; flex: none; background: transparent; border: 0;
+  color: var(--text-muted); font-size: 13px; cursor: pointer;
+}
+.rec-part-name {
+  flex: 1; min-width: 0; background: transparent; border: 1px solid transparent; border-radius: 6px;
+  color: var(--text-primary); font-size: 16px; font-weight: 700; padding: 6px; font-family: inherit;
+}
+.rec-part-name:focus { outline: none; border-color: var(--accent-border); background: var(--bg-inset); }
+.rec-part-dots { display: flex; align-items: center; flex: none; max-width: 40%; overflow: hidden; }
+.rec-dot {
+  width: 16px; height: 16px; border-radius: 50%; border: 0; padding: 0; margin-left: 4px; flex: none;
+  box-shadow: 0 0 0 1px var(--border-strong); cursor: pointer;
 }
 
+.rec-steps { border-top: 1px solid var(--border-subtle); }
+.rec-step { border-bottom: 1px solid var(--border-subtle); }
+.rec-step.open { background: var(--bg-elevated); }
+.rec-step-row {
+  display: flex; align-items: center; gap: 12px; width: 100%; box-sizing: border-box;
+  background: transparent; border: 0; color: inherit; text-align: left; cursor: pointer;
+  padding: 14px 12px; min-height: 64px; font-family: inherit;
+}
+.rec-step-n { flex: none; width: 16px; font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); }
+.rec-step-sw { flex: none; width: 44px; display: flex; }
+.rec-step-sw span {
+  width: 26px; height: 26px; flex: none; border-radius: 50%; margin-right: -12px;
+  border: 2px solid var(--bg-surface); box-shadow: 0 0 0 1px var(--border-strong);
+}
+.rec-step-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.rec-step-title { font-size: 14.5px; font-weight: 600; color: var(--text-primary); line-height: 1.35; overflow-wrap: anywhere; }
+.rec-step-tech { font-size: 12.5px; font-weight: 600; color: var(--accent-hover); }
+.rec-step-note { font-size: 13px; color: var(--text-secondary); line-height: 1.4; overflow-wrap: anywhere; }
+.rec-step-chev { flex: none; width: 12px; color: var(--text-muted); font-size: 12px; }
+.rec-out-tag {
+  flex: none; font-size: 11.5px; font-weight: 700; color: var(--rose);
+  background: var(--rose-soft); border-radius: 6px; padding: 3px 7px; white-space: nowrap;
+}
+.rec-step-edit { display: flex; flex-direction: column; gap: 12px; padding: 0 12px 14px; }
+.rec-comps { display: flex; flex-direction: column; gap: 6px; }
+.rec-comp { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.rec-comp-parts { width: 56px; flex: none; text-align: center; min-height: 42px; }
+.rec-comp-pick { min-height: 42px; font-size: 13.5px; }
+.rec-step-links { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.rec-note {
+  width: 100%; box-sizing: border-box; min-height: 76px; resize: vertical;
+  font-family: inherit; font-size: 15px; line-height: 1.45; padding: 10px 12px;
+}
+.rec-step-actions { display: flex; align-items: center; gap: 8px; }
+.rec-del-step { margin-left: auto; color: var(--rose); }
+
+.rec-qa { margin: 8px; padding: 4px 6px 4px 12px; flex-wrap: nowrap; }
+.rec-qa-plus { flex: none; color: var(--accent-text); font-weight: 800; }
+.rec-qa-input {
+  flex: 1; min-width: 0; background: transparent; border: 0; color: var(--text-primary);
+  font-size: 14px; min-height: 40px; font-family: inherit;
+}
+.rec-qa-input:focus { outline: none; }
+.rec-qa-tech {
+  flex: none; width: auto; max-width: 110px; background: transparent; border: 0;
+  color: var(--text-muted); font-size: 13px; min-height: 40px; cursor: pointer;
+}
+.rec-ed-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+@media (max-width: 600px) {
+  .rec-ed-name { font-size: 21px; }
+  .rec-step-row { gap: 10px; padding: 12px 10px; }
+  .rec-card-grid { grid-template-columns: 1fr; }
+}
+
+/* Swatch strips + paint picker (also used outside the Recipes tab) */
 .swatch-strip {
   display: flex;
   align-items: center;
@@ -1596,9 +1691,6 @@ button:disabled {
   top: auto;
   bottom: calc(100% + 4px);
   box-shadow: 0 -14px 36px rgba(0, 0, 0, 0.65);
-}
-#studio-sections {
-  padding-bottom: 260px;
 }
 
 .pw-b { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
@@ -2271,7 +2363,7 @@ body.ra-open { overflow: hidden; }
     .chip.warn.active { background: var(--rose); border-color: var(--rose); color: #1a0508; }
 
     .card.has-menu { overflow: visible; }
-    .card:has(.menu-wrap.open), .recipe-list-card:has(.menu-wrap.open) { position: relative; z-index: 6; }
+    .card:has(.menu-wrap.open) { position: relative; z-index: 6; }
     .row-menu-btn { width: 36px; min-width: 36px; min-height: 36px; padding: 0; color: var(--text-secondary); }
     .row-menu-btn svg { width: 16px; height: 16px; }
     .tool-section + .tool-section { margin-top: 20px; }
@@ -21068,7 +21160,7 @@ const { PAINT_TYPES, MASTER_PAINTS } = __modules['src/data/masterPaints.js'];
 const { PRESET_RECIPES } = __modules['src/data/presetRecipes.js'];
 const { normalizeHex } = __modules['src/utils/color.js'];
 const { uid } = __modules['src/db/storage.js'];
-const { store, STATUS_LABELS, TECHNIQUES, esc, toast, showModal, closeModal, downloadFile, UI_ICONS, splitButtonHtml, segHtml, filterButtonHtml, filterChipsHtml, setViewActions } = __modules['src/state/store.js'];
+const { store, STATUS_LABELS, TECHNIQUES, esc, toast, showModal, closeModal, downloadFile, UI_ICONS, menuHtml, splitButtonHtml, segHtml, filterButtonHtml, filterChipsHtml, setViewActions } = __modules['src/state/store.js'];
 const { buildRecipeFromSpec, openConvertModal } = __modules['src/state/recipeTools.js'];
 const { openPhotoRecipeWizard } = __modules['src/views/photoRecipe.js'];
 const { SAMPLE_TEXT_RECIPE, inferTechniqueFromPaint, parsePlainTextRecipe } = __modules['src/utils/recipeParser.js'];
@@ -21077,6 +21169,9 @@ let studioSelectedId = null;
 let pendingQaFocusIdx = null;
 let pendingFocusRecName = false;
 const studioCollapsedSecs = new Set();
+const studioOpenSteps = new Set();        // step ids whose editor is open inline
+const recipeGroupsCollapsed = new Set();  // folder ids folded shut in the list
+let studioDetailsOpen = false;            // folder / tags / notes panel
 const pickerPrefs = { brand: 'all', paintType: 'all', inStockOnly: false };
 
 function openInventoryPaintPicker(currentPaintId, onSelect) {
@@ -21231,7 +21326,7 @@ function openDryTimeSettingsModal() {
   showModal('⏱ Dry Times & Palette Settings', `
     <form id="dry-settings-form" class="stack-md">
       <p style="font-size:12.5px; color:var(--text-secondary);">
-        Default dry times (minutes) are blended with your observed 25th-percentile step gaps (clamped 0.5×–4×). You can also override dry time per step in any recipe.
+        Default dry times (minutes) are blended with your observed 25th-percentile step gaps (clamped 0.5×–4×).
       </p>
       <div class="form-grid-2" style="gap:8px;">
         ${Object.entries(sq.DRY_CATEGORY_LABELS).map(([key, label]) => {
@@ -21357,10 +21452,12 @@ function renderRecipesView() {
     return hay.includes(q);
   });
 
-  if (!studioSelectedId || !filtered.some(r => r.id === studioSelectedId)) {
-    studioSelectedId = filtered[0]?.id || null;
-  }
-  const activeRec = filtered.find(r => r.id === studioSelectedId) || null;
+  // The Recipes tab has two screens: the grouped list, and one recipe opened
+  // as a sub-screen (studioSelectedId). A deleted recipe drops back to the list.
+  if (studioSelectedId && !store.state.recipes.some(r => r.id === studioSelectedId)) studioSelectedId = null;
+  const activeRec = rf.subtab === 'recipes' && studioSelectedId
+    ? store.state.recipes.find(r => r.id === studioSelectedId) || null
+    : null;
 
   // Header: one "+ New" with every way to start a recipe behind its ▾.
   // The colour tools moved to the Tools tab; Dry Times lives there under Settings.
@@ -21377,7 +21474,14 @@ function renderRecipesView() {
   }));
   const folderChips = rf.subtab === 'recipes' && rf.folder !== 'all' ? [{ key: 'folder', label: store.getFolderName(rf.folder) }] : [];
 
-  root.innerHTML = `
+  if (activeRec) {
+    root.innerHTML = `
+      <div id="rec-studio-pane" class="rec-editor">
+        ${renderStudioEditorHtml(activeRec, store.getStepTimeProfiles())}
+      </div>
+    `;
+  } else {
+    root.innerHTML = `
     <div class="stack-md">
       ${segHtml([{ value: 'recipes', label: 'Recipes' }, { value: 'palettes', label: 'Palettes' }], rf.subtab, 'rec-subtab', 'Recipe views')}
 
@@ -21390,49 +21494,7 @@ function renderRecipesView() {
       </div>
       ${folderChips.length ? filterChipsHtml(folderChips) : ''}
 
-      ${rf.subtab === 'palettes' ? renderSavedPalettesHtml(filteredPalettes) : (filtered.length ? (() => {
-        const stepProfiles = store.getStepTimeProfiles();
-        return `
-        <div class="recipes-studio-grid">
-          <!-- Left Column: Searchable Recipe List -->
-          <div class="recipe-list-col">
-            ${filtered.map(rec => {
-              const rd = getRecipeReadiness(rec);
-              const timeEst = store.estimateRecipeTime(rec, stepProfiles);
-              const badgeHtml = rd.outCount > 0
-                ? `<span class="badge stock-out">${rd.outCount} Out</span>`
-                : rd.lowCount > 0
-                  ? `<span class="badge stock-low">${rd.lowCount} Low</span>`
-                  : `<span class="badge stock-in_stock">Ready</span>`;
-              return `
-                <div class="recipe-list-card ${rec.id === studioSelectedId ? 'active' : ''}" data-select-recipe="${esc(rec.id)}">
-                  <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px;">
-                    <div style="min-width:0;">
-                      <p style="font-size:11px; font-weight:600; color:var(--accent-text);">${esc(store.getFolderName(rec.folderId))}</p>
-                      <h3 style="font-size:14px; font-weight:700; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(rec.name)}</h3>
-                    </div>
-                    ${badgeHtml}
-                  </div>
-                  <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-                    <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
-                      ${rd.swatches.map(hex => `<span class="swatch-dot" style="background-color:${esc(hex)}; width:12px; height:12px;"></span>`).join('')}
-                      <span style="font-size:11px; color:var(--text-muted); margin-left:4px;">${(rec.sections || []).length} part(s)</span>
-                      ${timeEst.totalSteps > 0 ? `<span class="pill-meta" data-recipe-time-est="${esc(rec.id)}" style="font-size:10.5px; padding:1px 6px;" title="Estimated time per model (${esc(timeEst.confidenceLabel)})">~${Math.round(timeEst.perModelMin)} min/model</span>` : ''}
-                    </div>
-                    <button type="button" data-dup-recipe="${esc(rec.id)}" class="btn btn-sm btn-secondary" style="min-height:24px; padding:0 8px; font-size:11px;" title="Clone &amp; Tweak">Clone</button>
-                  </div>
-                </div>
-              `;
-            }).join('')}
-          </div>
-
-          <!-- Right Column: Live Interactive Recipe Studio -->
-          <div id="rec-studio-pane" class="card card-pad stack-md">
-            ${activeRec ? renderStudioEditorHtml(activeRec, stepProfiles) : ''}
-          </div>
-        </div>
-      `;
-      })() : `
+      ${rf.subtab === 'palettes' ? renderSavedPalettesHtml(filteredPalettes) : (filtered.length ? renderRecipeGroupsHtml(filtered, !!q) : `
         <div class="empty-state stack-sm">
           <p style="font-weight:600;">No paint recipes match your filter</p>
           <p style="font-size:12.5px; color:var(--text-muted);">Tap <strong>+ New</strong> to build a scheme step by step, or use its menu to paste a recipe from text, start from a photo, or pick a preset.</p>
@@ -21440,6 +21502,7 @@ function renderRecipesView() {
       `)}
     </div>
   `;
+  }
 
   root.querySelectorAll('[data-rec-subtab]').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -21481,6 +21544,13 @@ function renderRecipesView() {
     renderRecipesView();
   }));
 
+  root.querySelectorAll('[data-rec-group]').forEach(btn => btn.addEventListener('click', () => {
+    const gid = btn.dataset.recGroup;
+    if (recipeGroupsCollapsed.has(gid)) recipeGroupsCollapsed.delete(gid);
+    else recipeGroupsCollapsed.add(gid);
+    renderRecipesView();
+  }));
+
   const openPalFromPhoto = () => __modules['src/views/paletteTools.js'].openPaletteFromPhotoModal();
   const openPalGen = (opts) => __modules['src/views/paletteTools.js'].openPaletteGeneratorModal(opts);
   document.getElementById('btn-empty-pal-photo')?.addEventListener('click', openPalFromPhoto);
@@ -21518,7 +21588,7 @@ function renderRecipesView() {
     const folderId =
       (store.recipesFilters.folder !== 'all' && store.state.folders.some(f => f.id === store.recipesFilters.folder))
         ? store.recipesFilters.folder
-        : (store.state.folders[0]?.id || '');
+        : (activeRec?.folderId || store.state.folders[0]?.id || '');
     const fresh = {
       id: uid('rec'),
       name: 'New Paint Recipe',
@@ -21549,15 +21619,17 @@ function renderRecipesView() {
   }));
   document.getElementById('rec-import-json-in')?.addEventListener('change', handleSingleRecipeImport);
 
+  // Tapping a recipe card opens it as its own screen.
   root.querySelectorAll('[data-select-recipe]').forEach(card => {
-    card.addEventListener('click', e => {
-      if (e.target.closest('button')) return;
+    card.addEventListener('click', () => {
       studioSelectedId = card.dataset.selectRecipe;
+      studioDetailsOpen = false;
       renderRecipesView();
+      window.scrollTo({ top: 0 });
     });
   });
 
-  if (rf.subtab === 'recipes' && activeRec) {
+  if (activeRec) {
     bindStudioEditorEvents(activeRec);
   }
 
@@ -21571,6 +21643,50 @@ function renderRecipesView() {
     const qaEl = document.querySelector(`[data-qa-input="${idx}"]`);
     if (qaEl) qaEl.focus();
   }
+}
+
+// The recipe list: recipes grouped by folder (army), each group collapsible.
+// A card shows the name, swatch dots, parts count and how many jobs use it.
+function renderRecipeGroupsHtml(recipes, searching) {
+  const groups = [];
+  store.state.folders.forEach(f => {
+    const recs = recipes.filter(r => r.folderId === f.id);
+    if (recs.length) groups.push({ id: f.id, name: f.name, recs });
+  });
+  const unfiled = recipes.filter(r => !store.state.folders.some(f => f.id === r.folderId));
+  if (unfiled.length) groups.push({ id: '__unfiled', name: 'No folder', recs: unfiled });
+
+  const usedBy = new Map();
+  store.state.jobs.forEach(j => (j.appliedRecipeIds || []).forEach(id => usedBy.set(id, (usedBy.get(id) || 0) + 1)));
+
+  return `<div class="rec-groups">${groups.map(g => {
+    const open = searching || !recipeGroupsCollapsed.has(g.id);
+    return `
+      <section class="rec-group">
+        <button type="button" class="rec-group-hdr" data-rec-group="${esc(g.id)}" aria-expanded="${open}">
+          <span class="rec-group-caret" aria-hidden="true">${open ? '▾' : '▸'}</span>
+          <span class="rec-group-name">${esc(g.name)}</span>
+          <span class="rec-group-count">${g.recs.length}</span>
+        </button>
+        ${open ? `<div class="rec-card-grid">${g.recs.map(rec => {
+          const rd = getRecipeReadiness(rec);
+          const parts = (rec.sections || []).length;
+          const used = usedBy.get(rec.id) || 0;
+          return `
+            <button type="button" class="recipe-list-card" data-select-recipe="${esc(rec.id)}">
+              <span class="rlc-name">${esc(rec.name)}</span>
+              <span class="rlc-meta">
+                ${rd.swatches.length ? `<span class="rlc-dots" aria-hidden="true">${rd.swatches.map(hex => `<span style="background:${esc(hex)};"></span>`).join('')}</span>` : ''}
+                <span>${parts} part${parts === 1 ? '' : 's'}</span>
+                ${used ? `<span class="rlc-used">Used by ${used}</span>` : ''}
+                ${rd.outCount ? `<span class="rlc-out">${rd.outCount} out</span>` : ''}
+              </span>
+            </button>
+          `;
+        }).join('')}</div>` : ''}
+      </section>
+    `;
+  }).join('')}</div>`;
 }
 
 // Small banner showing where a recipe came from (photo thumbnail, or the recipe it was converted from)
@@ -21601,168 +21717,181 @@ function renderRecipeSourceHtml(rec) {
   return '';
 }
 
+// A step's note as one line of text. Thinning used to be its own field
+// (step.medium); it now reads as part of the note, and saving the note
+// folds it in for good.
+function stepNoteText(st) {
+  return [st.note, st.medium].map(s => String(s || '').trim()).filter(Boolean).join(', ');
+}
+
+// One recipe, opened from the list. Top to bottom: back + ⋯ menu, name,
+// summary line (Details holds folder/tags/notes), Apply to Job, then the parts.
+// Each step is a tappable row that opens its editor inline.
 function renderStudioEditorHtml(rec, profiles) {
   const defaultPaintId = store.state.paints[0]?.id || '';
   const timeEst = store.estimateRecipeTime(rec, profiles);
+  const secs = rec.sections || [];
+  const stepCount = secs.reduce((n, s) => n + (s.steps || []).length, 0);
+  const rd = getRecipeReadiness(rec);
+  const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  const metaBits = [esc(plural(secs.length, 'part')), esc(plural(stepCount, 'step'))];
+  if (rd.outCount) metaBits.push(`<span class="rec-meta-out">${rd.outCount} paint${rd.outCount === 1 ? '' : 's'} out</span>`);
+  const rid = esc(rec.id);
+  const moreItems = [
+    { label: 'Convert to My Paints', desc: 'Rewrite it with paints you own', attrs: `data-convert-recipe="${rid}"` },
+    { label: 'Clone recipe', attrs: `data-dup-recipe="${rid}"` },
+    { label: 'Print card', desc: 'Ink-friendly desk reference', attrs: `data-print-recipe="${rid}"` },
+    { label: 'Share / QR', desc: 'Link, QR code or .json file', attrs: `data-share-recipe="${rid}"` },
+    ...(timeEst.totalSteps > 0 ? [{ id: 'studio-time-btn', label: 'Time per part', desc: `~${Math.round(timeEst.perModelMin)} min/model` }] : []),
+    { sep: true },
+    { label: 'Delete recipe…', danger: true, attrs: `data-delete-recipe="${rid}"` }
+  ];
+  const allCollapsed = secs.length > 0 && secs.every(s => studioCollapsedSecs.has(s.id));
+
   return `
-    <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap; padding-bottom:10px; border-bottom:1px solid var(--border-subtle);">
-      <div style="flex:1; min-width:220px;" class="stack-sm">
-        <input id="studio-rec-name" value="${esc(rec.name)}" placeholder="Recipe Name" class="input" style="font-size:16px; font-weight:800;" />
-        <div class="form-grid-2">
-          <select id="studio-rec-folder" class="select select-sm">
-            ${store.state.folders.map(f => `<option value="${esc(f.id)}" ${rec.folderId === f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}
-          </select>
-          <input id="studio-rec-tags" value="${esc((rec.tags || []).join(', '))}" placeholder="Tags (comma separated)" class="input input-sm" />
-        </div>
-        <input id="studio-rec-notes" value="${esc(rec.notes || '')}" placeholder="General primer / varnish notes..." class="input input-sm" />
-      </div>
-      <div style="display:flex; flex-wrap:wrap; gap:6px;">
-        <button type="button" data-apply-recipe-modal="${esc(rec.id)}" class="btn btn-sm btn-soft">Apply to Job</button>
-        <button type="button" data-convert-recipe="${esc(rec.id)}" class="btn btn-sm btn-soft" title="Rewrite this recipe using paints you own">🔄 Convert to My Paints</button>
-        <button type="button" data-print-recipe="${esc(rec.id)}" class="btn btn-sm btn-secondary" title="Print ink-friendly desk reference card">🖨 Print Card</button>
-        <button type="button" data-share-recipe="${esc(rec.id)}" class="btn btn-sm btn-secondary" title="Share via QR code, link, or portable JSON">📱 Share / QR</button>
-        <button type="button" data-dup-recipe="${esc(rec.id)}" class="btn btn-sm btn-secondary">Clone</button>
-        <button type="button" data-delete-recipe="${esc(rec.id)}" class="btn btn-sm btn-ghost" style="color:var(--rose);">Delete</button>
-      </div>
+    <div class="rec-ed-top">
+      <button id="studio-back" type="button" class="rec-back">‹ Recipes</button>
+      <span class="rec-crumb">/ ${esc(store.getFolderName(rec.folderId))}</span>
+      ${menuHtml({ items: moreItems, ariaLabel: 'Recipe actions', wrapId: 'studio-more' })}
     </div>
 
-    ${timeEst.totalSteps > 0 ? `
-      <div id="studio-time-profile" class="panel-inset" style="padding:9px 12px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
-        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-          <span style="font-size:13px; font-weight:800; color:var(--accent-text);">⏱ ~${Math.round(timeEst.perModelMin)} min/model</span>
-          <span class="pill-meta" style="font-size:11px;" title="Estimate confidence based on your recorded step times">${esc(timeEst.confidenceLabel)}</span>
-        </div>
-        <div style="display:flex; flex-wrap:wrap; gap:6px;">
-          ${timeEst.parts.filter(p => p.stepCount > 0).map(p => `
-            <span class="pill-meta" style="font-size:11px;" title="${esc(p.partName)}: ${esc(formatStepMin(p.perModelMin))}/model (${esc(p.confidenceLabel)})">
-              ${esc(p.partName)}: <strong>~${esc(formatStepMin(p.perModelMin))}</strong>
-            </span>
-          `).join('')}
-        </div>
+    <input id="studio-rec-name" value="${esc(rec.name)}" placeholder="Recipe name" aria-label="Recipe name" class="rec-ed-name" />
+
+    <div class="rec-ed-meta">
+      <span>${metaBits.join(' · ')}</span>
+      <button id="studio-details-toggle" type="button" class="rec-link" aria-expanded="${studioDetailsOpen}">Details ${studioDetailsOpen ? '▾' : '▸'}</button>
+    </div>
+    ${studioDetailsOpen ? `
+      <div class="rec-ed-details">
+        <label class="rec-field">Folder
+          <select id="studio-rec-folder" class="select">
+            ${store.state.folders.map(f => `<option value="${esc(f.id)}" ${rec.folderId === f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}
+          </select>
+        </label>
+        <label class="rec-field">Tags
+          <input id="studio-rec-tags" value="${esc((rec.tags || []).join(', '))}" placeholder="Comma separated" class="input" />
+        </label>
+        <label class="rec-field rec-field-wide">Notes
+          <input id="studio-rec-notes" value="${esc(rec.notes || '')}" placeholder="Primer, varnish, general notes" class="input" />
+        </label>
       </div>
     ` : ''}
 
     ${renderRecipeSourceHtml(rec)}
 
-    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-      <span style="font-size:11.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-secondary);">Parts / Areas &amp; Swatch Progression</span>
-      <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-        ${(rec.sections || []).length ? (() => {
-          const allCollapsed = rec.sections.every(s => studioCollapsedSecs.has(s.id));
-          return `<button id="studio-toggle-all-secs" type="button" class="btn btn-sm btn-secondary">${allCollapsed ? '▾ Expand All' : '▸ Collapse All'}</button>`;
-        })() : ''}
-        <button id="studio-copy-sec" type="button" class="btn btn-sm btn-soft" title="Copy a part/area from another saved recipe">📋 Copy Part</button>
-        <button id="studio-add-sec" type="button" class="btn btn-sm btn-primary">+ Add Part / Area</button>
-      </div>
+    <button type="button" data-apply-recipe-modal="${rid}" class="btn btn-primary rec-apply">Apply to Job</button>
+
+    <div class="rec-parts-hdr">
+      <span>Parts</span>
+      ${secs.length ? `<button id="studio-toggle-all-secs" type="button" class="rec-link">${allCollapsed ? 'Expand all' : 'Collapse all'}</button>` : ''}
     </div>
 
-    <div id="studio-sections" class="stack-md">
-      ${(rec.sections || []).map((sec, sIdx) => {
+    <div id="studio-sections" class="rec-parts">
+      ${secs.map((sec, sIdx) => {
         const isCollapsed = studioCollapsedSecs.has(sec.id);
         const steps = sec.steps || [];
         return `
-          <div class="panel-inset stack-sm">
-            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-              <div style="display:flex; align-items:center; gap:8px; flex:1; min-width:0;">
-                <button type="button" data-studio-toggle-sec="${esc(sec.id)}" class="btn btn-sm btn-ghost" style="min-height:26px; padding:0 6px; font-size:12px;">${isCollapsed ? '▸' : '▾'}</button>
-                <input data-studio-sec-name="${sIdx}" value="${esc(sec.partName)}" placeholder="Part / Area (e.g., Main Armor)" class="input input-sm" style="font-weight:700;" />
-              </div>
-              <div style="display:flex; align-items:center; gap:6px;">
-                <span class="pill-meta">${steps.length} step(s)</span>
-                <button type="button" data-studio-del-sec="${sIdx}" class="btn btn-sm btn-ghost" style="color:var(--rose); min-height:26px; padding:0 8px;">Remove</button>
-              </div>
+          <div class="rec-part">
+            <div class="rec-part-hdr">
+              <button type="button" data-studio-toggle-sec="${esc(sec.id)}" class="rec-caret" aria-expanded="${!isCollapsed}" aria-label="${isCollapsed ? 'Expand' : 'Collapse'} ${esc(sec.partName)}">${isCollapsed ? '▸' : '▾'}</button>
+              <input data-studio-sec-name="${sIdx}" value="${esc(sec.partName)}" placeholder="Part name (e.g. Armor)" aria-label="Part name" class="rec-part-name" />
+              ${steps.length ? `<span class="rec-part-dots">${steps.map((st, stIdx) => {
+                const info = store.resolveStepInfo(st);
+                return `<button type="button" data-studio-chip="${sIdx}:${stIdx}" class="rec-dot" style="background:${esc(info.swatchHex)};" title="Step ${stIdx + 1}: ${esc(info.label)} (tap to change paint)" aria-label="Step ${stIdx + 1}: ${esc(info.label)}. Change paint"></button>`;
+              }).join('')}</span>` : ''}
+              ${menuHtml({ items: [{ label: 'Remove part', danger: true, attrs: `data-studio-del-sec="${sIdx}"` }], ariaLabel: `${sec.partName || 'Part'} actions`, btnClass: 'btn btn-sm btn-ghost icon-btn' })}
             </div>
 
-            <!-- Visual Swatch Progression Strip (always visible, even when collapsed) -->
-            ${steps.length ? `
-              <div class="swatch-strip" title="Click any swatch chip to change its paint">
-                ${steps.map((st, stIdx) => {
-                  const info = store.resolveStepInfo(st);
-                  return `
-                    ${stIdx > 0 ? '<span class="swatch-arrow">→</span>' : ''}
-                    <button type="button" data-studio-chip="${sIdx}:${stIdx}" class="swatch-chip" style="background:rgba(20,28,47,0.9); color:var(--text-primary);">
-                      <span class="swatch-chip-dot" style="background-color:${esc(info.swatchHex)};"></span>
-                      <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${st.technique ? `${esc(st.technique)}: ` : ''}${esc(info.label)}</span>
-                    </button>
-                  `;
-                }).join('')}
-              </div>
-            ` : ''}
-
             ${!isCollapsed ? `
-              <!-- Quick-Add Paint Bar (Rack + Master Catalog) -->
-              <div class="quick-add-wrap" data-qa-wrap="${sIdx}">
-                <input type="text" data-qa-input="${sIdx}" placeholder="Quick-add paint (Rack or Master Catalog)..." class="input input-sm" style="flex:1; min-width:180px;" autocomplete="off" />
-                <select data-qa-tech="${sIdx}" class="select select-sm" style="width:auto; min-width:115px;" title="Auto infers Basecoat / Wash / Contrast / Drybrush from paint type">
-                  <option value="auto" selected>Auto (smart)</option>
-                  ${TECHNIQUES.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('')}
-                </select>
-                <button type="button" data-qa-btn="${sIdx}" class="btn btn-sm btn-soft">+ Add</button>
-                <div class="quick-add-results hidden" data-qa-results="${sIdx}"></div>
-              </div>
-
-              <!-- Compact Step Rows -->
-              <div class="stack-sm">
+              <div class="rec-steps">
                 ${steps.map((st, stIdx) => {
                   if (!st.components || !st.components.length) {
                     st.components = [{ paintId: st.paintId || defaultPaintId, parts: 1 }];
                   }
+                  if (!st.id) st.id = uid('st');
+                  const open = studioOpenSteps.has(st.id);
                   const info = store.resolveStepInfo(st);
                   const firstOut = info.outPaints[0];
+                  const title = info.detailed.length > 1
+                    ? info.detailed.map(d => `${d.parts} ${d.paint.name}`).join(' + ')
+                    : info.label;
+                  const hexes = info.detailed.length ? info.detailed.map(d => normalizeHex(d.paint.hex)) : [info.swatchHex];
+                  const note = stepNoteText(st);
                   return `
-                    <div class="card card-pad stack-sm" style="padding:10px 12px; background:var(--bg-surface);">
-                      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-                        <div style="display:flex; align-items:center; gap:8px; min-width:0;">
-                          <span class="swatch-dot" style="background:${esc(info.swatchHex)}; width:20px; height:20px; flex-shrink:0;"></span>
-                          <span style="font-size:12px; font-weight:700;">Step ${stIdx + 1}: ${esc(info.label)}</span>
-                          ${firstOut ? `<button type="button" data-equiv-paint="${esc(firstOut.id)}" class="badge stock-out" title="Paint is Out — click for In-Stock Substitute!">⚠ Out · ⇄ Sub</button>` : ''}
+                    <div class="rec-step${open ? ' open' : ''}">
+                      <button type="button" class="rec-step-row" data-studio-step-toggle="${esc(st.id)}" aria-expanded="${open}">
+                        <span class="rec-step-n">${stIdx + 1}</span>
+                        <span class="rec-step-sw" aria-hidden="true">${hexes.slice(0, 3).map(h => `<span style="background:${esc(h)};"></span>`).join('')}</span>
+                        <span class="rec-step-text">
+                          <span class="rec-step-title">${esc(title)}</span>
+                          <span class="rec-step-tech">${esc(st.technique || 'Layer')}</span>
+                          ${note ? `<span class="rec-step-note">${esc(note)}</span>` : ''}
+                        </span>
+                        ${firstOut ? '<span class="rec-out-tag">Out</span>' : ''}
+                        <span class="rec-step-chev" aria-hidden="true">${open ? '▴' : '▾'}</span>
+                      </button>
+                      ${open ? `
+                        <div class="rec-step-edit">
+                          <div class="rec-comps">
+                            ${st.components.map((comp, cIdx) => {
+                              const p = store.getPaint(comp.paintId);
+                              return `
+                                <div class="rec-comp">
+                                  <input type="number" min="1" max="20" data-studio-parts="${sIdx}:${stIdx}:${cIdx}" value="${comp.parts || 1}" title="Parts in the mix" aria-label="Parts" class="input mono rec-comp-parts" />
+                                  <button type="button" data-studio-pick="${sIdx}:${stIdx}:${cIdx}" class="paint-pick-btn rec-comp-pick">
+                                    ${p
+                                      ? `<span class="swatch-dot" style="background:${esc(normalizeHex(p.hex))}; width:18px; height:18px; flex-shrink:0;"></span><span class="truncate"><strong>${esc(p.name)}</strong> <span style="color:var(--text-muted);">${esc(p.brand)}</span></span>`
+                                      : `<span style="color:var(--text-muted);">Choose a paint…</span>`}
+                                  </button>
+                                  ${p && p.stock === 'out' ? '<span class="rec-out-tag">Out of stock</span>' : ''}
+                                  ${st.components.length > 1 ? `<button type="button" data-studio-del-comp="${sIdx}:${stIdx}:${cIdx}" class="btn btn-sm btn-ghost" style="color:var(--rose); padding:0 8px;" aria-label="Remove ${esc(p?.name || 'paint')} from the mix">✕</button>` : ''}
+                                </div>
+                              `;
+                            }).join('')}
+                          </div>
+                          <div class="rec-step-links">
+                            <button type="button" data-studio-add-mix="${sIdx}:${stIdx}" class="rec-link">+ Mix in a paint</button>
+                            ${firstOut ? `<button type="button" data-equiv-paint="${esc(firstOut.id)}" class="rec-link rec-link-rose">Swap for a substitute</button>` : ''}
+                          </div>
+                          <label class="rec-field">Technique
+                            <select data-studio-tech="${sIdx}:${stIdx}" class="select">
+                              ${TECHNIQUES.map(t => `<option value="${esc(t)}" ${(st.technique || 'Layer') === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}
+                            </select>
+                          </label>
+                          <label class="rec-field">Note
+                            <textarea data-studio-note="${sIdx}:${stIdx}" rows="3" placeholder="Note, thinning, tips" class="input rec-note">${esc(note)}</textarea>
+                          </label>
+                          <div class="rec-step-actions">
+                            <button type="button" data-studio-move="${sIdx}:${stIdx}:-1" class="btn btn-sm btn-secondary" ${stIdx === 0 ? 'disabled' : ''}>↑ Up</button>
+                            <button type="button" data-studio-move="${sIdx}:${stIdx}:1" class="btn btn-sm btn-secondary" ${stIdx === steps.length - 1 ? 'disabled' : ''}>↓ Down</button>
+                            <button type="button" data-studio-del-step="${sIdx}:${stIdx}" class="btn btn-sm btn-ghost rec-del-step">Delete step</button>
+                          </div>
                         </div>
-                        <div style="display:flex; align-items:center; gap:4px;">
-                          <button type="button" data-studio-move="${sIdx}:${stIdx}:-1" class="btn btn-sm btn-ghost" style="min-height:26px; padding:0 7px;" ${stIdx === 0 ? 'disabled' : ''} title="Move Up">↑</button>
-                          <button type="button" data-studio-move="${sIdx}:${stIdx}:1" class="btn btn-sm btn-ghost" style="min-height:26px; padding:0 7px;" ${stIdx === steps.length - 1 ? 'disabled' : ''} title="Move Down">↓</button>
-                          <button type="button" data-studio-add-mix="${sIdx}:${stIdx}" class="btn btn-sm btn-soft" style="min-height:26px; padding:0 8px; font-size:11px;">+ Mix</button>
-                          <button type="button" data-studio-del-step="${sIdx}:${stIdx}" class="btn btn-sm btn-ghost" style="min-height:26px; padding:0 7px; color:var(--rose);" title="Delete Step">✕</button>
-                        </div>
-                      </div>
-
-                      <div class="stack-sm">
-                        ${st.components.map((comp, cIdx) => {
-                          const p = store.getPaint(comp.paintId);
-                          return `
-                            <div style="display:flex; align-items:center; gap:6px;">
-                              <input type="number" min="1" max="20" data-studio-parts="${sIdx}:${stIdx}:${cIdx}" value="${comp.parts || 1}" title="Mix Parts Ratio" class="input input-sm mono" style="width:54px; text-align:center;" />
-                              <span style="font-size:11px; color:var(--text-muted);">pt</span>
-                              <button type="button" data-studio-pick="${sIdx}:${stIdx}:${cIdx}" class="paint-pick-btn">
-                                ${p
-                                  ? `<span class="swatch-dot" style="background:${esc(normalizeHex(p.hex))}; width:14px; height:14px; flex-shrink:0;"></span><span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"><strong>${esc(p.name)}</strong> <span style="color:var(--text-muted);">(${esc(p.brand)})</span></span>`
-                                  : `<span style="color:var(--text-muted);">Select paint from Paint Rack...</span>`
-                                }
-                              </button>
-                              ${st.components.length > 1
-                                ? `<button type="button" data-studio-del-comp="${sIdx}:${stIdx}:${cIdx}" class="btn btn-sm btn-ghost" style="color:var(--rose); padding:0 6px;">✕</button>`
-                                : ''
-                              }
-                            </div>
-                          `;
-                        }).join('')}
-                      </div>
-
-                      <div class="form-grid-4" style="grid-template-columns: 1fr 0.85fr 0.65fr 1.3fr;">
-                        <select data-studio-tech="${sIdx}:${stIdx}" class="select select-sm">
-                          ${TECHNIQUES.map(t => `<option value="${esc(t)}" ${(st.technique || 'Layer') === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}
-                        </select>
-                        <input data-studio-medium="${sIdx}:${stIdx}" value="${esc(st.medium || '')}" placeholder="Thinning (e.g. 2:1)" class="input input-sm" />
-                        <input data-studio-dry="${sIdx}:${stIdx}" type="number" min="0" max="480" value="${st.dryMinutes != null && st.dryMinutes !== '' ? esc(st.dryMinutes) : ''}" placeholder="Dry (m)" title="Optional dry time override in minutes (blank = auto/learned)" class="input input-sm mono" />
-                        <input data-studio-note="${sIdx}:${stIdx}" value="${esc(st.note || '')}" placeholder="Application note..." class="input input-sm" />
-                      </div>
+                      ` : ''}
                     </div>
                   `;
                 }).join('')}
+              </div>
+
+              <div class="quick-add-wrap rec-qa" data-qa-wrap="${sIdx}">
+                <span class="rec-qa-plus" aria-hidden="true">+</span>
+                <input type="text" data-qa-input="${sIdx}" placeholder="Add a step: type a paint name" aria-label="Add a step to ${esc(sec.partName)}" class="rec-qa-input" autocomplete="off" />
+                <select data-qa-tech="${sIdx}" class="rec-qa-tech" aria-label="Technique for the new step" title="Auto guesses Basecoat / Wash / Contrast / Drybrush from the paint type">
+                  <option value="auto" selected>Auto</option>
+                  ${TECHNIQUES.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('')}
+                </select>
+                <button type="button" data-qa-btn="${sIdx}" class="btn btn-sm btn-soft">Add</button>
+                <div class="quick-add-results hidden" data-qa-results="${sIdx}"></div>
               </div>
             ` : ''}
           </div>
         `;
       }).join('')}
+    </div>
+
+    <div class="rec-ed-foot">
+      <button id="studio-add-sec" type="button" class="btn btn-secondary">+ Add part</button>
+      <button id="studio-copy-sec" type="button" class="btn btn-ghost">Copy a part from…</button>
     </div>
   `;
 }
@@ -21781,21 +21910,49 @@ function bindStudioEditorEvents(rec) {
     if (rerender) renderRecipesView();
   }
 
+  document.getElementById('studio-back')?.addEventListener('click', () => {
+    studioSelectedId = null;
+    renderRecipesView();
+    window.scrollTo({ top: 0 });
+  });
+  document.getElementById('studio-details-toggle')?.addEventListener('click', () => {
+    studioDetailsOpen = !studioDetailsOpen;
+    renderRecipesView();
+  });
+  document.getElementById('studio-time-btn')?.addEventListener('click', () => {
+    const est = store.estimateRecipeTime(rec, store.getStepTimeProfiles());
+    showModal('Time per part', `
+      <div id="studio-time-profile" class="stack-sm">
+        <p style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <strong style="font-size:15px; color:var(--accent-text);">~${Math.round(est.perModelMin)} min/model</strong>
+          <span class="pill-meta" title="How sure the estimate is, based on your recorded step times">${esc(est.confidenceLabel)}</span>
+        </p>
+        ${est.parts.filter(pt => pt.stepCount > 0).map(pt => `
+          <div style="display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-top:1px solid var(--border-subtle); font-size:13.5px;">
+            <span>${esc(pt.partName)}</span>
+            <span title="${esc(pt.confidenceLabel)}"><strong>~${esc(formatStepMin(pt.perModelMin))}</strong> / model</span>
+          </div>
+        `).join('')}
+        <p style="font-size:12px; color:var(--text-muted);">Estimated from the step times you record in Focus and job timers.</p>
+      </div>
+    `);
+  });
+
   document.getElementById('studio-rec-name').addEventListener('change', async e => {
     const val = e.target.value.trim();
     if (!val) return toast('Recipe name cannot be empty', 'error');
     rec.name = val;
     await saveStudio(true);
   });
-  document.getElementById('studio-rec-folder').addEventListener('change', async e => {
+  document.getElementById('studio-rec-folder')?.addEventListener('change', async e => {
     rec.folderId = e.target.value;
     await saveStudio(true);
   });
-  document.getElementById('studio-rec-tags').addEventListener('change', async e => {
+  document.getElementById('studio-rec-tags')?.addEventListener('change', async e => {
     rec.tags = e.target.value.split(',').map(s => s.trim()).filter(Boolean);
     await saveStudio(false);
   });
-  document.getElementById('studio-rec-notes').addEventListener('change', async e => {
+  document.getElementById('studio-rec-notes')?.addEventListener('change', async e => {
     rec.notes = e.target.value.trim();
     await saveStudio(false);
   });
@@ -21824,7 +21981,7 @@ function bindStudioEditorEvents(rec) {
     rec.sections.push({ id: uid('sec'), partName: 'New Part / Area', steps: [] });
     pendingQaFocusIdx = rec.sections.length - 1;
     await saveStudio(true);
-    const secs = document.querySelectorAll('#studio-sections > .panel-inset');
+    const secs = document.querySelectorAll('#studio-sections > .rec-part');
     const newest = secs[secs.length - 1];
     newest?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
@@ -21998,28 +22155,26 @@ function bindStudioEditorEvents(rec) {
       const [s, st] = e.target.dataset.studioTech.split(':').map(Number);
       rec.sections[s].steps[st].technique = e.target.value;
       await saveStudio(true);
-    } else if (e.target.dataset.studioMedium !== undefined) {
-      const [s, st] = e.target.dataset.studioMedium.split(':').map(Number);
-      rec.sections[s].steps[st].medium = e.target.value;
-      await saveStudio(false);
-    } else if (e.target.dataset.studioDry !== undefined) {
-      const [s, st] = e.target.dataset.studioDry.split(':').map(Number);
-      const raw = e.target.value.trim();
-      if (raw === '') {
-        delete rec.sections[s].steps[st].dryMinutes;
-      } else {
-        const val = Number(raw);
-        if (Number.isFinite(val) && val >= 0) rec.sections[s].steps[st].dryMinutes = Math.min(480, Math.round(val));
-      }
-      await saveStudio(false);
     } else if (e.target.dataset.studioNote !== undefined) {
       const [s, st] = e.target.dataset.studioNote.split(':').map(Number);
-      rec.sections[s].steps[st].note = e.target.value;
+      const step = rec.sections[s].steps[st];
+      step.note = e.target.value.trim();
+      step.medium = '';
+      // Save without re-rendering: a re-render here would swallow the tap
+      // that moved focus out of the note. The row text catches up next render.
       await saveStudio(false);
     }
   });
 
   secRoot.addEventListener('click', async e => {
+    const rowBtn = e.target.closest('[data-studio-step-toggle]');
+    if (rowBtn) {
+      const id = rowBtn.dataset.studioStepToggle;
+      if (studioOpenSteps.has(id)) studioOpenSteps.delete(id);
+      else studioOpenSteps.add(id);
+      return renderRecipesView();
+    }
+
     const toggleBtn = e.target.closest('[data-studio-toggle-sec]');
     if (toggleBtn) {
       const sid = toggleBtn.dataset.studioToggleSec;

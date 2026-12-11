@@ -8,7 +8,7 @@
  *
  * It never caches the sync JSON, user files, or anything from other sites.
  */
-const CACHE = 'squadbench-shell-v13';
+const CACHE = 'squadbench-shell-v14';
 const SHELL = [
   './',
   './index.html',

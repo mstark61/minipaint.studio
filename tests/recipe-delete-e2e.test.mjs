@@ -35,7 +35,11 @@ test('deleting a recipe asks for confirmation, Cancel keeps it, Delete removes i
   const recipeIds = () => page.evaluate(() => window.__modules['src/state/store.js'].store.state.recipes.map(r => r.id));
 
   await page.locator('[data-nav-tab="recipes"]:visible').first().click();
-  const delBtn = page.locator('[data-delete-recipe]:visible').first();
+  // Open a recipe from the list; Delete lives in its ⋯ menu
+  await page.locator('[data-select-recipe]').first().click();
+  const openMenu = () => page.locator('#studio-more [data-menu-toggle]').click();
+  await openMenu();
+  const delBtn = page.locator('#studio-more [data-delete-recipe]');
   await delBtn.waitFor();
   const targetId = await delBtn.getAttribute('data-delete-recipe');
   const before = await recipeIds();
@@ -54,10 +58,12 @@ test('deleting a recipe asks for confirmation, Cancel keeps it, Delete removes i
   await page.locator('#cfm-cancel-btn').click();
   assert.deepEqual(await recipeIds(), before);
 
-  // Confirm deletes it
+  // Confirm deletes it, and the tab goes back to the list
+  await openMenu();
   await delBtn.click();
   await page.locator('#cfm-ok-btn').click();
   await page.waitForFunction(id => !window.__modules['src/state/store.js'].store.state.recipes.some(r => r.id === id), targetId);
+  await page.locator('#rec-search-in').waitFor();
 
   // Undo from the toast restores it
   await page.locator('.toast-undo-btn').last().click();
