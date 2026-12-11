@@ -416,27 +416,27 @@ Voice Control details:
 - Each step has:
   - One or more paints with **parts ratios** (1–20). More than one paint makes it a mix.
   - A technique.
-  - A thinning or medium value.
-  - A note.
+  - A note. Thinning goes in the note (e.g. "2 thin coats, Water 2:1"). Recipes saved before this keep their thinning: it shows at the end of the note, and is folded into the note when you next edit it.
 - The swatch for a mix step is predicted by pigment mixing.
 
-**Layout: list plus live Studio editor**
+**Layout: a recipe list, and each recipe as its own screen**
 - **Recipe list**:
   - Search bar with a single **Filter** button (badge = number of active filters) that opens a sheet with **Folder**. Active filters show as removable chips.
-  - Each card shows a readiness badge (N Out, N Low or Ready), up to 6 swatch dots, a part count, an estimated `~X min/model` badge, and a Clone button.
+  - Recipes are **grouped by folder** (e.g. by army). Tap a group's header to fold it; groups always open while you search.
+  - Each card shows the name, up to 6 swatch dots, a part count, **Used by N** (jobs that use the recipe) and **N out** when a paint is out of stock.
+  - Tap a card to open the recipe.
 - **Sub-tabs** (segmented tabs, without counts): **Recipes** and **Palettes** (saved palettes) (synced across devices via Smart Merge, with Open in Generator, Make Recipe, Share/QR, and Delete with Undo).
 - **Header buttons**:
-  - **+ New** creates a blank recipe. Its ▾ menu has: Blank recipe, **Paste / write recipe** (formerly the "Text" button), 📷 **From a photo** (with shared zoom/pan/crop viewport — Free, 1:1, 4:5, 3:4 presets applied before ~110k-px analysis, undoable, stored with recipe thumbnail, optional "Remember crop" per job photo), 📚 **Preset schemes** (38), and ⬆ **Import scheme file**.
+  - **+ New** creates a blank recipe and opens it. Its ▾ menu has: Blank recipe, **Paste / write recipe** (formerly the "Text" button), 📷 **From a photo** (with shared zoom/pan/crop viewport — Free, 1:1, 4:5, 3:4 presets applied before ~110k-px analysis, undoable, stored with recipe thumbnail, optional "Remember crop" per job photo), 📚 **Preset schemes** (38), and ⬆ **Import scheme file**.
 - **Tools tab**: the other recipe tools were moved out of the Recipes header into the Tools tab (see §10).
-- **Studio header**:
-  - Inline name, folder, tags and notes.
-  - Buttons: Apply to Job, 🔄 Convert to My Paints, 🖨 Print Card, 📱 Share / QR, Clone, Delete (asks for confirmation first and says how many jobs use the recipe; can be undone).
-  - **Step time summary**: shows `~X min/model`, confidence badge, and a per-part time breakdown (plus per-part estimates on each section header).
-- **Parts**:
-  - Collapse/Expand All.
-  - 📋 Copy Part, which copies parts from any other recipe.
-  - + Add Part / Area.
-  - Each part shows a **swatch progression strip**. Tap a chip to change that step's paint.
+- **Recipe screen**, top to bottom (one layout that fits a phone, tablet or computer):
+  - **‹ Recipes** goes back to the list, next to the recipe's folder.
+  - **⋯ menu**: Convert to My Paints, Clone recipe, Print card, Share / QR, **Time per part** (shows `~X min/model`; opens the per-part breakdown with a confidence badge), and Delete recipe… (asks for confirmation first and says how many jobs use the recipe; can be undone).
+  - Inline name.
+  - A summary line: parts, steps and paints out. **Details** opens folder, tags and notes.
+  - **Apply to Job**, full width.
+  - **Parts**: Collapse all / Expand all. Each part card has a caret, its name, a dot for each step's colour (tap a dot to change that step's paint), and a ⋯ menu with Remove part.
+  - At the bottom: **+ Add part** and **Copy a part from…** (copies parts from any other recipe).
 
 **Quick-add bar (on each part)**
 - Typeahead that searches up to 6 paints in your rack and 5 Master Catalog paints you don't own.
@@ -454,11 +454,14 @@ Voice Control details:
 
 - After each add, focus returns to the input so you can keep typing.
 
-**Step cards**
-- ↑ / ↓ to reorder, + Mix to add a component, ✕ to delete.
-- Each component has a parts input and a paint picker.
-- Technique, thinning, optional per-step dry-time override (`Dry (m)`), and note fields.
-- A "⚠ Out · ⇄ Sub" button appears when the step uses an Out paint.
+**Step rows**
+- Each step is one row: number, swatch (overlapping swatches for a mix), the paint name (a mix reads "2 Calgar Blue + 1 Bold Titanium White"), the technique, then the note on its own line. Long names and notes wrap. An **Out** tag shows when the step uses an out-of-stock paint.
+- Tap a row to edit it in place; tap again to close it. The editor has:
+  - Each paint with its parts input and paint picker. A paint shows **Out of stock** only when it is out; in-stock paints show no label. ✕ removes a paint from a mix.
+  - **+ Mix in a paint**, and **Swap for a substitute** when a paint is out.
+  - Technique, and a full-width **Note** box (note, thinning, tips).
+  - ↑ Up / ↓ Down to reorder, and Delete step.
+- There is no dry-time field on steps any more. Dry times come from Settings → Dry Times and what the app learns; a per-step dry time saved earlier still applies.
 
 **Paint picker popover**
 - Search, brand and type filters, and an "In Stock Only" toggle. Your filter choices are remembered.

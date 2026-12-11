@@ -150,6 +150,9 @@ test('Printable Desk Card & Zero-Backend Recipe QR / Share Link round-trip impor
   const { page, errors, context } = await openApp();
 
   await page.locator('[data-nav-tab="recipes"]:visible').first().click();
+  // Print and Share live in the open recipe's ⋯ menu
+  await page.locator('[data-select-recipe]').first().click();
+  await page.locator('#studio-more [data-menu-toggle]').click();
   await page.waitForSelector('[data-print-recipe]');
 
   // Stub window.print and click Print Card
@@ -164,6 +167,7 @@ test('Printable Desk Card & Zero-Backend Recipe QR / Share Link round-trip impor
   assert.match(printed.html, /Ultramarines/);
 
   // Open Share / QR modal and extract the #recipe=... hash
+  await page.locator('#studio-more [data-menu-toggle]').click();
   await page.locator('[data-share-recipe]').first().click();
   await page.waitForSelector('#share-qr-frame svg');
   const shareUrl = await page.locator('#share-recipe-url').inputValue();

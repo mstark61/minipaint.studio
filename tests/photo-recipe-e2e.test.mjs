@@ -137,7 +137,7 @@ test('Recipe from Photo: white balance, two parts, detailed mode, saved with a t
   for (const sec of r.sections) for (const st of sec.steps) for (const p of st.paints) assert.ok(p, 'paint exists in rack');
 
   // The editor shows it, with the source thumbnail, and it survives a reload
-  assert.equal(await page.locator('.recipe-list-card.active h3').innerText(), 'E2E photo recipe');
+  assert.equal(await page.locator('#studio-rec-name').inputValue(), 'E2E photo recipe');
   assert.ok(await page.locator('img[alt="Source photo with parts outlined"]').count());
   await page.reload();
   await page.waitForFunction(() => window.__SQUADBENCH_BOOTED);
@@ -199,7 +199,8 @@ test('Convert to My Paints: preset uses owned paints, brand + slider change resu
   assert.deepEqual(familyMismatches, []);
 
   // Convert a saved recipe from the editor, replace in place
-  await page.click('[data-convert-recipe]');
+  await page.click('#studio-more [data-menu-toggle]');
+  await page.click('#studio-more [data-convert-recipe]');
   await page.waitForSelector('#cv-root');
   await page.check('input[name="cv-mode"][value="replace"]');
   await page.click('#cv-save');

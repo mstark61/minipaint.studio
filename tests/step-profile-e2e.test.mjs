@@ -106,14 +106,19 @@ test('timer pause/resume, step completion sampling, recipe/job/queue/stats surfa
   await page.keyboard.press('Escape');
   await page.locator('#modal-root').waitFor({ state: 'hidden' });
 
-  // Check Recipes tab: recipe card & Studio header show ~X min/model and per-part breakdown
+  // Check Recipes tab: the recipe's ⋯ menu shows ~X min/model, and Time per part breaks it down
   await page.locator('[data-nav-tab="recipes"]').first().click();
+  await page.locator('[data-select-recipe="rec_ultra"]').click();
+  await page.locator('#studio-more [data-menu-toggle]').click();
+  const menuTimeText = await page.locator('#studio-time-btn').innerText();
+  assert.match(menuTimeText, /~\d+ min\/model/);
+  await page.locator('#studio-time-btn').click();
   await page.locator('#studio-time-profile').waitFor();
-  const cardTimeText = await page.locator('[data-recipe-time-est="rec_ultra"]').innerText();
-  assert.match(cardTimeText, /~\d+ min\/model/);
   const studioTimeText = await page.locator('#studio-time-profile').innerText();
   assert.match(studioTimeText, /~\d+ min\/model/);
   assert.match(studioTimeText, /Power Armor/);
+  await page.keyboard.press('Escape');
+  await page.locator('#modal-root').waitFor({ state: 'hidden' });
 
   // Stats tab no longer shows the "Where your time goes" card
   await page.locator('[data-nav-tab="stats"]').first().click();
