@@ -115,14 +115,10 @@ test('timer pause/resume, step completion sampling, recipe/job/queue/stats surfa
   assert.match(studioTimeText, /~\d+ min\/model/);
   assert.match(studioTimeText, /Power Armor/);
 
-  // Check Stats tab: "Where your time goes" card shows technique, paint type, and slowest steps
+  // Stats tab no longer shows the "Where your time goes" card
   await page.locator('[data-nav-tab="stats"]').first().click();
-  await page.locator('#stats-where-time-goes').waitFor();
-  const statsText = await page.locator('#stats-where-time-goes').innerText();
-  assert.match(statsText, /Where your time goes/);
-  assert.match(statsText, /Airbrush/);
-  assert.match(statsText, /Base/);
-  assert.match(statsText, /Slowest Steps/i);
+  await page.locator('#stats-heatmap, .heatmap-grid').first().waitFor();
+  assert.equal(await page.locator('#stats-where-time-goes').count(), 0);
 
   assert.deepEqual(errors, []);
   await context.close();

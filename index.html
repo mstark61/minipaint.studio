@@ -10297,30 +10297,6 @@ function attachTimeLogToSessionSamples(job, sessionStartedAt, timeLogId) {
   }
 }
 
-function computeTimeBreakdown(state, profiles) {
-  const prof = profiles || buildStepTimeProfiles(state);
-  const techniques = [...prof.byTechnique.entries()]
-    .map(([name, v]) => ({ name, median: v.median, count: v.count }))
-    .sort((a, b) => b.median - a.median);
-  const paintTypes = [...prof.byPaintType.entries()]
-    .map(([name, v]) => ({ name, median: v.median, count: v.count }))
-    .sort((a, b) => b.median - a.median);
-  const avgStep = prof.overallStepMedian || 0;
-  const slowestSteps = [...prof.byStep.values()]
-    .map(v => ({
-      stepKey: v.stepKey,
-      stepLabel: v.stepLabel || v.technique || 'Step',
-      partName: v.partName || '',
-      technique: v.technique || 'Layer',
-      median: v.median,
-      count: v.count,
-      ratioToAvg: avgStep > 0 ? round1(v.median / avgStep) : 1
-    }))
-    .sort((a, b) => b.median - a.median)
-    .slice(0, 5);
-  return { techniques, paintTypes, slowestSteps, overallStepMedian: avgStep, totalSamples: prof.totalSamples };
-}
-
 function formatStepMin(min) {
   const n = Number(min) || 0;
   if (n <= 0) return '0m';
@@ -10350,7 +10326,6 @@ return {
   recordStepCompletion,
   recordBatchTick,
   attachTimeLogToSessionSamples,
-  computeTimeBreakdown,
   formatStepMin
 };
 })();
@@ -26550,96 +26525,13 @@ return {
 __modules['src/views/statsView.js'] = (function () {
 // ==========================================================================
 // Stats & Hobby Analytics View:
-// KPIs, Velocity Metrics, 16-Week Streak Heatmap, Pile of Potential Burndown,
+// KPIs, Paint Time, 16-Week Streak Heatmap, Pile of Potential Burndown,
 // Army Points Milestones by Folder, and Paint Rack Breakdown
 // ==========================================================================
 const { PAINT_TYPES } = __modules['src/data/masterPaints.js'];
 const { store, STATUS_FLOW, STATUS_LABELS, formatMinutes, esc } = __modules['src/state/store.js'];
 const { openFoldersModal } = __modules['src/views/catalogView.js'];
 const { renderAchievementsSummaryCard, openAchievementsModal } = __modules['src/views/achievementsView.js'];
-const { computeTimeBreakdown, formatStepMin } = __modules['src/state/stepProfile.js'] || {};
-
-function renderWhereTimeGoesCard() {
-  if (typeof computeTimeBreakdown !== 'function') return '';
-  const data = computeTimeBreakdown(store.state);
-  const maxTech = data.techniques.length ? Math.max(...data.techniques.map(t => t.median), 0.1) : 1;
-  const maxPaint = data.paintTypes.length ? Math.max(...data.paintTypes.map(t => t.median), 0.1) : 1;
-
-  return `
-    <div id="stats-where-time-goes" class="card card-pad stack-md">
-      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
-        <div>
-          <h3 style="font-size:15px; font-weight:700;">Where your time goes</h3>
-          <p style="font-size:12px; color:var(--text-muted);">Median time per model learned from your timed step completions.</p>
-        </div>
-        ${data.totalSamples > 0
-          ? `<span class="pill-meta">${data.totalSamples} sample${data.totalSamples === 1 ? '' : 's'} · avg step ~${esc(formatStepMin(data.overallStepMedian))}/mdl</span>`
-          : `<span class="pill-meta">default</span>`}
-      </div>
-
-      ${data.totalSamples === 0 ? `
-        <div class="panel-inset" style="padding:12px 14px; font-size:12.5px; color:var(--text-secondary);">
-          Start the session timer on a job and tick off recipe steps (or batch matrix cells) to build your per-step, technique, and paint-type speed profile.
-        </div>
-      ` : `
-        <div class="grid-2">
-          <div class="panel-inset stack-sm">
-            <p style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted);">By Technique (min/model)</p>
-            ${data.techniques.map(t => {
-              const pct = Math.max(6, Math.round((t.median / maxTech) * 100));
-              return `
-                <div class="stack-sm" style="gap:3px;">
-                  <div style="display:flex; justify-content:space-between; font-size:12px;">
-                    <span style="font-weight:600;">${esc(t.name)}</span>
-                    <span class="mono" style="color:var(--text-secondary);">${esc(formatStepMin(t.median))}/mdl <span style="color:var(--text-muted);">(n=${t.count})</span></span>
-                  </div>
-                  <div class="progress-track" style="height:7px;">
-                    <div class="progress-fill" style="width:${pct}%;"></div>
-                  </div>
-                </div>
-              `;
-            }).join('')}
-          </div>
-
-          <div class="panel-inset stack-sm">
-            <p style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted);">By Paint Type (min/model)</p>
-            ${data.paintTypes.map(p => {
-              const pct = Math.max(6, Math.round((p.median / maxPaint) * 100));
-              return `
-                <div class="stack-sm" style="gap:3px;">
-                  <div style="display:flex; justify-content:space-between; font-size:12px;">
-                    <span style="font-weight:600;">${esc(p.name)}</span>
-                    <span class="mono" style="color:var(--text-secondary);">${esc(formatStepMin(p.median))}/mdl <span style="color:var(--text-muted);">(n=${p.count})</span></span>
-                  </div>
-                  <div class="progress-track" style="height:7px;">
-                    <div class="progress-fill emerald" style="width:${pct}%;"></div>
-                  </div>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        </div>
-
-        ${data.slowestSteps.length ? `
-          <div class="panel-inset stack-sm">
-            <p style="font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted);">Slowest Steps</p>
-            <div class="stack-sm">
-              ${data.slowestSteps.map(s => `
-                <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; font-size:12.5px; padding:5px 8px; border-radius:8px; background:var(--bg-surface);">
-                  <span>
-                    <strong>${esc(s.stepLabel)}</strong>${s.partName ? ` <span style="color:var(--text-muted);">(${esc(s.partName)})</span>` : ''}:
-                    <span class="mono" style="color:var(--accent-text); font-weight:700;">${esc(formatStepMin(s.median))}/model</span>${s.ratioToAvg > 1 ? `, ${s.ratioToAvg}× your average step` : ''}
-                  </span>
-                  <span class="pill-meta" style="font-size:11px;">n=${s.count}</span>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-        ` : ''}
-      `}
-    </div>
-  `;
-}
 
 function monthKeyFromValue(val) {
   if (!val) return null;
@@ -26735,7 +26627,7 @@ function renderStatsView() {
   const unbuiltModels = jobs.filter(j => j.status === 'unbuilt').reduce((s, j) => s + (Number(j.modelCount) || 1), 0);
 
   const totalMinutes = jobs.reduce((s, j) => s + store.jobTotalMinutes(j), 0);
-  const { overallAvg, avgByType } = store.computeVelocityMetrics();
+  const { overallAvg } = store.computeVelocityMetrics();
 
   const pointsDone = doneJobs.reduce((s, j) => s + (Number(j.points) || 0), 0);
   const pointsTotal = jobs.reduce((s, j) => s + (Number(j.points) || 0), 0);
@@ -26817,8 +26709,7 @@ function renderStatsView() {
           </div>
         </div>
 
-        <div style="display:flex; align-items:center; justify-content:space-between; font-size:11px; color:var(--text-muted);">
-          <span>Velocity by Type: Single ~${formatMinutes(avgByType.single)}/mdl · Squad ~${formatMinutes(avgByType.unit)}/mdl · Batch ~${formatMinutes(avgByType.batch)}/mdl</span>
+        <div style="display:flex; align-items:center; justify-content:flex-end; font-size:11px; color:var(--text-muted);">
           <span style="display:flex; align-items:center; gap:4px;">
             Less
             <span class="heat-cell"></span>
@@ -26830,8 +26721,6 @@ function renderStatsView() {
           </span>
         </div>
       </div>
-
-      ${renderWhereTimeGoesCard()}
 
       <!-- Pile of Potential Pipeline Bar -->
       <div class="card card-pad stack-sm">
