@@ -1,10 +1,6 @@
 # minipaint.studio
 Miniature Painting Tracker and Paint Inventory System
 
-Open Index.html. That is it.
-
-JSON file holds data and can be synced to Google Drive or iCloud for use across multiple devices. Use smart merge!
-
 ## How Smart Merge works
 
 Every save remembers *when* each thing last changed: each field of a job, each checked step, each time log, each paint's stock, and each deletion. When you merge a sync file from another device:
