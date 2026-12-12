@@ -253,11 +253,7 @@ Mass Add creates one job per pasted line.
 **Recipes and progress**
 - **🎨 Paints (N)**: a paint picker with search and brand filter, to link or unlink paints for the job.
 - Attach saved recipes. Attached recipes show as removable badges.
-- **Checklist**: every step from every attached recipe in one list, with swatch, technique pill and note.
-- **Batch Assembly-Line Matrix**: for jobs with 2–20 models.
-  - One row per step, and one column per model (M1…Mn) plus "All".
-  - When every model is ticked, the step is marked complete.
-  - The matrix, checklist, Desk Mode and card progress bar all share the same data.
+- **Checklist**: every step from every attached recipe in one list, with swatch, technique pill and note. One tick per step covers the whole squad, whatever its model count. The checklist, Desk Mode and card progress bar all share the same data.
 
 **Sub-Assemblies & Magnetization checklist**
 - For detached heads, magnetized weapons, rubble bases and similar parts.
@@ -366,7 +362,6 @@ Voice Control details:
 - **Auto-next** jumps to the next unfinished step after you mark one done. It is on by default.
 - Mix steps list each component's parts and stock. Tap a stock badge to cycle In Stock, Low, Out.
 - If a step's paint is Out, a banner suggests the closest in-stock substitute.
-- **Batch progress** buttons M1…Mn, plus Select All. Ticking every model completes the step.
 - ← Prev and Skip to next are in the step card. Marking a step done is the big button in the bottom thumb bar.
 - Jump list of every step in the recipe.
 - When every step is done, an "All N steps complete!" banner appears with ✓ Mark Complete.

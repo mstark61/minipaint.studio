@@ -973,63 +973,6 @@ button:disabled {
 }
 
 /* ============================
-   Batch Assembly-Line Matrix
-   ============================ */
-.matrix-scroll {
-  overflow-x: auto;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--bg-surface);
-}
-
-.batch-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12px;
-}
-
-.batch-table th, .batch-table td {
-  padding: 7px 8px;
-  border-bottom: 1px solid var(--border-subtle);
-  text-align: center;
-}
-
-.batch-table th:first-child, .batch-table td:first-child {
-  text-align: left;
-  position: sticky;
-  left: 0;
-  background: var(--bg-surface);
-  z-index: 2;
-  min-width: 170px;
-  border-right: 1px solid var(--border-subtle);
-}
-
-.matrix-cell-btn {
-  width: 26px;
-  height: 26px;
-  border-radius: 6px;
-  border: 1px solid var(--border-default);
-  background: var(--bg-inset);
-  color: transparent;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  font-weight: 800;
-  transition: all 0.12s;
-}
-
-.matrix-cell-btn.done {
-  background: var(--emerald);
-  border-color: #34d399;
-  color: #052e16;
-}
-
-.matrix-cell-btn:hover {
-  border-color: var(--accent);
-}
-
-/* ============================
    Modal & Drawer System
    ============================ */
 .modal-backdrop {
@@ -15974,7 +15917,7 @@ const {
   startFixedCountdown, cancelFixedCountdown, getCountdownRemainingMs,
   setActivePlan, setActivePlanIndex, clearActivePlan, describeTimeLeft, formatCountdownMMSS, finishQuickSession
 } = __modules['src/state/timer.js'];
-const { recordStepCompletion, recordBatchTick, formatStepMin } = __modules['src/state/stepProfile.js'];
+const { recordStepCompletion, formatStepMin } = __modules['src/state/stepProfile.js'];
 const { parseSpokenMinutes, generateQuickPlan } = __modules['src/state/sessionPlanner.js'];
 let wakeLockSentinel = null;
 let speechRecognizer = null;
@@ -16369,38 +16312,6 @@ async function toggleDeskStepComplete(job, stepKey) {
   renderDeskOverlay();
 }
 
-async function toggleDeskBatchModel(job, stepKey, modelIdx) {
-  job.batchMatrix = job.batchMatrix || {};
-  job.completedSteps = job.completedSteps || [];
-  const count = Math.max(1, job.modelCount || 1);
-  const cur = new Set(job.batchMatrix[stepKey] || []);
-  let nowTicked = false;
-  if (cur.has(modelIdx)) cur.delete(modelIdx);
-  else { cur.add(modelIdx); nowTicked = true; }
-
-  const arr = [...cur].sort((a, b) => a - b);
-  job.batchMatrix[stepKey] = arr;
-  recordBatchTick(store.state, job, stepKey, modelIdx, { done: nowTicked });
-
-  let completedNow = false;
-  if (arr.length >= count) {
-    if (!job.completedSteps.includes(stepKey)) {
-      job.completedSteps.push(stepKey);
-      completedNow = true;
-    }
-    recordStepCompletion(store.state, job, stepKey, { done: true, fromBatchComplete: true });
-  } else {
-    job.completedSteps = job.completedSteps.filter(k => k !== stepKey);
-    if (job.stepDoneAt) delete job.stepDoneAt[stepKey];
-  }
-  if (completedNow) advanceDeskToNextIncomplete(job);
-
-  job.updatedAt = Date.now();
-  await store.persist();
-  store.notify();
-  renderDeskOverlay();
-}
-
 async function renderDeskOverlay() {
   const root = document.getElementById('desk-overlay-root');
   if (!root) return;
@@ -16675,32 +16586,6 @@ async function renderDeskOverlay() {
               ` : ''}
 
               ${subBannerHtml}
-
-              ${modelCount > 1 ? `
-                <div class="panel-inset stack-sm">
-                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-                    <span style="font-size:12px; font-weight:700; color:var(--text-secondary);">BATCH PROGRESS ON THIS STEP</span>
-                    <div style="display:flex; align-items:center; gap:8px;">
-                      <span style="font-size:12px; color:var(--accent-text); font-weight:700;">
-                        ${(job.batchMatrix?.[current.stepKey] || []).length} / ${modelCount} Models
-                      </span>
-                      <button id="desk-select-all-models" type="button" class="btn btn-sm ${(job.batchMatrix?.[current.stepKey] || []).length >= modelCount ? 'btn-secondary' : 'btn-soft'}">
-                        ${(job.batchMatrix?.[current.stepKey] || []).length >= modelCount ? 'Clear All' : 'Select All'}
-                      </button>
-                    </div>
-                  </div>
-                  <div style="display:flex; flex-wrap:wrap; gap:8px;">
-                    ${Array.from({ length: modelCount }, (_, mIdx) => {
-                      const done = (job.batchMatrix?.[current.stepKey] || []).includes(mIdx);
-                      return `
-                        <button type="button" data-desk-model="${mIdx}" class="btn ${done ? 'btn-emerald' : 'btn-secondary'}" style="min-width:52px; min-height:44px; font-weight:800;">
-                          ${done ? '✓ ' : ''}M${mIdx + 1}
-                        </button>
-                      `;
-                    }).join('')}
-                  </div>
-                </div>
-              ` : ''}
 
               <!-- Giant Hands-Friendly Controls -->
               <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; padding-top:4px;">
@@ -17003,32 +16888,6 @@ async function renderDeskOverlay() {
       ds.stepIdx = Number(btn.dataset.deskJump);
       renderDeskOverlay();
     });
-  });
-
-  root.querySelectorAll('[data-desk-model]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      if (current) toggleDeskBatchModel(job, current.stepKey, Number(btn.dataset.deskModel));
-    });
-  });
-
-  document.getElementById('desk-select-all-models')?.addEventListener('click', async () => {
-    if (!current) return;
-    job.batchMatrix = job.batchMatrix || {};
-    job.completedSteps = job.completedSteps || [];
-    const curArr = job.batchMatrix[current.stepKey] || [];
-    const selectAll = curArr.length < modelCount;
-    if (selectAll) {
-      job.batchMatrix[current.stepKey] = Array.from({ length: modelCount }, (_, i) => i);
-      if (!job.completedSteps.includes(current.stepKey)) job.completedSteps.push(current.stepKey);
-    } else {
-      job.batchMatrix[current.stepKey] = [];
-      job.completedSteps = job.completedSteps.filter(k => k !== current.stepKey);
-    }
-    recordStepCompletion(store.state, job, current.stepKey, { done: selectAll });
-    job.updatedAt = Date.now();
-    await store.persist();
-    store.notify();
-    renderDeskOverlay();
   });
 
   root.querySelectorAll('[data-desk-filter]').forEach(btn => {
@@ -24093,7 +23952,7 @@ const { compressImageFile, loadImage, renderFilteredPhotoToCanvas, analyzePhotoV
 const { uid } = __modules['src/db/storage.js'];
 const { store, STATUS_FLOW, STATUS_LABELS, esc, formatMinutes, formatHMS, toast, showModal, closeModal, confirmDialog, downloadDataUrl, UI_ICONS, splitButtonHtml, filterButtonHtml, filterChipsHtml, setViewActions } = __modules['src/state/store.js'];
 const { getActiveTimerElapsedMs, startTimerForJob, pauseTimer, resumeTimer, stopAndLogTimer, discardTimer } = __modules['src/state/timer.js'];
-const { recordStepCompletion, recordBatchTick, effectiveSampleMinutes, formatStepMin } = __modules['src/state/stepProfile.js'];
+const { recordStepCompletion, effectiveSampleMinutes, formatStepMin } = __modules['src/state/stepProfile.js'];
 const { applyRecipeToJob } = __modules['src/views/recipesView.js'];
 const { openDeskMode } = __modules['src/views/deskMode.js'];
 const { openEquivalenceModal } = __modules['src/views/paintsView.js'];
@@ -24653,7 +24512,6 @@ function openNewJobModal() {
 // ==========================================================================
 // Full Paint Job Detail Studio Modal
 // ==========================================================================
-let jobModalMatrixTab = 'checklist'; // 'checklist' | 'matrix'
 let jobModalDetailsOpen = false; // 'More details' fold in the job modal
 
 // One-line preview of the folded job fields, e.g. "40K / Space Marines · 5 models · 80 pts · 3 tags"
@@ -24685,10 +24543,6 @@ function openJobModal(jobId) {
   const flatSteps = store.getFlattenedJobSteps(job);
   const modelCount = Math.max(1, job.modelCount || 1);
   const stepSamples = (job.stepSamples || []).slice().reverse();
-
-  if (modelCount > 1 && flatSteps.length && jobModalMatrixTab === 'checklist' && Object.keys(job.batchMatrix || {}).length > 0) {
-    jobModalMatrixTab = 'matrix';
-  }
 
   showModal(job.title, `
     <div class="stack-md">
@@ -24832,17 +24686,13 @@ function openJobModal(jobId) {
         ` : ''}
       </div>
 
-      <!-- Recipe Step Checklists & Batch Assembly-Line Matrix -->
+      <!-- Recipe Step Checklists -->
       <div class="panel-inset stack-sm">
         <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
           <h4 style="font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-secondary);">
-            Recipes &amp; Batch Matrix
+            Recipes &amp; Steps
           </h4>
           <div style="display:flex; gap:6px;">
-            ${flatSteps.length && modelCount > 1 ? `
-              <button type="button" data-jm-viewmode="checklist" class="btn btn-sm ${jobModalMatrixTab === 'checklist' ? 'btn-soft' : 'btn-secondary'}">Checklist</button>
-              <button type="button" data-jm-viewmode="matrix" class="btn btn-sm ${jobModalMatrixTab === 'matrix' ? 'btn-soft' : 'btn-secondary'}">Batch Matrix (${modelCount})</button>
-            ` : ''}
             <button id="jm-pick-paints" type="button" class="btn btn-sm btn-secondary" title="Link or unlink paints for this job">🎨 Paints (${paints.length})</button>
           </div>
         </div>
@@ -24866,12 +24716,8 @@ function openJobModal(jobId) {
           </div>
         ` : ''}
 
-        <!-- Interactive Step Checklist OR Batch Assembly-Line Matrix -->
-        ${flatSteps.length ? (
-          jobModalMatrixTab === 'matrix' && modelCount > 1 && modelCount <= 20
-            ? renderBatchMatrixHtml(job, flatSteps, modelCount)
-            : renderStepChecklistHtml(job, flatSteps)
-        ) : ''}
+        <!-- Interactive Step Checklist -->
+        ${flatSteps.length ? renderStepChecklistHtml(job, flatSteps) : ''}
 
       </div>
 
@@ -24976,52 +24822,6 @@ function renderStepChecklistHtml(job, flatSteps) {
           </label>
         `;
       }).join('')}
-    </div>
-  `;
-}
-
-function renderBatchMatrixHtml(job, flatSteps, modelCount) {
-  return `
-    <div class="matrix-scroll">
-      <table class="batch-table">
-        <thead>
-          <tr>
-            <th>Step / Area</th>
-            <th>All</th>
-            ${Array.from({ length: modelCount }, (_, i) => `<th>M${i + 1}</th>`).join('')}
-          </tr>
-        </thead>
-        <tbody>
-          ${flatSteps.map(s => {
-            const arr = job.batchMatrix?.[s.stepKey] || [];
-            const allDone = (job.completedSteps || []).includes(s.stepKey) || arr.length >= modelCount;
-            return `
-              <tr>
-                <td>
-                  <div style="display:flex; align-items:center; gap:7px;">
-                    <span class="swatch-dot" style="background:${esc(s.info.swatchHex)}; width:13px; height:13px;"></span>
-                    <div class="truncate" style="max-width:160px;" title="${esc(s.partName)}: ${esc(s.info.label)}">
-                      <strong style="font-size:11.5px;">${esc(s.partName)}</strong>
-                      <div class="truncate" style="font-size:11px; color:var(--text-muted);">${esc(s.info.label)}</div>
-                    </div>
-                  </div>
-                </td>
-                <td>
-                  <button type="button" data-matrix-row="${esc(s.stepKey)}" class="matrix-cell-btn ${allDone ? 'done' : ''}" title="Toggle entire row">✓</button>
-                </td>
-                ${Array.from({ length: modelCount }, (_, mIdx) => {
-                  const cellDone = allDone || arr.includes(mIdx);
-                  return `
-                    <td>
-                      <button type="button" data-matrix-cell="${esc(s.stepKey)}::${mIdx}" class="matrix-cell-btn ${cellDone ? 'done' : ''}">✓</button>
-                    </td>
-                  `;
-                }).join('')}
-              </tr>
-            `;
-          }).join('')}
-        </tbody>
-      </table>
     </div>
   `;
 }
@@ -25167,13 +24967,6 @@ function bindJobModalEvents(job) {
     toast(`Logged ${formatMinutes(mins)}`, 'success');
   });
 
-  body.querySelectorAll('[data-jm-viewmode]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      jobModalMatrixTab = btn.dataset.jmViewmode;
-      openJobModal(job.id);
-    });
-  });
-
   body.querySelectorAll('[data-toggle-step-check]').forEach(chk => {
     chk.addEventListener('change', async () => {
       const key = chk.dataset.toggleStepCheck;
@@ -25188,64 +24981,6 @@ function bindJobModalEvents(job) {
         job.batchMatrix[key] = [];
       }
       recordStepCompletion(store.state, job, key, { done: chk.checked });
-      job.updatedAt = Date.now();
-      await store.persist();
-      store.notify();
-      openJobModal(job.id);
-    });
-  });
-
-  body.querySelectorAll('[data-matrix-row]').forEach(btn => {
-    btn.addEventListener('click', async () => {
-      const key = btn.dataset.matrixRow;
-      const count = Math.max(1, job.modelCount || 1);
-      job.completedSteps = job.completedSteps || [];
-      job.batchMatrix = job.batchMatrix || {};
-      let markedDone = false;
-      if (job.completedSteps.includes(key)) {
-        job.completedSteps = job.completedSteps.filter(x => x !== key);
-        job.batchMatrix[key] = [];
-      } else {
-        job.completedSteps.push(key);
-        job.batchMatrix[key] = Array.from({ length: count }, (_, i) => i);
-        markedDone = true;
-      }
-      recordStepCompletion(store.state, job, key, { done: markedDone });
-      job.updatedAt = Date.now();
-      await store.persist();
-      store.notify();
-      openJobModal(job.id);
-    });
-  });
-
-  body.querySelectorAll('[data-matrix-cell]').forEach(btn => {
-    btn.addEventListener('click', async () => {
-      const [key, mStr] = btn.dataset.matrixCell.split('::');
-      const mIdx = Number(mStr);
-      const count = Math.max(1, job.modelCount || 1);
-      job.batchMatrix = job.batchMatrix || {};
-      job.completedSteps = job.completedSteps || [];
-
-      let cur = new Set(job.batchMatrix[key] || []);
-      if (job.completedSteps.includes(key) && cur.size < count) {
-        cur = new Set(Array.from({ length: count }, (_, i) => i));
-      }
-
-      let nowTicked = false;
-      if (cur.has(mIdx)) cur.delete(mIdx);
-      else { cur.add(mIdx); nowTicked = true; }
-
-      const arr = [...cur].sort((a, b) => a - b);
-      job.batchMatrix[key] = arr;
-      recordBatchTick(store.state, job, key, mIdx, { done: nowTicked });
-      if (arr.length >= count) {
-        if (!job.completedSteps.includes(key)) job.completedSteps.push(key);
-        recordStepCompletion(store.state, job, key, { done: true, fromBatchComplete: true });
-      } else {
-        job.completedSteps = job.completedSteps.filter(x => x !== key);
-        if (job.stepDoneAt) delete job.stepDoneAt[key];
-      }
-
       job.updatedAt = Date.now();
       await store.persist();
       store.notify();
