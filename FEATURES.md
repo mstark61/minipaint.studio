@@ -643,7 +643,7 @@ All recipe tools share an **owned-first matching engine**:
 | Markdown headings, `Name:` lines, or inline `Part: step -> step` | Start of a part |
 | `->`, `=>`, `→`, `>`, or commas | Separators between steps |
 | `2:1 A + B`, `3:2:1`, `A/B`, `50/50`, `2 parts X` | Mixes and ratios |
-| Brand prefixes (Citadel, GW, Vallejo, VMC, AK, Pro Acryl, Army Painter, TTC, Scale75, P3, Reaper, Tamiya, Golden…) | Removed before matching |
+| Brand prefixes (Citadel, GW, Vallejo, VMC, AK, Pro Acryl, Army Painter, TTC, Scale75, P3, Reaper, Tamiya, Golden, Liquitex…) | Removed before matching |
 | Parentheses containing thinning words or ratios | Medium |
 | Other parentheses | Note |
 
@@ -907,18 +907,19 @@ All recipe tools share an **owned-first matching engine**:
 
 ## 20. Built-in data
 
-**Master Catalog: 2,403 paints from 8 brands**
+**Master Catalog: 2,539 paints from 9 brands**
 
 | Brand | Paints | Product lines |
 |---|---|---|
 | Citadel / Warhammer | 287 | Base, Layer, Edge, Shade, Contrast, Dry, Technical, Spray |
 | Warhammer Tone Pro | 150 | 30 color families × 5 tones |
-| Vallejo | 433 | Model Color, Game Color (incl. Metallic), Ink, Fluo, FX, Extra Opaque, Wash, Metal Color, Surface Primer, Xpress Color (+ Intense) |
+| Vallejo | 513 | Model Color, Game Color (incl. Metallic), Ink, Fluo, FX, Extra Opaque, Wash, Metal Color, True Metallic Metal (Light, Base, Shade, Airbrush), Surface Primer, Xpress Color (+ Intense) |
 | AK Interactive | 636 | 3rd Gen (incl. Intense, Pastel, Fluo, Metallic, Ink, Color Punch, AFV, Figures, Air), Quick Gen, Enamel Washes/Effects/Streaking/Weathering/Filters |
 | Pro Acryl | 168 | Core, Metallics, Transparent, Wash, Fluo, Signature, Prime, 1-Step sets |
 | Army Painter | 460 | Warpaints Fanatic (triads, Metallic, Wash), Speedpaint 2.0, Warpaints Air, John Blanche Masterclass Vols 1–4 |
 | Two Thin Coats | 210 | Waves 1–3, Metallics, Washes, Glazes, Dark Arts, Inks |
-| Golden | 59 | SoFlat Matte |
+| Golden | 60 | SoFlat Matte |
+| Liquitex | 55 | Professional Acrylic Ink (Core, Iridescent, Fluorescent, Muted) |
 
 **38 preset schemes** (99 parts, 461 steps)
 - Generic and technique schemes:
