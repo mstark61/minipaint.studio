@@ -6780,7 +6780,7 @@ return { mixPigments, findMixRecipes, prepColor };
 __modules['src/utils/image.js'] = (function () {
 // ==========================================================================
 // Image & Canvas Studio Engine:
-// Compression, Zenithal Value Filters, 5x5 Eyedropper, Social Recipe Card PNG
+// Compression, Zenithal Value Filters, 5x5 Eyedropper
 // ==========================================================================
 const { rgbToHex } = __modules['src/utils/color.js'];
 function loadImage(src) {
@@ -7015,232 +7015,8 @@ function sampleImageHexAtNormalizedPoint(img, normX, normY, patchRadius = 2) {
   return rgbToHex(r / count, g / count, b / count);
 }
 
-function roundRect(ctx, x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
-}
 
-function wrapLines(ctx, text, maxWidth) {
-  const words = String(text || '').split(/\s+/).filter(Boolean);
-  if (!words.length) return [];
-  const lines = [];
-  let current = words[0];
-  for (let i = 1; i < words.length; i++) {
-    const test = current + ' ' + words[i];
-    if (ctx.measureText(test).width <= maxWidth) {
-      current = test;
-    } else {
-      lines.push(current);
-      current = words[i];
-    }
-  }
-  lines.push(current);
-  return lines;
-}
-
-// Generate Shareable Social PNG Recipe Card
-async function generateRecipeCardPng({
-  job,
-  folderName,
-  paints,
-  recipeSections,
-  totalMinutesText,
-  statusLabel
-}) {
-  const W = 1080;
-  const coverPhoto =
-    (job.photos || []).find(p => p.label === 'finished') ||
-    (job.photos || [])[0] ||
-    null;
-
-  let loadedImg = null;
-  if (coverPhoto?.dataUrl) {
-    try {
-      loadedImg = await loadImage(coverPhoto.dataUrl);
-    } catch {
-      loadedImg = null;
-    }
-  }
-
-  const heroH = loadedImg ? 540 : 180;
-  const swatchRows = Math.max(1, Math.ceil(Math.min(12, paints.length) / 3));
-  const secCount = Math.min(4, (recipeSections || []).length);
-  const H = heroH + 260 + swatchRows * 68 + secCount * 145 + 110;
-
-  const canvas = document.createElement('canvas');
-  canvas.width = W;
-  canvas.height = H;
-  const ctx = canvas.getContext('2d');
-
-  // Background gradient
-  const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
-  bgGrad.addColorStop(0, '#070b14');
-  bgGrad.addColorStop(1, '#0d1424');
-  ctx.fillStyle = bgGrad;
-  ctx.fillRect(0, 0, W, H);
-
-  // Outer gold border
-  ctx.strokeStyle = 'rgba(245, 158, 11, 0.35)';
-  ctx.lineWidth = 4;
-  roundRect(ctx, 22, 22, W - 44, H - 44, 32);
-  ctx.stroke();
-
-  let curY = 44;
-
-  // Hero Photo or Banner
-  if (loadedImg) {
-    ctx.save();
-    roundRect(ctx, 44, curY, W - 88, heroH, 24);
-    ctx.clip();
-    // Cover-fit image
-    const scale = Math.max((W - 88) / loadedImg.width, heroH / loadedImg.height);
-    const dw = loadedImg.width * scale;
-    const dh = loadedImg.height * scale;
-    const dx = 44 + (W - 88 - dw) / 2;
-    const dy = curY + (heroH - dh) / 2;
-    ctx.drawImage(loadedImg, dx, dy, dw, dh);
-
-    const fade = ctx.createLinearGradient(0, curY + heroH - 180, 0, curY + heroH);
-    fade.addColorStop(0, 'rgba(7,11,20,0)');
-    fade.addColorStop(1, 'rgba(7,11,20,0.92)');
-    ctx.fillStyle = fade;
-    ctx.fillRect(44, curY + heroH - 180, W - 88, 180);
-    ctx.restore();
-    curY += heroH + 26;
-  } else {
-    const banGrad = ctx.createLinearGradient(44, curY, W - 44, curY + heroH);
-    banGrad.addColorStop(0, '#141e33');
-    banGrad.addColorStop(1, '#1f1910');
-    ctx.fillStyle = banGrad;
-    roundRect(ctx, 44, curY, W - 88, heroH, 24);
-    ctx.fill();
-
-    ctx.fillStyle = '#f59e0b';
-    ctx.font = 'bold 24px system-ui, sans-serif';
-    ctx.fillText('SQUAD BENCH · SCHEME CARD', 80, curY + 78);
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = '22px system-ui, sans-serif';
-    ctx.fillText(`${paints.length} Paints · ${(recipeSections || []).length} Recipe Areas`, 80, curY + 118);
-    curY += heroH + 28;
-  }
-
-  // Title & Metadata
-  ctx.fillStyle = '#fbbf24';
-  ctx.font = 'bold 22px system-ui, sans-serif';
-  ctx.fillText(String(folderName || 'Collection').toUpperCase(), 56, curY + 14);
-
-  ctx.fillStyle = '#f8fafc';
-  ctx.font = 'bold 46px system-ui, sans-serif';
-  const titleLines = wrapLines(ctx, job.title, W - 112);
-  curY += 64;
-  ctx.fillText(titleLines[0] || 'Paint Job', 56, curY);
-
-  curY += 42;
-  ctx.fillStyle = '#cbd5e1';
-  ctx.font = '600 24px system-ui, sans-serif';
-  const ptsTxt = job.points ? ` · ${job.points} pts` : '';
-  const metaLine = `${statusLabel} · ${job.modelCount || 1} Model(s)${ptsTxt} · Time: ${totalMinutesText}`;
-  ctx.fillText(metaLine, 56, curY);
-
-  // Paint Swatches Grid
-  curY += 46;
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = 'bold 20px system-ui, sans-serif';
-  ctx.fillText('PALETTE SWATCHES', 56, curY);
-  curY += 20;
-
-  const shownPaints = paints.slice(0, 12);
-  if (!shownPaints.length) {
-    ctx.fillStyle = '#64748b';
-    ctx.font = '22px system-ui, sans-serif';
-    ctx.fillText('No paints linked yet.', 56, curY + 34);
-    curY += 64;
-  } else {
-    const colW = (W - 112 - 24) / 3;
-    shownPaints.forEach((p, idx) => {
-      const col = idx % 3;
-      const row = Math.floor(idx / 3);
-      const x = 56 + col * (colW + 12);
-      const y = curY + row * 66;
-
-      ctx.fillStyle = '#131c2e';
-      roundRect(ctx, x, y, colW, 54, 12);
-      ctx.fill();
-
-      ctx.fillStyle = p.hex || '#64748b';
-      ctx.beginPath();
-      ctx.arc(x + 28, y + 27, 15, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      ctx.fillStyle = '#f1f5f9';
-      ctx.font = '600 18px system-ui, sans-serif';
-      const label = p.name.length > 18 ? p.name.slice(0, 17) + '…' : p.name;
-      ctx.fillText(label, x + 54, y + 24);
-
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '14px system-ui, sans-serif';
-      const brandLbl = (p.brand || '').length > 22 ? p.brand.slice(0, 21) + '…' : (p.brand || '');
-      ctx.fillText(brandLbl, x + 54, y + 43);
-    });
-    curY += swatchRows * 66 + 24;
-  }
-
-  // Recipe Breakdown
-  if (secCount > 0) {
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = 'bold 20px system-ui, sans-serif';
-    ctx.fillText('PAINTING RECIPE', 56, curY + 12);
-    curY += 28;
-
-    recipeSections.slice(0, 4).forEach(sec => {
-      ctx.fillStyle = '#111827';
-      roundRect(ctx, 56, curY, W - 112, 128, 16);
-      ctx.fill();
-      ctx.strokeStyle = '#1e293b';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      ctx.fillStyle = '#fbbf24';
-      ctx.font = 'bold 22px system-ui, sans-serif';
-      ctx.fillText(sec.partName || 'Section', 78, curY + 34);
-
-      const stepLines = (sec.steps || []).slice(0, 3);
-      stepLines.forEach((st, idx) => {
-        const sy = curY + 64 + idx * 24;
-        ctx.fillStyle = st.swatchHex || '#64748b';
-        ctx.beginPath();
-        ctx.arc(86, sy - 6, 7, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = '#e2e8f0';
-        ctx.font = '18px system-ui, sans-serif';
-        const lineTxt = `${st.label}${st.note ? ' — ' + st.note : ''}`;
-        const clipped = lineTxt.length > 74 ? lineTxt.slice(0, 73) + '…' : lineTxt;
-        ctx.fillText(clipped, 104, sy);
-      });
-
-      curY += 142;
-    });
-  }
-
-  // Footer
-  ctx.fillStyle = '#64748b';
-  ctx.font = '600 18px system-ui, sans-serif';
-  ctx.fillText('Squad Bench · Hobby & Paint Tracker', 56, H - 44);
-
-  return canvas.toDataURL('image/png');
-}
-
-
-  return { loadImage, compressImageFile, renderFilteredPhotoToCanvas, analyzeRgbaValues, analyzePhotoValues, sampleImageHexAtNormalizedPoint, generateRecipeCardPng };
+  return { loadImage, compressImageFile, renderFilteredPhotoToCanvas, analyzeRgbaValues, analyzePhotoValues, sampleImageHexAtNormalizedPoint };
 })();
 
 // --- Module: src/utils/photoPalette.js ---
@@ -23945,11 +23721,10 @@ __modules['src/views/catalogView.js'] = (function () {
 // ==========================================================================
 // Catalog View, Job Detail Studio, Batch Assembly-Line Matrix, Sub-Assemblies,
 // Photo Studio Lightbox (Value Filters, Pins, Eyedropper Triad, Wipe Slider),
-// and Social PNG Recipe Card Generator
 // ==========================================================================
 const { MASTER_PAINTS } = __modules['src/data/masterPaints.js'];
 const { findClosestPaints, suggestTriadFromPaints } = __modules['src/utils/color.js'];
-const { compressImageFile, loadImage, renderFilteredPhotoToCanvas, analyzePhotoValues, sampleImageHexAtNormalizedPoint, generateRecipeCardPng } = __modules['src/utils/image.js'];
+const { compressImageFile, loadImage, renderFilteredPhotoToCanvas, analyzePhotoValues, sampleImageHexAtNormalizedPoint } = __modules['src/utils/image.js'];
 const { uid } = __modules['src/db/storage.js'];
 const { store, STATUS_FLOW, STATUS_LABELS, esc, formatMinutes, formatHMS, toast, showModal, closeModal, confirmDialog, downloadDataUrl, UI_ICONS, splitButtonHtml, filterButtonHtml, filterChipsHtml, setViewActions } = __modules['src/state/store.js'];
 const { getActiveTimerElapsedMs, startTimerForJob, pauseTimer, resumeTimer, stopAndLogTimer, discardTimer } = __modules['src/state/timer.js'];
@@ -24557,7 +24332,6 @@ function openJobModal(jobId) {
             ? `<button id="jm-toggle-queue" type="button" class="btn btn-sm ${job.inQueue !== false ? 'btn-soft' : 'btn-secondary'}">${job.inQueue !== false ? '✓ In Queue' : '+ Add to Queue'}</button>`
             : ''
           }
-          <button id="jm-social-card" type="button" class="btn btn-sm btn-soft">🖼 Shareable Recipe Card (PNG)</button>
           ${(job.photos || []).length >= 2
             ? `<button id="jm-compare-photos" type="button" class="btn btn-sm btn-sky">⇄ Before / After Slider</button>`
             : ''
@@ -24864,7 +24638,6 @@ function bindJobModalEvents(job) {
     openJobModal(job.id);
   });
 
-  document.getElementById('jm-social-card')?.addEventListener('click', () => openSocialCardModal(job));
   document.getElementById('jm-compare-photos')?.addEventListener('click', () => openPhotoCompareModal(job));
 
   const saveField = async fn => {
@@ -25718,64 +25491,6 @@ function openPhotoCompareModal(job) {
   }
 
   renderCompare();
-}
-
-// ==========================================================================
-// Shareable Social PNG Recipe Card Modal
-// ==========================================================================
-async function openSocialCardModal(job) {
-  const paints = (job.paintIds || []).map(id => store.getPaint(id)).filter(Boolean);
-  const recipes = (job.appliedRecipeIds || [])
-    .map(rid => store.state.recipes.find(r => r.id === rid))
-    .filter(Boolean);
-
-  const recipeSections = [];
-  recipes.forEach(r => {
-    (r.sections || []).forEach(sec => {
-      recipeSections.push({
-        partName: sec.partName,
-        steps: (sec.steps || []).map(st => {
-          const info = store.resolveStepInfo(st);
-          return {
-            label: info.label,
-            swatchHex: info.swatchHex,
-            note: st.note || st.technique || ''
-          };
-        })
-      });
-    });
-  });
-
-  showModal(`Generating Recipe Card…`, `<p style="padding:20px; text-align:center; color:var(--text-muted);">Rendering high-resolution scheme card…</p>`);
-
-  const pngUrl = await generateRecipeCardPng({
-    job,
-    folderName: store.getFolderName(job.folderId),
-    paints,
-    recipeSections,
-    totalMinutesText: formatMinutes(store.jobTotalMinutes(job)),
-    statusLabel: STATUS_LABELS[job.status]
-  });
-
-  showModal(`Shareable Recipe Card — ${job.title}`, `
-    <div class="stack-md">
-      <p style="font-size:12.5px; color:var(--text-secondary);">Ready to save or share on Discord, Reddit, or Instagram with full palette swatches and recipe breakdown:</p>
-      <div style="background:#04060c; padding:12px; border-radius:14px; border:1px solid var(--border-subtle); text-align:center;">
-        <img src="${pngUrl}" alt="Recipe Card Preview" style="max-width:100%; max-height:58vh; border-radius:10px;" />
-      </div>
-      <div style="display:flex; justify-content:space-between; gap:8px;">
-        <button id="sc-back-btn" type="button" class="btn btn-secondary">← Back to Job</button>
-        <button id="sc-download-btn" type="button" class="btn btn-primary">⬇ Download PNG Card</button>
-      </div>
-    </div>
-  `);
-
-  document.getElementById('sc-back-btn').addEventListener('click', () => openJobModal(job.id));
-  document.getElementById('sc-download-btn').addEventListener('click', () => {
-    const slug = job.title.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'recipe_card';
-    downloadDataUrl(`${slug}_scheme_card.png`, pngUrl);
-    toast('Downloaded PNG Recipe Card!', 'success');
-  });
 }
 
 // ==========================================================================
