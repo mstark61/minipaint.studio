@@ -16547,8 +16547,8 @@ async function renderDeskOverlay() {
                 <div style="min-width:0; flex:1;">
                   <h2 style="font-size:22px; font-weight:800; line-height:1.2;">${esc(current.info.label)}</h2>
                   <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;">
-                    ${current.step.technique ? `<span class="badge status-primed">${esc(current.step.technique)}</span>` : ''}
-                    ${current.step.medium ? `<span class="badge status-based">💧 ${esc(current.step.medium)}</span>` : ''}
+                    ${current.step.technique ? `<span class="badge status-primed" style="font-size:13.5px; padding:4px 12px;">${esc(current.step.technique)}</span>` : ''}
+                    ${current.step.medium ? `<span class="badge status-based" style="font-size:13.5px; padding:4px 12px;">💧 ${esc(current.step.medium)}</span>` : ''}
                     <span class="pill-meta mono">${esc(current.info.swatchHex)}</span>
                   </div>
                 </div>
@@ -16839,6 +16839,7 @@ async function renderDeskOverlay() {
 
   document.getElementById('desk-auto-advance')?.addEventListener('change', e => {
     ds.autoAdvance = e.target.checked;
+    renderDeskOverlay(); // refresh the "Done · Next" / "Mark Done" label
   });
 
   root.querySelectorAll('[data-desk-cycle-stock]').forEach(btn => {
