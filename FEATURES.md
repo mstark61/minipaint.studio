@@ -237,7 +237,6 @@ Mass Add creates one job per pasted line.
 - Launch Focus
 - 🧰 Pull Paints
 - Add to Queue
-- 🖼 Shareable Recipe Card (PNG)
 - ⇄ Before / After Slider (when the job has two or more photos)
 - Remaining time forecast pill, "Est. Remaining: ~X" with confidence label (`n=X`, `k/n measured`, or `default`). Uses actual remaining steps × remaining models once step timing data exists, falling back to stage-proportion velocity. Complete jobs show "✓ Completed Project" instead.
 
