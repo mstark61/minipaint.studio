@@ -1008,6 +1008,30 @@ button:disabled {
 .qs-home-title { font-weight: 700; font-size: 16px; }
 .qs-home-sub { font-size: 13px; color: var(--text-secondary); }
 .qs-home-chev { flex: none; width: 20px; height: 20px; color: var(--text-muted); }
+/* Tools › Read me (FEATURES.md) */
+.rm-root { display: flex; flex-direction: column; gap: 10px; }
+.rm-search { position: sticky; top: -16px; z-index: 1; margin: -16px -16px 0; padding: 12px 16px; background: var(--bg-surface); border-bottom: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 4px; }
+.rm-offline, .rm-empty { margin: 0; font-size: 12.5px; color: var(--text-muted); }
+.rm-doc { font-size: 14px; line-height: 1.55; color: var(--text-secondary); overflow-wrap: anywhere; }
+.rm-doc h1 { font-size: 22px; font-weight: 800; color: var(--text-primary); margin: 4px 0 8px; line-height: 1.25; }
+.rm-doc h2 { font-size: 18px; font-weight: 800; color: var(--text-primary); margin: 22px 0 8px; scroll-margin-top: 72px; }
+.rm-doc h3 { font-size: 15px; font-weight: 700; color: var(--accent-text); margin: 16px 0 6px; scroll-margin-top: 72px; }
+.rm-doc h4, .rm-doc h5, .rm-doc h6 { font-size: 14px; font-weight: 700; color: var(--text-primary); margin: 12px 0 4px; }
+.rm-doc p { margin: 0 0 10px; }
+.rm-doc ul, .rm-doc ol { margin: 0 0 10px; padding-left: 20px; }
+.rm-doc li { margin: 3px 0; }
+.rm-doc li > ul, .rm-doc li > ol { margin: 4px 0 0; }
+.rm-doc strong { color: var(--text-primary); }
+.rm-doc code { font-family: var(--font-mono); font-size: 12.5px; padding: 1px 5px; border-radius: 5px; background: var(--bg-inset); border: 1px solid var(--border-subtle); color: var(--text-primary); }
+.rm-doc a { color: var(--accent-text); text-decoration: underline; text-underline-offset: 2px; }
+.rm-doc hr { border: 0; border-top: 1px solid var(--border-subtle); margin: 16px 0; }
+.rm-table-wrap { overflow-x: auto; margin: 0 0 12px; border: 1px solid var(--border-subtle); border-radius: 10px; }
+.rm-doc table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.rm-doc th, .rm-doc td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--border-subtle); vertical-align: top; }
+.rm-doc th { color: var(--text-primary); background: var(--bg-elevated); font-weight: 700; }
+.rm-doc tr:last-child td { border-bottom: 0; }
+.rm-doc mark.rm-hit { background: rgba(245,158,11,.35); color: var(--text-primary); border-radius: 3px; padding: 0 1px; }
+.rm-section[hidden] { display: none; }
 /* Session wizard: Plan → Build → Review → Pull */
 .sw-root { display: flex; flex-direction: column; gap: 14px; }
 .sw-stepper { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
@@ -28319,6 +28343,237 @@ function endTour(navigateHome = true, reason = null) {
 return { maybeShowWelcome, openWelcome, startTour, endTour, shouldShowWelcome, TOUR_STEPS };
 })();
 
+// --- Module: src/views/readMe.js ---
+__modules['src/views/readMe.js'] = (function () {
+// ==========================================================================
+// Tools › Read me: shows FEATURES.md (the full feature list) inside the app.
+// The file is fetched next to index.html (falling back to the repository's
+// raw copy) and the last copy read is kept on this device for offline use.
+// A tiny Markdown renderer covers what that file uses: headings, paragraphs,
+// nested bullet / numbered lists, tables, rules, **bold**, *italic*, `code`
+// and links. A search box narrows the sheet to the sections that match.
+// ==========================================================================
+const { esc, showModal, toast } = __modules['src/state/store.js'];
+
+const README_LS_KEY = 'squadbench_readme_cache_v1';
+const SOURCES = ['./FEATURES.md', 'https://raw.githubusercontent.com/mstark61/minipaint.studio/main/FEATURES.md'];
+
+// GitHub-style heading anchor: lowercase, drop punctuation, spaces to hyphens.
+function slugify(text) {
+  return String(text || '')
+    .toLowerCase()
+    .replace(/<[^>]+>/g, '')
+    .replace(/[^\p{L}\p{N}\s_-]/gu, '')
+    .trim()
+    .replace(/\s/g, '-');
+}
+
+function inline(text) {
+  const codes = [];
+  let s = String(text).replace(/`([^`]+)`/g, (_, c) => { codes.push(c); return `\u0000${codes.length - 1}\u0000`; });
+  s = esc(s);
+  s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, href) => {
+    const safe = /^(#|https?:|\.\/|mailto:)/i.test(href) ? href : '#';
+    const ext = /^https?:/i.test(safe);
+    return `<a href="${safe}"${ext ? ' target="_blank" rel="noopener"' : ''}>${label}</a>`;
+  });
+  s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/(^|[\s(])\*([^*\s][^*]*?)\*(?=[\s).,:;!?]|$)/g, '$1<em>$2</em>');
+  s = s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${esc(codes[Number(i)])}</code>`);
+  return s;
+}
+
+function splitRow(line) {
+  return line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
+}
+
+function markdownToHtml(md) {
+  const lines = String(md || '').replace(/\r\n?/g, '\n').split('\n');
+  const out = [];
+  const listStack = []; // { indent, tag }
+  let para = [];
+  const flushPara = () => {
+    if (para.length) out.push(`<p>${inline(para.join(' '))}</p>`);
+    para = [];
+  };
+  const closeLists = (toIndent = -1) => {
+    while (listStack.length && listStack[listStack.length - 1].indent > toIndent) {
+      out.push(`</li></${listStack.pop().tag}>`);
+    }
+  };
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (!line.trim()) { flushPara(); continue; }
+    const h = line.match(/^(#{1,6})\s+(.*)$/);
+    if (h) {
+      flushPara(); closeLists();
+      const level = h[1].length;
+      out.push(`<h${level} id="${esc(slugify(h[2]))}">${inline(h[2])}</h${level}>`);
+      continue;
+    }
+    if (/^\s*(-{3,}|\*{3,})\s*$/.test(line)) { flushPara(); closeLists(); out.push('<hr>'); continue; }
+    if (/^\s*\|/.test(line) && /^\s*\|?\s*:?-{2,}/.test(lines[i + 1] || '')) {
+      flushPara(); closeLists();
+      const head = splitRow(line);
+      const rows = [];
+      i += 2;
+      while (i < lines.length && /^\s*\|/.test(lines[i])) rows.push(splitRow(lines[i++]));
+      i--;
+      out.push(`<div class="rm-table-wrap"><table><thead><tr>${head.map(c => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`);
+      continue;
+    }
+    const li = line.match(/^(\s*)([-*+]|\d+[.)])\s+(.*)$/);
+    if (li) {
+      flushPara();
+      const indent = li[1].replace(/\t/g, '  ').length;
+      const tag = /\d/.test(li[2]) ? 'ol' : 'ul';
+      const top = listStack[listStack.length - 1];
+      if (!top || indent > top.indent) {
+        out.push(`<${tag}><li>`);
+        listStack.push({ indent, tag });
+      } else {
+        closeLists(indent);
+        const cur = listStack[listStack.length - 1];
+        if (cur && cur.indent === indent && cur.tag === tag) out.push('</li><li>');
+        else {
+          if (cur && cur.indent === indent) out.push(`</li></${listStack.pop().tag}>`);
+          out.push(`<${tag}><li>`);
+          listStack.push({ indent, tag });
+        }
+      }
+      out.push(inline(li[3]));
+      continue;
+    }
+    // A wrapped line inside a list item continues that item.
+    if (listStack.length && /^\s+\S/.test(line)) { out.push(' ' + inline(line.trim())); continue; }
+    closeLists();
+    para.push(line.trim());
+  }
+  flushPara(); closeLists();
+  return out.join('\n');
+}
+
+async function loadFeaturesMarkdown() {
+  for (const url of SOURCES) {
+    try {
+      const res = await fetch(url, { cache: 'no-cache' });
+      if (!res.ok) continue;
+      const text = await res.text();
+      // A web host can answer a missing file with its HTML page: skip that.
+      if (!/^\s*#\s/.test(text)) continue;
+      try { localStorage.setItem(README_LS_KEY, JSON.stringify({ text, savedAt: Date.now() })); } catch {}
+      return { text, offline: false };
+    } catch { /* try the next source */ }
+  }
+  try {
+    const cached = JSON.parse(localStorage.getItem(README_LS_KEY) || 'null');
+    if (cached && cached.text) return { text: cached.text, offline: true, savedAt: cached.savedAt };
+  } catch {}
+  return null;
+}
+
+// Wrap each h2 and what follows it in a <section>, so search can hide whole
+// sections. Anything before the first h2 stays in a lead section.
+function sectionize(root) {
+  const sections = [];
+  let cur = document.createElement('section');
+  cur.className = 'rm-section rm-lead';
+  sections.push(cur);
+  for (const node of [...root.childNodes]) {
+    if (node.nodeType === 1 && node.tagName === 'H2') {
+      cur = document.createElement('section');
+      cur.className = 'rm-section';
+      sections.push(cur);
+    }
+    cur.appendChild(node);
+  }
+  root.replaceChildren(...sections.filter(s => s.childNodes.length));
+}
+
+function clearMarks(root) {
+  root.querySelectorAll('mark.rm-hit').forEach(m => m.replaceWith(document.createTextNode(m.textContent)));
+  root.normalize();
+}
+
+function markMatches(section, q) {
+  const walker = document.createTreeWalker(section, NodeFilter.SHOW_TEXT);
+  const hits = [];
+  let n;
+  while ((n = walker.nextNode())) if (n.nodeValue.toLowerCase().includes(q)) hits.push(n);
+  for (const node of hits) {
+    const text = node.nodeValue;
+    const lower = text.toLowerCase();
+    const frag = document.createDocumentFragment();
+    let at = 0, idx;
+    while ((idx = lower.indexOf(q, at)) >= 0) {
+      frag.append(text.slice(at, idx));
+      const m = document.createElement('mark');
+      m.className = 'rm-hit';
+      m.textContent = text.slice(idx, idx + q.length);
+      frag.append(m);
+      at = idx + q.length;
+    }
+    frag.append(text.slice(at));
+    node.replaceWith(frag);
+  }
+}
+
+function applySearch(doc, query, countEl) {
+  const q = String(query || '').trim().toLowerCase();
+  clearMarks(doc);
+  let shown = 0;
+  doc.querySelectorAll('.rm-section').forEach(sec => {
+    const isContents = sec.querySelector('h2')?.id === 'contents';
+    const match = !q || (!isContents && sec.textContent.toLowerCase().includes(q));
+    sec.hidden = !match;
+    if (match && q) { markMatches(sec, q); shown++; }
+  });
+  if (countEl) countEl.textContent = q ? (shown ? `${shown} section${shown === 1 ? '' : 's'} match` : 'No matches') : '';
+}
+
+async function openReadMe() {
+  showModal('Read me', `<div id="readme-root" class="rm-root"><p class="sw-muted">Loading the feature list…</p></div>`);
+  const loaded = await loadFeaturesMarkdown();
+  const root = document.getElementById('readme-root');
+  if (!root) return;
+  if (!loaded) {
+    root.innerHTML = `<p class="rm-empty">The feature list could not be loaded. Open Read me once while online and it will be saved for offline reading.</p>`;
+    return;
+  }
+  root.innerHTML = `
+    <div class="rm-search">
+      <input id="readme-search" type="search" class="input" placeholder="Search features" aria-label="Search the feature list" />
+      <span id="readme-count" class="sw-muted" aria-live="polite"></span>
+    </div>
+    ${loaded.offline ? `<p class="rm-offline">Offline copy${loaded.savedAt ? ` from ${esc(new Date(loaded.savedAt).toLocaleDateString())}` : ''}.</p>` : ''}
+    <article id="readme-doc" class="rm-doc">${markdownToHtml(loaded.text)}</article>`;
+  const doc = document.getElementById('readme-doc');
+  sectionize(doc);
+  const input = document.getElementById('readme-search');
+  const count = document.getElementById('readme-count');
+  let t = null;
+  input.addEventListener('input', () => {
+    clearTimeout(t);
+    t = setTimeout(() => {
+      applySearch(doc, input.value, count);
+      document.getElementById('modal-body')?.scrollTo({ top: 0 });
+    }, 120);
+  });
+  // Contents links jump within the sheet (clearing any search first).
+  doc.addEventListener('click', e => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a) return;
+    e.preventDefault();
+    if (input.value) { input.value = ''; applySearch(doc, '', count); }
+    const target = doc.querySelector(`[id="${CSS.escape(decodeURIComponent(a.getAttribute('href').slice(1)))}"]`);
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    else toast('That section is not in this copy', 'info');
+  });
+}
+
+return { openReadMe, markdownToHtml, slugify, loadFeaturesMarkdown };
+})();
+
 // --- Module: src/views/toolsView.js ---
 __modules['src/views/toolsView.js'] = (function () {
 // ==========================================================================
@@ -28328,6 +28583,7 @@ __modules['src/views/toolsView.js'] = (function () {
 const { store, esc, setViewActions } = __modules['src/state/store.js'];
 
 const TOOL_ICONS = {
+  book: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7M8 11h5"/>',
   queue: '<path d="M4 6h16M4 12h16M4 18h10"/>',
   photo: '<path d="M4 7h3l2-3h6l2 3h3v13H4z"/><circle cx="12" cy="13" r="3.5"/>',
   dice: '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/>',
@@ -28357,7 +28613,10 @@ const TOOL_SECTIONS = [
     { id: 'tool-rack-audit', name: 'Rack Audit', desc: 'Walk your shelf and confirm what you really own.', icon: 'check', tint: ['rgba(16,185,129,0.14)', '#6ee7b7'] }
   ] },
   { label: 'Settings', tools: [
-    { id: 'tool-dry-times', name: 'Dry Times', desc: 'Default dry times between steps and the palette idle timeout.', icon: 'clock', tint: ['rgba(148,163,184,0.14)', '#cbd5e1'] },
+    { id: 'tool-dry-times', name: 'Dry Times', desc: 'Default dry times between steps and the palette idle timeout.', icon: 'clock', tint: ['rgba(148,163,184,0.14)', '#cbd5e1'] }
+  ] },
+  { label: 'Help', tools: [
+    { id: 'tool-readme', name: 'Read me', desc: 'Everything Squad Bench does, feature by feature, with search.', icon: 'book', tint: ['rgba(96,165,250,0.14)', '#93c5fd'] },
     { id: 'tool-tour', name: 'Take the tour', desc: 'A quick 5-step walk through the app, from your paints to Focus.', icon: 'compass', tint: ['rgba(245,158,11,0.14)', '#fcd34d'] }
   ] }
 ];
@@ -28400,6 +28659,7 @@ function renderToolsView() {
   on('tool-dry-times', () => __modules['src/views/recipesView.js'].openDryTimeSettingsModal());
   on('tool-tour', () => __modules['src/views/welcomeTour.js'].startTour());
   on('tool-queue', () => store.navigate?.('queue'));
+  on('tool-readme', () => __modules['src/views/readMe.js'].openReadMe());
 }
 
 return { renderToolsView, TOOL_SECTIONS };

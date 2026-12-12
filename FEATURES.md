@@ -69,7 +69,7 @@ Squad Bench tracks miniature painting projects and manages a paint inventory. Th
   - **Explore the sample army** (keeps the sample data)
   - **Start with a clean slate**: clears the sample jobs, recipes, paints and achievements, keeps one "My Collection" folder, opens Paints, and offers Undo.
 - The sample data's achievements are recorded but not announced over the welcome.
-- **5-step tour**: dims the app and spotlights one item per step: Paints → Recipes → Home → Start session → Focus. The Start session step spotlights the Home **Start session** button: tick ✓ Queue on jobs, plan by paint, time or job, pull paints, and Focus opens. Back / Next (or ← / →), Skip tour (or Escape), progress bar, focus kept inside the card, and the app's single-key shortcuts paused. Finishing returns Home. Replay it from Tools › Settings.
+- **5-step tour**: dims the app and spotlights one item per step: Paints → Recipes → Home → Start session → Focus. The Start session step spotlights the Home **Start session** button: tick ✓ Queue on jobs, plan by paint, time or job, pull paints, and Focus opens. Back / Next (or ← / →), Skip tour (or Escape), progress bar, focus kept inside the card, and the app's single-key shortcuts paused. Finishing returns Home. Replay it from Tools › Help.
 - Automated browsers skip the welcome unless the URL has `?welcome=auto` (normal first-visit rule) or `?welcome=1` (always); `?welcome=0` never shows it.
 
 **Main views**
@@ -535,11 +535,13 @@ Most of these tools live on the **Tools** tab (a bottom-bar slot on phones, a ta
 | Plan a palette | Palette from Photo, Palette Generator |
 | Mix & blend | Mix Finder, Blend Ladder |
 | Your rack | Rack Map, Rack Audit |
-| Settings | Dry Times, Take the tour |
+| Settings | Dry Times |
+| Help | Read me, Take the tour |
 
 - 🎨 **Palette from Photo**: camera, gallery, paste, or job photo through the shared zoom/pan/crop viewport; k-means++ with white balance, glare removal, and backdrop exclusion; 3–6 paints with Complementary / Split-Complementary / Analogous / Triadic harmony labels, 60-30-10 roles, L* value check, owned-first `Owned` / `Mix` / `Buy?` badges, Save Palette, Make Recipe, + Shopping List, and Open in Generator.
 - 🎲 **Palette Generator**: from scratch or seeded from any saved palette or recipe; lock swatches with `L`, reroll unlocked with `Space`, apply Warmer / Cooler / Grimdark / Brighter / Higher Contrast variations, L* value check, owned-first matching, Save, Make Recipe, + Shopping List, and `#palette=` Link / QR sharing.
 - 💧 **Dry Times**: editable default dry minutes per paint type/technique, learned 25th-percentile times, and on-palette idle drop-off window.
+- 📖 **Read me**: this feature list (FEATURES.md) inside the app. It is fetched next to the app, falling back to the repository's copy. The last copy read is kept on the device, so it opens offline too (marked "Offline copy"). A search box narrows the sheet to the sections that match and highlights the hits, and the Contents links jump within the sheet.
 - 🧭 **Take the tour**: replays the 5-step guided tour (see Welcome & guided tour).
 - Saving a palette from Tools jumps to Recipes › Palettes. Saving a recipe from Mix Finder or Blend Ladder jumps to it in Recipes.
 - Recipe from Photo, Convert and the plain-language parser stay in Recipes (see the Recipes header **+ New** menu).
@@ -965,7 +967,7 @@ All recipe tools share an **owned-first matching engine**:
 
 ## 22. Tests & CI
 
-- There are **25 test files**, using Node's built-in test runner and Playwright with Chromium. The tests load the app's code straight from `index.html`.
+- There are **31 test files**, using Node's built-in test runner and Playwright with Chromium. The tests load the app's code straight from `index.html`.
 - **Unit tests**:
   - Sync engine (20 tests, including step timestamps/samples merge, synced palettes with tombstones, and a randomized 300-run convergence test).
   - Photo palette engine.
@@ -973,6 +975,7 @@ All recipe tools share an **owned-first matching engine**:
   - Recipe parser.
   - Step time profile: pause subtraction, idle-gap exclusion, batch per-model math, 4 profiles, 5-level fallback chain, edit/exclude overrides.
   - Session planner: window fit with cleanup buffer, 5+ distinct ranked plans for Reroll, dry-time hook, low-confidence flags, spoken-minutes voice parsing.
+  - `readme.test.mjs`: the Read me Markdown renderer (headings, nested lists, tables, escaping, safe links) and that every Contents link in FEATURES.md has a target.
   - `session-wizard.test.mjs`: time fit with 5-min clean-up and 3-job cap, queued-only, out-of-stock blocking, by job order, by paint palette-only, unlock preview, paint ranking, pinned job, paint runs grouping.
   - Smart queueing: learned dry-time 25th-percentile blending & clamp, next-step ranking, color-run order preservation, and palette-change-minimizing optimizer (<50 ms for 4 jobs / ~40 steps).
   - Palette tools: viewport zoom/pan coordinate inversion, crop aspect presets & pre-analysis RGBA slicing, harmony classification, 60-30-10 roles, L* value check, generator lock preservation & variations, and `#palette=` link/QR codec.
@@ -989,6 +992,7 @@ All recipe tools share an **owned-first matching engine**:
   - Job statuses.
   - Mass Add / CSV.
   - Step time profile (timer pause/resume, sample recording, edit/exclude with Undo, Recipe/Job/Stats surfacing).
+  - Read me (Tools › Read me renders FEATURES.md, search narrows and highlights, Contents links jump, offline copy).
   - Session wizard (by time Plan→Build→Review→Pull→Focus, plan-led Done, reload survival, Home desk card, time-up auto-log, remembered last session; Queue toggle limits jobs, card ▶ pins a job, open-ended session ended from Home with Done from Home; by paint uses only palette paints, Always start with last choice), old Pomodoro data ignored.
   - Smart queueing (multi-job Desk tray from Queue, concurrent part dry timers surviving reload, Switch Banner, Color Run Banner, Suggested Order).
   - Palette tools (photo zoom/crop, Palette from Photo extraction & Save, Random Palette Generator `L` lock / `Space` reroll / variations, and `#palette=` share link import).
