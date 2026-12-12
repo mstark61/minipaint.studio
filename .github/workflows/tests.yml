@@ -68,6 +68,12 @@ jobs:
         run: node --test palette-tools-e2e.test.mjs
       - name: In-browser recipe delete tests
         run: node --test recipe-delete-e2e.test.mjs
+      - name: In-browser recipe editor tests
+        run: node --test recipe-editor-e2e.test.mjs
+      - name: In-browser job linked paints tests
+        run: node --test job-linked-paints-e2e.test.mjs
+      - name: In-browser Batch Matrix removal tests
+        run: node --test batch-matrix-removed-e2e.test.mjs
       - name: In-browser welcome tour tests
         run: node --test welcome-tour-e2e.test.mjs
       - name: Read me E2E
