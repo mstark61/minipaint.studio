@@ -10,7 +10,7 @@ Squad Bench tracks miniature painting projects and manages a paint inventory. Th
 2. [Navigation, header & shortcuts](#2-navigation-header--shortcuts)
 3. [Home: paint jobs](#3-home-paint-jobs)
 4. [Job Detail Studio](#4-job-detail-studio)
-5. [Photos: Photo Studio, Before/After, Social Card](#5-photos)
+5. [Photos: Photo Studio, Before/After](#5-photos)
 6. [Painting Queue](#6-painting-queue)
 7. ["At the Desk" Focus Mode](#7-at-the-desk-focus-mode)
 8. [Session timer & time tracking](#8-session-timer--time-tracking)
@@ -51,7 +51,7 @@ Squad Bench tracks miniature painting projects and manages a paint inventory. Th
 
 **Installable PWA**
 - Name: Squad Bench. Short name: Squad Bench. Icons are 192 px, 512 px, 512 px maskable and SVG. The theme is dark (#060911) and any screen orientation works.
-- The service worker (`squadbench-shell-v13`):
+- The service worker (`squadbench-shell-v14`):
   - Loads the page from the network first, with a 3-second timeout before it falls back to the cached copy.
   - Serves icons and the manifest from the cache first.
   - Never caches sync JSON or user files.
@@ -76,7 +76,6 @@ Squad Bench tracks miniature painting projects and manages a paint inventory. Th
 - Home, Recipes & Mixes, Paint Rack, Tools, and Stats & Momentum.
 - On desktop (820 px and wider) the tabs are Home, Recipes & Mixes, Paint Rack, Tools, Stats & Momentum. On phones there is a fixed bottom bar with five slots: Home, **Focus**, Recipes, Paints, **Tools**. Stats is not in the phone bar; open it with the 🏆 button in the header.
 - The Queue is not a tab. The queue view still exists and opens from **Tools › Plan sessions › Painting queue**.
-- Nav badge: Paints shows "N Out" in warning style when any paints are out, and the total paint count otherwise.
 
 **Header**
 - SB logo and title. On phones the title is the current screen's name (My Jobs, Recipes, Paints, Tools or Stats) instead of "Squad Bench". It shows "Queue" while the queue is open from Tools.
@@ -102,13 +101,14 @@ These are ignored while you are typing in a field, except Esc.
 | `/` | Focus the current tab's search box |
 | `N` | New Job |
 | `D` | Open Desk/Focus Mode |
-| `S` (or `T`) | Open the Start session wizard, or return to Focus while a session runs |
+| `S` (or `T`) | Open the Start session wizard, or return to Focus while a session runs. Works inside Focus too. |
 | `→` / `←` (Desk Mode) | Next / previous step |
 | `C` (Desk Mode) | Mark the current step done or not done |
 | `1` / `2` / `3` (Rack Audit) | Set In stock / Low / Out |
 | `→` or `Space` / `←` (Rack Audit) | Skip / go back |
 | `Enter` / `Esc` (recipe quick-add) | Add the first result / close the list |
 | `Ctrl/Cmd+V` (Photo wizard) | Paste an image |
+| `L` / `Space` (Random Palette Generator) | Lock or unlock a swatch / reroll the unlocked swatches |
 
 **Undo**
 - The last 8 undoable actions are kept. Each one shows a toast with an Undo button for about 5 seconds.
@@ -255,12 +255,12 @@ Mass Add creates one job per pasted line.
 - Live timer: ▶ Start, ⏸ Pause / ▶ Resume (paused intervals are tracked and subtracted), Stop & Log, Discard.
 - Manual log: hours, minutes and a session note.
 - Log list, newest first. ⏱ marks timer sessions and ✎ marks manual entries. Each entry can be deleted.
-- **Measured Step Samples**: lists per-step and batch-matrix timing samples recorded during timed sessions, with inline **✎ Edit** (override minutes) and **Exclude / Include** toggles (both undoable).
+- **Measured Step Samples**: lists the per-step timing samples recorded during timed sessions (plus any older batch-matrix samples kept from before the per-model Batch Matrix was removed), with inline **✎ Edit** (override minutes) and **Exclude / Include** toggles (both undoable).
 
 **Recipes and progress**
-- **🎨 Paints (N)**: a paint picker with search and brand filter, to link or unlink paints for the job.
+- **🎨 Linked Paints (N)**: linked paints show inline as removable chips, with a recipe icon on paints an attached recipe also uses. The button opens a paint picker with search and brand filter, to link or unlink paints for the job, and a **📋 Save as Recipe…** action that turns the linked paints into a new recipe.
 - Attach saved recipes. Attached recipes show as removable badges.
-- **Checklist**: every step from every attached recipe in one list, with swatch, technique pill and note. One tick per step covers the whole squad, whatever its model count. The checklist, Desk Mode and card progress bar all share the same data.
+- **Checklist**: every step from every attached recipe in one list, with swatch, technique pill and note. One tick per step covers the whole squad, whatever its model count. Multi-model jobs use this same checklist; there is no per-model Batch Matrix. The checklist, Desk Mode and card progress bar all share the same data.
 
 **Sub-Assemblies & Magnetization checklist**
 - For detached heads, magnetized weapons, rubble bases and similar parts.
@@ -310,15 +310,6 @@ Seven view modes:
 **Before / After slider**
 - Choose any two photos. Drag, click or use the range slider to wipe between them.
 
-**Shareable social PNG card**
-- A 1080 px wide dark card with a gold border, ready for Discord, Reddit or Instagram.
-- It contains:
-  - Hero photo
-  - Folder, title, status, models, points and time
-  - Up to 12 paint swatches
-  - Up to 4 recipe parts with 3 steps each
-- Download it with **⬇ Download PNG Card**.
-
 ## 6. Painting Queue
 
 - The Queue is not a nav tab. Open it from **Tools › Plan sessions › Painting queue**.
@@ -328,7 +319,7 @@ Seven view modes:
   - Shows status, ✓ Paints Ready or a "⚠ X Out · ⇄ Sub" button, logged time and estimated time left (with confidence label).
   - A full-width **▶ Start Painting** button (Stop & Log while timing), with Focus and Details below it. On wide screens they sit in one row.
 - Queue rows (two lines, built to fit a phone):
-  - Top line: multi-select checkbox (pick 2–3 jobs, then **🎯 Desk (N/3)** launches a multi-job Desk session), drag handle (desktop only), rank number, title (wraps to two lines), and folder · models · time left.
+  - Top line: multi-select checkbox (tick 2–3 jobs, then **Focus on N jobs** opens them together in Focus; **Clear** drops the selection), drag handle (desktop only), rank number, title (wraps to two lines), and folder · models · time left.
   - Top line, right side: **↑ / ↓** reorder buttons (disabled at the ends) and a **⋯** menu with Paint at Desk, Move to top, Details and Remove from queue (the job is not deleted).
   - Bottom line: inline stage dropdown, **→ next stage** button, and an out-of-stock "X out · Sub" button.
 - **Drag-and-drop** reordering on desktop. The order applies across all folders even while a folder filter is on.
@@ -378,7 +369,7 @@ A full-screen view for hands-free painting.
 **Side panel**
 - Live session timer (Start, Pause / Resume, Stop & Log).
 - **Dry timer**: 5, 10 or 15 minutes (in addition to automatic per-part dry timers). Plays a two-note chime when time is up.
-- **Session countdown**: shows remaining time for an active timed session.
+- A session's time left shows in the top-bar timer chip and the session card, not in the side panel.
 - **Reference & Value Check**: Color, Luminance or 5-Band view of the job photo. 📷 Snap and + Photo are available, and the photo shows its pins.
 - Sub-assembly checklist.
 - If no recipe is attached, you can pick one and attach it from here.
@@ -398,10 +389,10 @@ A full-screen view for hands-free painting.
   - Warns at 5 minutes left ("Finish this step and rinse your brush.") and plays a distinct two-note chime at zero.
   - The countdown stores its end timestamp in `localStorage` so it survives page reloads and background throttling, firing a browser Notification if permission is already granted and always showing a toast when you return.
 - **Step time profiles**:
-  - Checklist ticks (`stepDoneAt`) and batch-matrix ticks (`batchDoneAt`) record timestamps and sync across devices.
+  - Checklist ticks (`stepDoneAt`) record timestamps and sync across devices. Older batch-matrix ticks (`batchDoneAt`) are still read and synced so existing data keeps working, but no new ones are recorded.
   - While the session timer is running on a job, step durations are measured between consecutive completions (and from session start to the first completion), subtracting paused time.
   - **Idle-gap exclusion**: gaps longer than `max(3 × running technique median, 45 min)` and gaps crossing a timer stop/start are automatically dropped.
-  - **Batch matrix math**: step time is the active span from the first model tick to the last; per-model time is `step time ÷ models ticked in that span`.
+  - Per-model time for a step is its measured step time divided by the job's model count.
   - Tracks four robust median profiles with sample counts: per model per step, total per step for a job, per technique (all 12 techniques), and per paint type.
   - **Fallback chain**: recipe step's own data → technique × paint type → technique → paint type → existing velocity defaults. Every estimate shows its confidence (`n=X`, `k/n measured`, or `default`).
   - Samples can be edited or excluded in the Job Detail Studio log list (with Undo).
@@ -419,7 +410,7 @@ Opens as a sheet titled "Start a session", from Home's **Start session** button,
   - **By paint**: pick the paints going on the palette. The queue is built from steps that share them.
   - **By time**: say how long. It builds the most efficient queue that fits.
   - **By job**: choose up to 3 jobs in the order you want.
-- "Same as last time" repeats the last session and goes straight to Review. "Always start with my last choice" opens straight on Build next time.
+- **Repeat last session** repeats the last session and goes straight to Review. "Always start with my last choice" opens straight on Build next time.
 - Your choices are remembered on this device.
 
 **Build**
@@ -706,7 +697,7 @@ All recipe tools share an **owned-first matching engine**:
   - ⇄ Sub checks whether you already own an equivalent.
 - **📋 Copy Text List** copies a store checklist. If the clipboard isn't available, it downloads a `.txt` file instead.
 
-**📚 Master Catalog (2,403 paints)**
+**📚 Master Catalog (2,539 paints)**
 - Search, plus brand and finish filters.
 - Card buttons:
   - **+ Rack** adds the paint as In Stock. The card then shows "✓ In Rack".
@@ -849,7 +840,7 @@ All recipe tools share an **owned-first matching engine**:
 **Smart Merge**
 - Every change is timestamped, down to individual fields and list items. The most recent edit wins, field by field.
 - Deletions carry over to other devices instead of coming back.
-- Work done on both devices is combined: time logs, checked steps, batch matrix ticks, step completion timestamps (`stepDoneAt`, `batchDoneAt`), measured step time samples, photos, tags and sub-assemblies.
+- Work done on both devices is combined: time logs, checked steps, step completion timestamps (`stepDoneAt`, plus legacy `batchDoneAt` from older data), measured step time samples, photos, tags and sub-assemblies.
 - The same paint, folder or recipe added on two devices becomes one item, and everything that referred to it is updated.
 - Older files without timestamps still merge safely.
 - **Merge preview**: before anything is applied, you see what will be added, updated (with the changed fields) and removed. A restore point is saved first.
@@ -974,7 +965,7 @@ All recipe tools share an **owned-first matching engine**:
   - Feature pack: contrast analysis, Rack Map, QR, link codec, backlog analytics.
   - Recipe parser.
   - Step time profile: pause subtraction, idle-gap exclusion, batch per-model math, 4 profiles, 5-level fallback chain, edit/exclude overrides.
-  - Session planner: window fit with cleanup buffer, 5+ distinct ranked plans for Reroll, dry-time hook, low-confidence flags, spoken-minutes voice parsing.
+  - Session planner: window fit with cleanup buffer, 5+ distinct ranked plans for Reroll, dry-time hook, low-confidence flags, and the spoken-minutes parser (kept in the engine, though voice control was removed from Focus).
   - `readme.test.mjs`: the Read me Markdown renderer (headings, nested lists, tables, escaping, safe links) and that every Contents link in FEATURES.md has a target.
   - `session-wizard.test.mjs`: time fit with 5-min clean-up and 3-job cap, queued-only, out-of-stock blocking, by job order, by paint palette-only, unlock preview, paint ranking, pinned job, paint runs grouping.
   - Smart queueing: learned dry-time 25th-percentile blending & clamp, next-step ranking, color-run order preservation, and palette-change-minimizing optimizer (<50 ms for 4 jobs / ~40 steps).
@@ -991,6 +982,11 @@ All recipe tools share an **owned-first matching engine**:
   - Feature pack.
   - Job statuses.
   - Mass Add / CSV.
+  - Recipe delete (confirm, Cancel keeps it, Delete removes it, Undo restores it).
+  - Recipe editor (recipe screen with inline step editing, part reordering from the part menu).
+  - Job linked paints (pick and save, chips in the job, discard guard, unlink with Undo, Save as Recipe).
+  - Batch Matrix removed (multi-model jobs have no matrix toggle, checklist ticks persist, Focus has no per-model grid).
+  - Welcome & tour (first visit only, automated browsers skip it, clean slate with Undo, replay and Escape).
   - Step time profile (timer pause/resume, sample recording, edit/exclude with Undo, Recipe/Job/Stats surfacing).
   - Read me (Tools › Read me renders FEATURES.md, search narrows and highlights, Contents links jump, offline copy).
   - Session wizard (by time Plan→Build→Review→Pull→Focus, plan-led Done, reload survival, Home desk card, time-up auto-log, remembered last session; Queue toggle limits jobs, card ▶ pins a job, open-ended session ended from Home with Done from Home; by paint uses only palette paints, Always start with last choice), old Pomodoro data ignored.
