@@ -40,7 +40,7 @@ Squad Bench tracks miniature painting projects and manages a paint inventory. Th
 
 **Storage**
 - The app stores data locally, with no server. It uses IndexedDB first, then falls back to localStorage, then to session memory only.
-- The header badge shows which storage mode is active: "Device IndexedDB", "Browser LocalStorage" or "Session Memory".
+- The header line under the app name shows the linked file and sync status. The storage mode ("Device IndexedDB", "Browser LocalStorage" or "Session Memory") is shown under Data → Active Storage; the header only mentions it when the app falls back to Session Memory, where nothing is saved between visits.
 - The app asks the browser for persistent storage, so the browser is less likely to delete your data.
 
 **Automatic data migration**

@@ -2524,7 +2524,7 @@ body.ra-open { overflow: hidden; }
             <span class="hide-xs">Squad Bench</span>
             <span id="view-title" class="show-xs">My Jobs</span>
           </h1>
-          <p id="storage-badge" class="brand-sub truncate hide-xs">Local Storage Ready</p>
+          <p id="storage-badge" class="brand-sub truncate hide-xs"></p>
         </div>
       </div>
 
@@ -28494,7 +28494,8 @@ function switchTab(tab) {
 function updateHeaderAndNavBadges() {
   const badge = document.getElementById('storage-badge');
   if (badge) {
-    const parts = [store.storageMode];
+    // Normal storage (IndexedDB / LocalStorage) isn't worth header space; only warn when nothing persists.
+    const parts = store.storageMode === 'Session Memory' ? ['Session Memory (not saved)'] : [];
     if (store.linkedFileName) {
       parts.push(`📁 ${store.linkedFileName}`);
     }
