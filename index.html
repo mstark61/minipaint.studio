@@ -17097,22 +17097,6 @@ async function renderDeskOverlay() {
               `}
             </div>
 
-            ${(() => {
-              const st = getSessionToolsState();
-              const cd = st.countdown && st.countdown.active && !(st.activePlan && st.activePlan.kind === 'quick') ? st.countdown : null;
-              return `
-                ${cd ? `
-                  <div class="dry-timer-row" id="desk-countdown-row">
-                    <span style="font-size:11.5px; font-weight:700; color:var(--sky); text-transform:uppercase;">Session Window (${cd.totalMin}m)</span>
-                    <div class="dry-timer-active" style="border-color:rgba(56,189,248,0.45); background:rgba(14,165,233,0.14); color:var(--sky);">
-                      <span>⏳</span>
-                      <span id="desk-countdown-clock" class="mono">${formatCountdownMMSS(getCountdownRemainingMs())}</span>
-                      <button id="desk-countdown-cancel" type="button" class="btn btn-sm btn-ghost" style="min-height:22px; padding:0 6px; font-size:11px; color:inherit;" title="Cancel countdown">✕</button>
-                    </div>
-                  </div>
-                ` : ''}
-              `;
-            })()}
           </div>
 
           ${(() => {
@@ -17490,11 +17474,6 @@ async function renderDeskOverlay() {
 
   document.getElementById('desk-qs-end')?.addEventListener('click', () => finishQuickSession('manual'));
   document.getElementById('desk-session-toggle')?.addEventListener('click', () => { sessionCardOpen = !sessionCardOpen; renderDeskOverlay(); });
-
-  document.getElementById('desk-countdown-cancel')?.addEventListener('click', () => {
-    cancelFixedCountdown();
-    renderDeskOverlay();
-  });
 
   root.querySelectorAll('[data-desk-sub]').forEach(chk => {
     chk.addEventListener('change', async () => {
@@ -29311,9 +29290,11 @@ function bindGlobalEvents() {
         document.getElementById('desk-prev-step')?.click();
       } else if (e.key.toLowerCase() === 'c') {
         document.getElementById('desk-check-step')?.click();
-      } else if (e.key.toLowerCase() === 't' && document.getElementById('modal-root').classList.contains('hidden')) {
+      } else if ((e.key.toLowerCase() === 's' || e.key.toLowerCase() === 't') && document.getElementById('modal-root').classList.contains('hidden')) {
+        // Same as everywhere else: a running session stays where it is,
+        // otherwise the Start session wizard opens.
         e.preventDefault();
-        openTimeBoxModal(20);
+        if (!__modules['src/views/deskMode.js'].resumeQuickSession()) __modules['src/views/sessionWizard.js'].openSessionWizard();
       }
       return;
     }

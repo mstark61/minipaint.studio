@@ -101,10 +101,9 @@ These are ignored while you are typing in a field, except Esc.
 | `/` | Focus the current tab's search box |
 | `N` | New Job |
 | `D` | Open Desk/Focus Mode |
-| `S` (or `T`) | Open the Start session wizard, or return to Focus while a session runs |
+| `S` (or `T`) | Open the Start session wizard, or return to Focus while a session runs. Works inside Focus too. |
 | `→` / `←` (Desk Mode) | Next / previous step |
 | `C` (Desk Mode) | Mark the current step done or not done |
-| `T` (Desk Mode) | Open the **Quick session** sheet, set to 20 minutes (Focus's own shortcut, not the Start session wizard) |
 | `1` / `2` / `3` (Rack Audit) | Set In stock / Low / Out |
 | `→` or `Space` / `←` (Rack Audit) | Skip / go back |
 | `Enter` / `Esc` (recipe quick-add) | Add the first result / close the list |
@@ -370,7 +369,7 @@ A full-screen view for hands-free painting.
 **Side panel**
 - Live session timer (Start, Pause / Resume, Stop & Log).
 - **Dry timer**: 5, 10 or 15 minutes (in addition to automatic per-part dry timers). Plays a two-note chime when time is up.
-- Sessions started from the wizard or the Quick session sheet show their time left in the top-bar timer chip and the session card, not in the side panel. The side panel's **Session Window** countdown row only appears for an older stand-alone countdown that isn't tied to a session.
+- A session's time left shows in the top-bar timer chip and the session card, not in the side panel.
 - **Reference & Value Check**: Color, Luminance or 5-Band view of the job photo. 📷 Snap and + Photo are available, and the photo shows its pins.
 - Sub-assembly checklist.
 - If no recipe is attached, you can pick one and attach it from here.
