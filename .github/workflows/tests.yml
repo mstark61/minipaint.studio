@@ -28,6 +28,8 @@ jobs:
         run: node --test step-profile.test.mjs
       - name: Session planner unit tests
         run: node --test session-planner.test.mjs
+      - name: Session wizard unit tests
+        run: node --test session-wizard.test.mjs
       - name: Smart queue unit tests
         run: node --test smart-queue.test.mjs
       - name: Palette tools unit tests
