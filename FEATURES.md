@@ -697,7 +697,7 @@ All recipe tools share an **owned-first matching engine**:
   - ⇄ Sub checks whether you already own an equivalent.
 - **📋 Copy Text List** copies a store checklist. If the clipboard isn't available, it downloads a `.txt` file instead.
 
-**📚 Master Catalog (2,539 paints)**
+**📚 Master Catalog (2,547 paints)**
 - Search, plus brand and finish filters.
 - Card buttons:
   - **+ Rack** adds the paint as In Stock. The card then shows "✓ In Rack".
@@ -898,7 +898,7 @@ All recipe tools share an **owned-first matching engine**:
 
 ## 20. Built-in data
 
-**Master Catalog: 2,539 paints from 9 brands**
+**Master Catalog: 2,547 paints from 9 brands**
 
 | Brand | Paints | Product lines |
 |---|---|---|
@@ -906,7 +906,7 @@ All recipe tools share an **owned-first matching engine**:
 | Warhammer Tone Pro | 150 | 30 color families × 5 tones |
 | Vallejo | 513 | Model Color, Game Color (incl. Metallic), Ink, Fluo, FX, Extra Opaque, Wash, Metal Color, True Metallic Metal (Light, Base, Shade, Airbrush), Surface Primer, Xpress Color (+ Intense) |
 | AK Interactive | 636 | 3rd Gen (incl. Intense, Pastel, Fluo, Metallic, Ink, Color Punch, AFV, Figures, Air), Quick Gen, Enamel Washes/Effects/Streaking/Weathering/Filters |
-| Pro Acryl | 168 | Core, Metallics, Transparent, Wash, Fluo, Signature, Prime, 1-Step sets |
+| Pro Acryl | 176 | Core, Metallics, Transparent, Wash, Fluo, Signature, Prime, Spray, 1-Step sets |
 | Army Painter | 460 | Warpaints Fanatic (triads, Metallic, Wash), Speedpaint 2.0, Warpaints Air, John Blanche Masterclass Vols 1–4 |
 | Two Thin Coats | 210 | Waves 1–3, Metallics, Washes, Glazes, Dark Arts, Inks |
 | Golden | 60 | SoFlat Matte |
