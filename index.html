@@ -1659,6 +1659,10 @@ button:disabled {
 .rec-part { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
 .rec-part:has(.menu-wrap.open), .rec-part:has(.quick-add-results:not(.hidden)) { position: relative; z-index: 6; }
 .rec-part-hdr { display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 4px; min-width: 0; }
+.rec-part-grip { flex: none; margin-right: -4px; }
+.rec-part.dragging { opacity: 0.45; border-color: var(--accent); }
+.rec-part.drag-over-before { box-shadow: 0 -3px 0 0 var(--accent-hover); }
+.rec-part.drag-over-after { box-shadow: 0 3px 0 0 var(--accent-hover); }
 .rec-caret {
   width: 36px; height: 40px; flex: none; background: transparent; border: 0;
   color: var(--text-muted); font-size: 13px; cursor: pointer;
@@ -22572,15 +22576,23 @@ function renderStudioEditorHtml(rec, profiles) {
         const isCollapsed = studioCollapsedSecs.has(sec.id);
         const steps = sec.steps || [];
         return `
-          <div class="rec-part">
+          <div class="rec-part" data-studio-sec-idx="${sIdx}">
             <div class="rec-part-hdr">
+              ${secs.length > 1 ? `<span class="drag-handle rec-part-grip hide-xs" draggable="true" data-studio-sec-grip="${sIdx}" title="Drag to reorder parts" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span>` : ''}
               <button type="button" data-studio-toggle-sec="${esc(sec.id)}" class="rec-caret" aria-expanded="${!isCollapsed}" aria-label="${isCollapsed ? 'Expand' : 'Collapse'} ${esc(sec.partName)}">${isCollapsed ? '▸' : '▾'}</button>
               <input data-studio-sec-name="${sIdx}" value="${esc(sec.partName)}" placeholder="Part name (e.g. Armor)" aria-label="Part name" class="rec-part-name" />
               ${steps.length ? `<span class="rec-part-dots">${steps.map((st, stIdx) => {
                 const info = store.resolveStepInfo(st);
                 return `<button type="button" data-studio-chip="${sIdx}:${stIdx}" class="rec-dot" style="background:${esc(info.swatchHex)};" title="Step ${stIdx + 1}: ${esc(info.label)} (tap to change paint)" aria-label="Step ${stIdx + 1}: ${esc(info.label)}. Change paint"></button>`;
               }).join('')}</span>` : ''}
-              ${menuHtml({ items: [{ label: 'Remove part', danger: true, attrs: `data-studio-del-sec="${sIdx}"` }], ariaLabel: `${sec.partName || 'Part'} actions`, btnClass: 'btn btn-sm btn-ghost icon-btn' })}
+              ${menuHtml({ items: [
+                ...(sIdx > 0 ? [{ label: 'Move part up', attrs: `data-studio-move-sec="${sIdx}:-1"` }] : []),
+                ...(sIdx < secs.length - 1 ? [{ label: 'Move part down', attrs: `data-studio-move-sec="${sIdx}:1"` }] : []),
+                ...(sIdx > 1 ? [{ label: 'Move to top', attrs: `data-studio-move-sec-to="${sIdx}:0"` }] : []),
+                ...(sIdx < secs.length - 2 ? [{ label: 'Move to bottom', attrs: `data-studio-move-sec-to="${sIdx}:${secs.length - 1}"` }] : []),
+                ...(secs.length > 1 ? [{ sep: true }] : []),
+                { label: 'Remove part', danger: true, attrs: `data-studio-del-sec="${sIdx}"` }
+              ], ariaLabel: `${sec.partName || 'Part'} actions`, btnClass: 'btn btn-sm btn-ghost icon-btn' })}
             </div>
 
             ${!isCollapsed ? `
@@ -22756,6 +22768,57 @@ function bindStudioEditorEvents(rec) {
   });
 
   document.getElementById('studio-copy-sec')?.addEventListener('click', () => openCopyPartModal(rec));
+
+  // Reorder whole parts: ⋯ menu (all screens) or drag the grip (desktop).
+  function moveStudioSection(from, to) {
+    const arr = rec.sections || [];
+    if (!(from >= 0 && from < arr.length && to >= 0 && to < arr.length) || from === to) return false;
+    const [sec] = arr.splice(from, 1);
+    arr.splice(to, 0, sec);
+    return true;
+  }
+  let draggedSecIdx = null;
+  pane.querySelectorAll('[data-studio-sec-grip]').forEach(grip => {
+    const card = grip.closest('.rec-part');
+    grip.addEventListener('dragstart', e => {
+      draggedSecIdx = Number(grip.dataset.studioSecGrip);
+      card.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', String(draggedSecIdx));
+      try { e.dataTransfer.setDragImage(card, 24, 24); } catch {}
+    });
+    grip.addEventListener('dragend', () => {
+      draggedSecIdx = null;
+      pane.querySelectorAll('.rec-part.dragging, .rec-part.drag-over-before, .rec-part.drag-over-after')
+        .forEach(el => el.classList.remove('dragging', 'drag-over-before', 'drag-over-after'));
+    });
+  });
+  pane.querySelectorAll('#studio-sections > .rec-part').forEach(card => {
+    const idx = Number(card.dataset.studioSecIdx);
+    const after = e => e.clientY > card.getBoundingClientRect().top + card.getBoundingClientRect().height / 2;
+    card.addEventListener('dragover', e => {
+      if (draggedSecIdx === null) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      const isAfter = after(e);
+      card.classList.toggle('drag-over-after', idx !== draggedSecIdx && isAfter);
+      card.classList.toggle('drag-over-before', idx !== draggedSecIdx && !isAfter);
+    });
+    card.addEventListener('dragleave', e => {
+      if (card.contains(e.relatedTarget)) return;
+      card.classList.remove('drag-over-before', 'drag-over-after');
+    });
+    card.addEventListener('drop', async e => {
+      if (draggedSecIdx === null) return;
+      e.preventDefault();
+      const from = draggedSecIdx;
+      let to = idx + (after(e) ? 1 : 0);
+      if (from < to) to -= 1;
+      draggedSecIdx = null;
+      if (moveStudioSection(from, to)) await saveStudio(true);
+      else renderRecipesView();
+    });
+  });
 
   document.getElementById('studio-add-sec').addEventListener('click', async () => {
     rec.sections = rec.sections || [];
@@ -22968,6 +23031,14 @@ function bindStudioEditorEvents(rec) {
     if (delSecBtn) {
       rec.sections.splice(Number(delSecBtn.dataset.studioDelSec), 1);
       return await saveStudio(true);
+    }
+
+    const moveSecBtn = e.target.closest('[data-studio-move-sec], [data-studio-move-sec-to]');
+    if (moveSecBtn) {
+      const [from, n] = (moveSecBtn.dataset.studioMoveSec || moveSecBtn.dataset.studioMoveSecTo).split(':').map(Number);
+      const to = moveSecBtn.dataset.studioMoveSec != null ? from + n : n;
+      if (moveStudioSection(from, to)) return await saveStudio(true);
+      return;
     }
 
     const moveBtn = e.target.closest('[data-studio-move]');
