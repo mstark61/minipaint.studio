@@ -52,12 +52,14 @@ test('Session Prep Pull Paints tray: check-off, swap owned sub, and Desk Mode ac
     await page.waitForTimeout(150);
   }
 
-  // Close modal, open Desk Focus Mode, and open Pull Paints from Desk Mode
+  // Pulling paints happens before Focus now (job details or the session
+  // wizard): Focus itself has no Pull, Timer, Voice or Awake buttons.
   await page.locator('#modal-close').click();
   await page.locator('#btn-open-desk-top').click();
-  await page.waitForSelector('#desk-pull-paints-btn');
-  await page.locator('#desk-pull-paints-btn').click();
-  await page.waitForSelector('[data-sp-pull]');
+  await page.waitForSelector('#desk-check-step');
+  for (const id of ['#desk-pull-paints-btn', '#desk-timebox-btn', '#desk-voice-btn', '#desk-wakelock-btn']) {
+    assert.equal(await page.locator(id).count(), 0, `${id} is gone from Focus`);
+  }
 
   assert.deepEqual(errors, []);
   await context.close();

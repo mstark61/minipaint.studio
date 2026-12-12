@@ -14,6 +14,7 @@ Squad Bench tracks miniature painting projects and manages a paint inventory. Th
 6. [Painting Queue](#6-painting-queue)
 7. ["At the Desk" Focus Mode](#7-at-the-desk-focus-mode)
 8. [Session timer & time tracking](#8-session-timer--time-tracking)
+   - [Start session wizard](#start-session-wizard)
 9. [Recipes & Mixes](#9-recipes--mixes)
 10. [Recipe tools & Tools tab: From Photo, Convert, Blend Ladder, Mix Finder, Paste / write recipe](#10-recipe-tools)
 11. [Recipe sharing: QR, link, print card, JSON](#11-recipe-sharing)
@@ -68,21 +69,20 @@ Squad Bench tracks miniature painting projects and manages a paint inventory. Th
   - **Explore the sample army** (keeps the sample data)
   - **Start with a clean slate**: clears the sample jobs, recipes, paints and achievements, keeps one "My Collection" folder, opens Paints, and offers Undo.
 - The sample data's achievements are recorded but not announced over the welcome.
-- **5-step tour**: dims the app and spotlights one tab per step, switching to it: Paints → Recipes → Home → Queue → Desk. Back / Next (or ← / →), Skip tour (or Escape), progress bar, focus kept inside the card, and the app's single-key shortcuts paused. Finishing returns Home. Replay it from Tools › Settings.
+- **5-step tour**: dims the app and spotlights one item per step: Paints → Recipes → Home → Start session → Focus. The Start session step spotlights the Home **Start session** button: tick ✓ Queue on jobs, plan by paint, time or job, pull paints, and Focus opens. Back / Next (or ← / →), Skip tour (or Escape), progress bar, focus kept inside the card, and the app's single-key shortcuts paused. Finishing returns Home. Replay it from Tools › Help.
 - Automated browsers skip the welcome unless the URL has `?welcome=auto` (normal first-visit rule) or `?welcome=1` (always); `?welcome=0` never shows it.
 
 **Main views**
-- Home, Queue, Recipes & Mixes, Paint Rack, Tools, and Stats & Momentum.
-- On desktop (820 px and wider) they appear as tabs, including a Tools tab, and Stats & Momentum stays a tab. On phones there is a fixed bottom bar with six slots: Home, Queue, **Focus**, Recipes, Paints, **Tools**. Stats is not in the phone bar; open it with the 🏆 button in the header.
-- Nav badges:
-  - Queue shows the number of active jobs.
-  - Paints shows "N Out" in warning style when any paints are out, and the total paint count otherwise.
+- Home, Recipes & Mixes, Paint Rack, Tools, and Stats & Momentum.
+- On desktop (820 px and wider) the tabs are Home, Recipes & Mixes, Paint Rack, Tools, Stats & Momentum. On phones there is a fixed bottom bar with five slots: Home, **Focus**, Recipes, Paints, **Tools**. Stats is not in the phone bar; open it with the 🏆 button in the header.
+- The Queue is not a tab. The queue view still exists and opens from **Tools › Plan sessions › Painting queue**.
+- Nav badge: Paints shows "N Out" in warning style when any paints are out, and the total paint count otherwise.
 
 **Header**
-- SB logo and title. On phones the title is the current screen's name (My Jobs, Queue, Recipes, Paints, Tools or Stats) instead of "Squad Bench".
+- SB logo and title. On phones the title is the current screen's name (My Jobs, Recipes, Paints, Tools or Stats) instead of "Squad Bench". It shows "Queue" while the queue is open from Tools.
 - Storage/sync status text line. The line shows the linked file name and messages such as "Synced 5m ago", "Unsynced changes", "Changes to review" or "Tap Sync to reconnect". It is hidden on phones and still shown on desktop.
-- A live timer pill appears while a timer runs: "Job · HH:MM:SS", with Focus/Desk and Log buttons.
-- A live countdown pill appears when a fixed-window session is active, showing time left and a Clear button.
+- A live timer pill appears while a timer runs: "Job · HH:MM:SS", with Focus and Log buttons.
+- During a timed session the pill shows time left and **End**.
 - Global buttons: Focus (Desk Mode), 🏆 (opens the Stats screen, where the achievements summary has a **View all** button; shows an x/121 count), and Sync/Backup.
 - The Sync button is an icon. A dot on it means there are unsynced changes, and it lights up when something needs your attention.
 - Each screen adds its own buttons to the header:
@@ -90,7 +90,7 @@ Squad Bench tracks miniature painting projects and manages a paint inventory. Th
   - **Paints**: a **⋯** menu (Rack Map, Rack Audit, Import CSV, Export CSV) and **+ Add** (custom paint).
   - **Recipes**: **+ New** (blank recipe) with a ▾ menu (Blank recipe, Paste / write recipe, From a photo, Preset schemes, Import scheme file).
 - **+ New Job** appears in the header only on Home. The `N` shortcut works on every screen.
-- A small shortcut hint is shown: `[/] Search · [N] New · [D] Focus · [T] Quick session`.
+- A small shortcut hint is shown: `[/] Search · [N] New · [D] Focus · [S] Start session`.
 
 **Keyboard shortcuts**
 
@@ -102,7 +102,7 @@ These are ignored while you are typing in a field, except Esc.
 | `/` | Focus the current tab's search box |
 | `N` | New Job |
 | `D` | Open Desk/Focus Mode |
-| `T` | Open the Quick session sheet |
+| `S` (or `T`) | Open the Start session wizard, or return to Focus while a session runs |
 | `→` / `←` (Desk Mode) | Next / previous step |
 | `C` (Desk Mode) | Mark the current step done or not done |
 | `1` / `2` / `3` (Rack Audit) | Set In stock / Low / Out |
@@ -164,7 +164,15 @@ Every job has one of 11 stages:
 - Pills: model count, ⚔ points, ⏱ time logged, and ⚠ N Out (the tooltip lists the missing paints).
 - Recipe progress bar showing done/total steps. It turns green at 100%.
 - Up to 7 paint swatch dots, then "+N".
-- Buttons: Details, ✓ Queue / + Queue, Focus, ▶ start timer (shows Pause while timing).
+- Buttons: Details, ✓ Queue / + Queue, Focus, ▶ (shows Pause while timing). ▶ opens the Start session wizard with that job pinned first. The ✓ Queue toggle decides which jobs the wizard offers.
+
+**Start session and On the desk**
+- A **Start session** button sits at the top of Home. It shows once an unfinished job has a recipe, and opens the Start session wizard (see §8). It is hidden while a session runs, because the On the desk card replaces it.
+- While a session runs, or a timer is going, an **On the desk** card shows the current job and step: swatch, technique · paint, part, and "step N of M".
+  - A live chip shows session time left, or the running timer.
+  - **✓ Done** marks that step done without opening Focus, with Undo, and moves to the next open step.
+  - **Open Focus** opens Focus.
+  - During a session, **End** ends it.
 
 **Bulk select mode**
 - Tap cards to select them. "Select All (N visible)" and "Clear Visible" are available.
@@ -313,12 +321,14 @@ Seven view modes:
 
 ## 6. Painting Queue
 
+- The Queue is not a nav tab. Open it from **Tools › Plan sessions › Painting queue**.
 - Summary line: active jobs, total models, and a **velocity forecast** of how long the whole queue will take. A **Filter** button sits beside it.
+- The top job is Up Next in every session.
 - **Up Next on the Desk** spotlight card:
   - Shows status, ✓ Paints Ready or a "⚠ X Out · ⇄ Sub" button, logged time and estimated time left (with confidence label).
   - A full-width **▶ Start Painting** button (Stop & Log while timing), with Focus and Details below it. On wide screens they sit in one row.
 - Queue rows (two lines, built to fit a phone):
-  - Top line: multi-select checkbox (pick 2–4 jobs, then **🎯 Desk (N/4)** launches a multi-job Desk session), drag handle (desktop only), rank number, title (wraps to two lines), and folder · models · time left.
+  - Top line: multi-select checkbox (pick 2–3 jobs, then **🎯 Desk (N/3)** launches a multi-job Desk session), drag handle (desktop only), rank number, title (wraps to two lines), and folder · models · time left.
   - Top line, right side: **↑ / ↓** reorder buttons (disabled at the ends) and a **⋯** menu with Paint at Desk, Move to top, Details and Remove from queue (the job is not deleted).
   - Bottom line: inline stage dropdown, **→ next stage** button, and an out-of-stock "X out · Sub" button.
 - **Drag-and-drop** reordering on desktop. The order applies across all folders even while a folder filter is on.
@@ -335,17 +345,13 @@ A full-screen view for hands-free painting.
 
 **Top bar & Multi-Job Desk Tray**
 - A compact top bar: a FOCUS label, the job name as a dropdown (job switcher), the stage pill, "Step X of Y", and a ✕ icon to exit.
-- **Multi-Job Desk Tray (2–4 jobs)**, labelled just "Tray": load multiple jobs from the Queue or add jobs directly from Desk Mode. Each job remembers its current step, and switching jobs automatically logs the prior job's elapsed timer so time splits accurately across jobs.
+- A timer chip in the top bar shows session time left, or the running timer.
+- **Multi-Job Desk Tray (up to 3 jobs)**, labelled just "Tray": load multiple jobs from the Queue or add jobs directly from Desk Mode. Each job remembers its current step, and switching jobs automatically logs the prior job's elapsed timer so time splits accurately across jobs.
 
 **Bottom thumb bar**
-- **Timer**: opens the Quick session sheet.
-- **Pull**: Pull Paints (🧰).
-- **Voice**: 🎙 **Voice Control** (Web Speech).
-- **Awake**: **Keep Screen Awake** (Wake Lock). It is lit while on, and the lock is re-acquired when you come back to the app.
-- A big **Done · Next** button. It reads "Mark Done" when Auto-next is off, and "✓ Step Done" when the step is already done.
-
-Voice Control details:
--  Commands: "next", "back" or "previous", "check" / "done" / "complete", "start timer" or "resume", "pause" or "stop timer", "I have twenty minutes" (any duration), "how long left".
+- **Skip** and a big **Done · Next** button. The button reads "Mark Done" when Auto-next is off, and "✓ Step Done" when the step is already done.
+- The screen stays awake automatically while Focus is open (Wake Lock). The lock is re-acquired when you come back to the app.
+- Voice control was removed from Focus.
 
 **Smart Queueing banners & Suggested Order**
 - **Concurrent part dry timers**: marking a step done whose learned or overridden dry time exceeds 2 minutes automatically starts a timestamped dry timer for that job and part. Multiple dry timers run simultaneously as countdown chips, survive reloads, and play a soft chime + change state when ready.
@@ -354,7 +360,11 @@ Voice Control details:
 - **Suggested Order (palette-change-minimizing)**: greedy + bounded local-search planner (<50 ms) that interleaves parts and jobs while strictly preserving within-part recipe order and sub-assembly constraints. Shows a "Saves ~N paint changes" summary, a **Use this order** toggle, and one-tap jumps.
 
 **Multi-job session plan bar**
-- During a Quick session, the plan bar becomes a Quick session card: a large countdown, a progress bar, the planned steps marked done / now / next, and **End now**. It shows the planned timeline steps across one or more jobs; tapping any step switches directly to that job and step (logging the prior job's elapsed time automatically).
+- For sessions started from the wizard, the plan bar is a collapsible **session card**:
+  - It shows time left (or "Open session"), "Run X of Y · <paint>", and a progress bar.
+  - Expanded, it lists each paint run with its steps marked done / now / next, then "N of M steps done · last 5 min to clean up", and **End now**.
+  - Tapping a step jumps to it, switching to that job and logging the prior job's elapsed time automatically.
+- **Done follows the plan**: after you mark a planned step done (with Auto-next on), Focus moves to the plan's next open step, even if it is on another job, and switches the timer to that job.
 
 **Step card**
 - Large swatch, paint name, technique, medium, hex and note. Shows "Step X of N (P%)".
@@ -368,7 +378,7 @@ Voice Control details:
 **Side panel**
 - Live session timer (Start, Pause / Resume, Stop & Log).
 - **Dry timer**: 5, 10 or 15 minutes (in addition to automatic per-part dry timers). Plays a two-note chime when time is up.
-- **Fixed-window countdown**: shows remaining time for an active Quick session.
+- **Session countdown**: shows remaining time for an active timed session.
 - **Reference & Value Check**: Color, Luminance or 5-Band view of the job photo. 📷 Snap and + Photo are available, and the photo shows its pins.
 - Sub-assembly checklist.
 - If no recipe is attached, you can pick one and attach it from here.
@@ -380,14 +390,12 @@ Voice Control details:
 - **Stop & Log** records the active session (at least 1 minute) with the note "Timed painting session". **Discard** throws it away.
 - Manual entries are supported.
 - If the timed job is deleted, the timer clears itself.
-- **Quick session**:
-  - Open from the **Quick session** button at the top of Home (shown once a queued job has a recipe), Focus's bottom-bar Timer button, keyboard shortcut `T`, or voice command ("I have twenty minutes").
-  - Pick 15, 30, 45 or 60 minutes. One plan, no choices to compare: it fills the time (minus ~3 min to clean up) with the next steps of the Up Next job, and only moves to the next queued job when time is left. Steps that need an out-of-stock paint are skipped unless nothing else fits.
-  - **Start** opens Focus on the first step, starts the timer and arms the countdown.
-  - When time runs out the session stops by itself: the time is logged to the job (note "Quick session (N min)"), Focus closes, and a message says how long was logged and how many steps were done. This also works if the app was closed when the time ran out; only the session window is logged. **End now** does the same early.
-  - While a session runs, the Home button reads "Quick session running" and takes you back to Focus.
-- **Fixed-window countdown**:
-  - Warns at 5 minutes left ("finish this step and rinse your brush") and plays a distinct two-note chime at zero.
+- **Sessions**:
+  - Open the Start session wizard (see below) from Home's **Start session** button, a job card's ▶, or the `S` / `T` key.
+  - When time runs out the session stops by itself: the time is logged to the job (note "Session (N min)", or "Open session" for an open-ended one), Focus closes, and a message says how long was logged and how many steps were done. This also works if the app was closed when the time ran out; only the session window is logged. **End now** (or **End** on Home or in the header) does the same early.
+  - During a timed session the header timer pill shows time left and **End**.
+- **Session countdown**:
+  - Warns at 5 minutes left ("Finish this step and rinse your brush.") and plays a distinct two-note chime at zero.
   - The countdown stores its end timestamp in `localStorage` so it survives page reloads and background throttling, firing a browser Notification if permission is already granted and always showing a toast when you return.
 - **Step time profiles**:
   - Checklist ticks (`stepDoneAt`) and batch-matrix ticks (`batchDoneAt`) record timestamps and sync across devices.
@@ -401,6 +409,52 @@ Voice Control details:
   - Average minutes per model are calculated separately for single models (1), units (2–9) and batches (10 or more).
   - Jobs still in progress count in proportion to their stage when no step-profile data is available yet.
   - With no data yet, the defaults are 45 min per model, with singles at ×1.4 and batches at ×0.75.
+
+### Start session wizard
+
+Opens as a sheet titled "Start a session", from Home's **Start session** button, a job card's ▶, or `S` / `T`. A stepper shows four steps: **Plan → Build → Review → Pull**.
+
+**Plan**
+- Three choices:
+  - **By paint**: pick the paints going on the palette. The queue is built from steps that share them.
+  - **By time**: say how long. It builds the most efficient queue that fits.
+  - **By job**: choose up to 3 jobs in the order you want.
+- "Same as last time" repeats the last session and goes straight to Review. "Always start with my last choice" opens straight on Build next time.
+- Your choices are remembered on this device.
+
+**Build**
+- **By paint**:
+  - A wet-palette grid of the paints your queued jobs use most, ranked by jobs then steps, with Low / Out flags and "Show all N paints".
+  - An **Unlocks N steps across N jobs** list, per job: step numbers and minutes, or "none yet: needs <paint>" with **Add**.
+  - A step counts only if every earlier step in its part is also covered, so recipe order is kept.
+- **By time**:
+  - Lengths: 15 / 30 / 45 / 60 / Open-ended.
+  - Toggles: Prefer Up Next job, Fewest palette changes, Skip steps with out-of-stock paint.
+  - A live timeline preview.
+- **By job**:
+  - Length pills, then the queued jobs with checkboxes (up to 3) and ↑ / ↓ buttons that reorder the real queue.
+  - Each job shows how many steps fit, with Low / Out badges.
+- **Rules for every mode**:
+  - Only queued jobs are used, plus a job pinned from a card's ▶.
+  - At most 3 jobs.
+  - Recipe order is never broken.
+  - Out-of-stock steps are skipped, and they block the later steps in their part.
+  - A timed session keeps the last **5 minutes for clean-up**, and the plan fills the rest. Open-ended sessions have no countdown or clean-up block.
+
+**Review**
+- A summary line: length · steps · jobs · palette changes. Below it: "Built by <mode> · Edit".
+- A **Paint runs / Timeline** switch:
+  - **Paint runs** group consecutive steps that share a paint, with a "rinse" between runs.
+  - The **Timeline** is proportional, with same-paint and paint-change markers and a dashed clean-up block.
+
+**Pull**
+- The bottles the plan needs, grouped by job. Tick each one onto the desk ("On desk X / Y", Reset).
+- **⇄ Swap** replaces a Low or Out paint with an in-stock substitute.
+- Ticks are shared with Pull Paints in job details (see §14).
+
+**Start**
+- **Start · N min** (or open-ended) starts the timer, arms the countdown, loads the session's jobs (max 3) into Focus and opens the first planned step.
+- If no queued job has steps left, an empty state explains how to queue jobs.
 
 ## 9. Recipes & Mixes
 
@@ -476,14 +530,17 @@ Most of these tools live on the **Tools** tab (a bottom-bar slot on phones, a ta
 
 | Group | Cards |
 |---|---|
+| Plan sessions | Painting queue |
 | Plan a palette | Palette from Photo, Palette Generator |
 | Mix & blend | Mix Finder, Blend Ladder |
 | Your rack | Rack Map, Rack Audit |
-| Settings | Dry Times, Take the tour |
+| Settings | Dry Times |
+| Help | Read me, Take the tour |
 
 - 🎨 **Palette from Photo**: camera, gallery, paste, or job photo through the shared zoom/pan/crop viewport; k-means++ with white balance, glare removal, and backdrop exclusion; 3–6 paints with Complementary / Split-Complementary / Analogous / Triadic harmony labels, 60-30-10 roles, L* value check, owned-first `Owned` / `Mix` / `Buy?` badges, Save Palette, Make Recipe, + Shopping List, and Open in Generator.
 - 🎲 **Palette Generator**: from scratch or seeded from any saved palette or recipe; lock swatches with `L`, reroll unlocked with `Space`, apply Warmer / Cooler / Grimdark / Brighter / Higher Contrast variations, L* value check, owned-first matching, Save, Make Recipe, + Shopping List, and `#palette=` Link / QR sharing.
 - 💧 **Dry Times**: editable default dry minutes per paint type/technique, learned 25th-percentile times, and on-palette idle drop-off window.
+- 📖 **Read me**: this feature list (FEATURES.md) inside the app. It is fetched next to the app, falling back to the repository's copy. The last copy read is kept on the device, so it opens offline too (marked "Offline copy"). A search box narrows the sheet to the sections that match and highlights the hits, and the Contents links jump within the sheet.
 - 🧭 **Take the tour**: replays the 5-step guided tour (see Welcome & guided tour).
 - Saving a palette from Tools jumps to Recipes › Palettes. Saving a recipe from Mix Finder or Blend Ladder jumps to it in Recipes.
 - Recipe from Photo, Convert and the plain-language parser stay in Recipes (see the Recipes header **+ New** menu).
@@ -703,6 +760,7 @@ All recipe tools share an **owned-first matching engine**:
 
 ## 14. Session Prep ("Pull Paints")
 
+- Opens from job details (🧰 Pull Paints). The Start session wizard's Pull step uses the same ticks.
 - A checklist of every bottle needed for **Remaining Steps** or **All Job Paints**, including each component of mixed steps.
 - Each bottle shows which parts and techniques use it.
 - Group by **Brand** or **Finish**.
@@ -908,7 +966,7 @@ All recipe tools share an **owned-first matching engine**:
 
 ## 22. Tests & CI
 
-- There are **25 test files**, using Node's built-in test runner and Playwright with Chromium. The tests load the app's code straight from `index.html`.
+- There are **31 test files**, using Node's built-in test runner and Playwright with Chromium. The tests load the app's code straight from `index.html`.
 - **Unit tests**:
   - Sync engine (20 tests, including step timestamps/samples merge, synced palettes with tombstones, and a randomized 300-run convergence test).
   - Photo palette engine.
@@ -916,6 +974,8 @@ All recipe tools share an **owned-first matching engine**:
   - Recipe parser.
   - Step time profile: pause subtraction, idle-gap exclusion, batch per-model math, 4 profiles, 5-level fallback chain, edit/exclude overrides.
   - Session planner: window fit with cleanup buffer, 5+ distinct ranked plans for Reroll, dry-time hook, low-confidence flags, spoken-minutes voice parsing.
+  - `readme.test.mjs`: the Read me Markdown renderer (headings, nested lists, tables, escaping, safe links) and that every Contents link in FEATURES.md has a target.
+  - `session-wizard.test.mjs`: time fit with 5-min clean-up and 3-job cap, queued-only, out-of-stock blocking, by job order, by paint palette-only, unlock preview, paint ranking, pinned job, paint runs grouping.
   - Smart queueing: learned dry-time 25th-percentile blending & clamp, next-step ranking, color-run order preservation, and palette-change-minimizing optimizer (<50 ms for 4 jobs / ~40 steps).
   - Palette tools: viewport zoom/pan coordinate inversion, crop aspect presets & pre-analysis RGBA slicing, harmony classification, 60-30-10 roles, L* value check, generator lock preservation & variations, and `#palette=` link/QR codec.
 - **End-to-end tests**:
@@ -931,7 +991,8 @@ All recipe tools share an **owned-first matching engine**:
   - Job statuses.
   - Mass Add / CSV.
   - Step time profile (timer pause/resume, sample recording, edit/exclude with Undo, Recipe/Job/Stats surfacing).
-  - Session tools (Quick session from Home / Up Next plan / Focus card / countdown survival across reload / time-up auto-log / End now, old Pomodoro data ignored, voice commands).
+  - Read me (Tools › Read me renders FEATURES.md, search narrows and highlights, Contents links jump, offline copy).
+  - Session wizard (by time Plan→Build→Review→Pull→Focus, plan-led Done, reload survival, Home desk card, time-up auto-log, remembered last session; Queue toggle limits jobs, card ▶ pins a job, open-ended session ended from Home with Done from Home; by paint uses only palette paints, Always start with last choice), old Pomodoro data ignored.
   - Smart queueing (multi-job Desk tray from Queue, concurrent part dry timers surviving reload, Switch Banner, Color Run Banner, Suggested Order).
   - Palette tools (photo zoom/crop, Palette from Photo extraction & Save, Random Palette Generator `L` lock / `Space` reroll / variations, and `#palette=` share link import).
 - **CI**: GitHub Actions on Node 22 runs all unit tests (including `recipe-parser.test.mjs`, `step-profile.test.mjs`, `session-planner.test.mjs`, `smart-queue.test.mjs`, and `palette-tools.test.mjs`) and Playwright E2E tests on every push to main and every pull request.

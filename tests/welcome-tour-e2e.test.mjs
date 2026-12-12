@@ -47,7 +47,7 @@ test('welcome shows on a first visit only, and the tour walks all five tabs', as
   assert.equal(await page.locator('.ach-toast, .toast-ach').count(), 0, 'no achievement toast over the welcome');
 
   await page.locator('#welcome-tour-btn').click();
-  const expected = [['paints', 'Paints'], ['recipes', 'Recipes'], ['catalog', 'Home'], ['queue', 'Queue'], [null, 'Focus']];
+  const expected = [['paints', 'Paints'], ['recipes', 'Recipes'], ['catalog', 'Home'], ['catalog', 'Session'], [null, 'Focus']];
   for (let i = 0; i < expected.length; i++) {
     await page.locator(`#tour-root[data-step="${i + 1}"]`).waitFor();
     assert.match(await page.locator('#tour-kicker').textContent(), new RegExp(`Step ${i + 1} of 5 · ${expected[i][1]}`));

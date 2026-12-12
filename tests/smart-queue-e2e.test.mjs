@@ -33,8 +33,10 @@ test('multi-job Desk tray from Queue, auto concurrent dry timers surviving reloa
   await page.goto(APP_URL);
   await page.waitForFunction(() => window.__SQUADBENCH_BOOTED);
 
-  // Navigate to Queue tab, select 2 jobs (job_1 and job_2), and launch Multi-Job Desk
-  await page.locator('[data-nav-tab="queue"]').first().click();
+  // Open the queue (Tools › Painting queue; it left the nav), select 2 jobs
+  // (job_1 and job_2), and launch Multi-Job Desk
+  await page.locator('[data-nav-tab="tools"]:visible').first().click();
+  await page.locator('#tool-queue').click();
   await page.locator('[data-q-desk-sel="job_1"]').check();
   await page.locator('[data-q-desk-sel="job_2"]').check();
   await page.locator('#btn-queue-launch-multi').click();

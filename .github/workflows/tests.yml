@@ -28,6 +28,10 @@ jobs:
         run: node --test step-profile.test.mjs
       - name: Session planner unit tests
         run: node --test session-planner.test.mjs
+      - name: Session wizard unit tests
+        run: node --test session-wizard.test.mjs
+      - name: Read me renderer unit tests
+        run: node --test readme.test.mjs
       - name: Smart queue unit tests
         run: node --test smart-queue.test.mjs
       - name: Palette tools unit tests
@@ -66,3 +70,5 @@ jobs:
         run: node --test recipe-delete-e2e.test.mjs
       - name: In-browser welcome tour tests
         run: node --test welcome-tour-e2e.test.mjs
+      - name: Read me E2E
+        run: node --test readme-e2e.test.mjs
