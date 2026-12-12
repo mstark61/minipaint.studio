@@ -2635,7 +2635,7 @@ const __modules = Object.create(null);
 __modules['src/data/masterPaints.js'] = (function () {
 // ==========================================================================
 // Curated Offline Master Miniature Paint Catalog
-// Covers Citadel, Warhammer Tone Pro, Vallejo, AK Interactive 3rd Gen, Pro Acryl, Army Painter, Two Thin Coats, Golden
+// Covers Citadel, Warhammer Tone Pro, Vallejo, AK Interactive 3rd Gen, Pro Acryl, Army Painter, Two Thin Coats, Golden, Liquitex
 // ==========================================================================
 
 const PAINT_TYPES = [
@@ -2659,7 +2659,8 @@ const DEFAULT_BRANDS = [
   'Pro Acryl',
   'Army Painter',
   'Two Thin Coats',
-  'Golden'
+  'Golden',
+  'Liquitex'
 ];
 
 // Compact tuple format unpacked below: [brand, name, productNumber, setName, paintType, hex]
@@ -2954,7 +2955,7 @@ const RAW_CATALOG = [
   ['Citadel / Warhammer', 'Macragge Blue Spray', '62-07', 'Spray Primer', 'Primer', '#0D407F'],
 
 
-  // --- VALLEJO (Model Color, Game Color, Metal Color, Surface Primer, Xpress Color) ---
+  // --- VALLEJO (Model Color, Game Color, Metal Color, True Metallic Metal, Surface Primer, Xpress Color) ---
   ['Vallejo', 'White', '70.951', 'Model Color', 'Base', '#F8F9FA'],
   ['Vallejo', 'Off-White', '70.820', 'Model Color', 'Layer', '#EDEBD9'],
   ['Vallejo', 'Ivory', '70.918', 'Model Color', 'Layer', '#EBE6C5'],
@@ -3391,6 +3392,90 @@ const RAW_CATALOG = [
   ['Vallejo', 'Monastic Green', '72.482', 'Xpress Color Intense', 'Contrast', '#164A26'],
   ['Vallejo', 'Viking Grey', '72.483', 'Xpress Color Intense', 'Contrast', '#4A5C6B'],
   ['Vallejo', 'Hospitaller Black', '72.484', 'Xpress Color Intense', 'Contrast', '#1A1C20'],
+  // Vallejo True Metallic Metal — Light (77.101–77.120)
+  ['Vallejo', 'Sterling Silver (Light)', '77.101', 'True Metallic Metal · Light', 'Metallic', '#D8DEE3'],
+  ['Vallejo', 'Radiant Yellow (Light)', '77.102', 'True Metallic Metal · Light', 'Metallic', '#F2DF7E'],
+  ['Vallejo', 'Imperial Gold (Light)', '77.103', 'True Metallic Metal · Light', 'Metallic', '#EAD084'],
+  ['Vallejo', 'Ancient Copper (Light)', '77.104', 'True Metallic Metal · Light', 'Metallic', '#DDA07A'],
+  ['Vallejo', 'Forged Red (Light)', '77.105', 'True Metallic Metal · Light', 'Metallic', '#D4726A'],
+  ['Vallejo', 'Ruby Red (Light)', '77.106', 'True Metallic Metal · Light', 'Metallic', '#DF7484'],
+  ['Vallejo', 'Crimson Magenta (Light)', '77.107', 'True Metallic Metal · Light', 'Metallic', '#DE7CA8'],
+  ['Vallejo', 'Amethyst Purple (Light)', '77.108', 'True Metallic Metal · Light', 'Metallic', '#B288C8'],
+  ['Vallejo', 'Celestial Violet (Light)', '77.109', 'True Metallic Metal · Light', 'Metallic', '#9498D4'],
+  ['Vallejo', 'Ultramarine Blue (Light)', '77.110', 'True Metallic Metal · Light', 'Metallic', '#7494CC'],
+  ['Vallejo', 'Sapphire Blue (Light)', '77.111', 'True Metallic Metal · Light', 'Metallic', '#72B4DE'],
+  ['Vallejo', 'Hydra Turquoise (Light)', '77.112', 'True Metallic Metal · Light', 'Metallic', '#78C8C4'],
+  ['Vallejo', 'Beetle Green (Light)', '77.113', 'True Metallic Metal · Light', 'Metallic', '#6CA688'],
+  ['Vallejo', 'Dusken Green (Light)', '77.114', 'True Metallic Metal · Light', 'Metallic', '#8CA27C'],
+  ['Vallejo', 'Amber Green (Light)', '77.115', 'True Metallic Metal · Light', 'Metallic', '#B4C86C'],
+  ['Vallejo', 'Greenish Gold (Light)', '77.116', 'True Metallic Metal · Light', 'Metallic', '#D4CE84'],
+  ['Vallejo', 'Arcane Gold (Light)', '77.117', 'True Metallic Metal · Light', 'Metallic', '#E4CFA0'],
+  ['Vallejo', 'Rusty Metal (Light)', '77.118', 'True Metallic Metal · Light', 'Metallic', '#B68B72'],
+  ['Vallejo', 'Aged Metal (Light)', '77.119', 'True Metallic Metal · Light', 'Metallic', '#9B9E9C'],
+  ['Vallejo', 'Obsidian Black (Light)', '77.120', 'True Metallic Metal · Light', 'Metallic', '#6A6E74'],
+  // Vallejo True Metallic Metal — Base (77.121–77.140)
+  ['Vallejo', 'Sterling Silver (Base)', '77.121', 'True Metallic Metal · Base', 'Metallic', '#AAB2B8'],
+  ['Vallejo', 'Radiant Yellow (Base)', '77.122', 'True Metallic Metal · Base', 'Metallic', '#D8B63E'],
+  ['Vallejo', 'Imperial Gold (Base)', '77.123', 'True Metallic Metal · Base', 'Metallic', '#C59B38'],
+  ['Vallejo', 'Ancient Copper (Base)', '77.124', 'True Metallic Metal · Base', 'Metallic', '#B46A44'],
+  ['Vallejo', 'Forged Red (Base)', '77.125', 'True Metallic Metal · Base', 'Metallic', '#9E3630'],
+  ['Vallejo', 'Ruby Red (Base)', '77.126', 'True Metallic Metal · Base', 'Metallic', '#AE283C'],
+  ['Vallejo', 'Crimson Magenta (Base)', '77.127', 'True Metallic Metal · Base', 'Metallic', '#AE326E'],
+  ['Vallejo', 'Amethyst Purple (Base)', '77.128', 'True Metallic Metal · Base', 'Metallic', '#764694'],
+  ['Vallejo', 'Celestial Violet (Base)', '77.129', 'True Metallic Metal · Base', 'Metallic', '#585CA4'],
+  ['Vallejo', 'Ultramarine Blue (Base)', '77.130', 'True Metallic Metal · Base', 'Metallic', '#305292'],
+  ['Vallejo', 'Sapphire Blue (Base)', '77.131', 'True Metallic Metal · Base', 'Metallic', '#2B7AB0'],
+  ['Vallejo', 'Hydra Turquoise (Base)', '77.132', 'True Metallic Metal · Base', 'Metallic', '#2E8E8A'],
+  ['Vallejo', 'Beetle Green (Base)', '77.133', 'True Metallic Metal · Base', 'Metallic', '#2D694D'],
+  ['Vallejo', 'Dusken Green (Base)', '77.134', 'True Metallic Metal · Base', 'Metallic', '#4F6644'],
+  ['Vallejo', 'Amber Green (Base)', '77.135', 'True Metallic Metal · Base', 'Metallic', '#768C32'],
+  ['Vallejo', 'Greenish Gold (Base)', '77.136', 'True Metallic Metal · Base', 'Metallic', '#A29A44'],
+  ['Vallejo', 'Arcane Gold (Base)', '77.137', 'True Metallic Metal · Base', 'Metallic', '#B89858'],
+  ['Vallejo', 'Rusty Metal (Base)', '77.138', 'True Metallic Metal · Base', 'Metallic', '#7E523C'],
+  ['Vallejo', 'Aged Metal (Base)', '77.139', 'True Metallic Metal · Base', 'Metallic', '#646866'],
+  ['Vallejo', 'Obsidian Black (Base)', '77.140', 'True Metallic Metal · Base', 'Metallic', '#363A40'],
+  // Vallejo True Metallic Metal — Shade (77.141–77.160)
+  ['Vallejo', 'Sterling Silver (Shade)', '77.141', 'True Metallic Metal · Shade', 'Shade', '#5C646B'],
+  ['Vallejo', 'Radiant Yellow (Shade)', '77.142', 'True Metallic Metal · Shade', 'Shade', '#8C6F1E'],
+  ['Vallejo', 'Imperial Gold (Shade)', '77.143', 'True Metallic Metal · Shade', 'Shade', '#75571C'],
+  ['Vallejo', 'Ancient Copper (Shade)', '77.144', 'True Metallic Metal · Shade', 'Shade', '#6A3922'],
+  ['Vallejo', 'Forged Red (Shade)', '77.145', 'True Metallic Metal · Shade', 'Shade', '#541B19'],
+  ['Vallejo', 'Ruby Red (Shade)', '77.146', 'True Metallic Metal · Shade', 'Shade', '#601422'],
+  ['Vallejo', 'Crimson Magenta (Shade)', '77.147', 'True Metallic Metal · Shade', 'Shade', '#601A3D'],
+  ['Vallejo', 'Amethyst Purple (Shade)', '77.148', 'True Metallic Metal · Shade', 'Shade', '#412357'],
+  ['Vallejo', 'Celestial Violet (Shade)', '77.149', 'True Metallic Metal · Shade', 'Shade', '#313463'],
+  ['Vallejo', 'Ultramarine Blue (Shade)', '77.150', 'True Metallic Metal · Shade', 'Shade', '#1A2E56'],
+  ['Vallejo', 'Sapphire Blue (Shade)', '77.151', 'True Metallic Metal · Shade', 'Shade', '#174669'],
+  ['Vallejo', 'Hydra Turquoise (Shade)', '77.152', 'True Metallic Metal · Shade', 'Shade', '#185250'],
+  ['Vallejo', 'Beetle Green (Shade)', '77.153', 'True Metallic Metal · Shade', 'Shade', '#173B2B'],
+  ['Vallejo', 'Dusken Green (Shade)', '77.154', 'True Metallic Metal · Shade', 'Shade', '#2C3B26'],
+  ['Vallejo', 'Amber Green (Shade)', '77.155', 'True Metallic Metal · Shade', 'Shade', '#42521B'],
+  ['Vallejo', 'Greenish Gold (Shade)', '77.156', 'True Metallic Metal · Shade', 'Shade', '#5E5924'],
+  ['Vallejo', 'Arcane Gold (Shade)', '77.157', 'True Metallic Metal · Shade', 'Shade', '#6D582E'],
+  ['Vallejo', 'Rusty Metal (Shade)', '77.158', 'True Metallic Metal · Shade', 'Shade', '#4A2D20'],
+  ['Vallejo', 'Aged Metal (Shade)', '77.159', 'True Metallic Metal · Shade', 'Shade', '#393D3B'],
+  ['Vallejo', 'Obsidian Black (Shade)', '77.160', 'True Metallic Metal · Shade', 'Shade', '#1D2024'],
+  // Vallejo True Metallic Metal — Airbrush (77.161–77.180)
+  ['Vallejo', 'Sterling Silver (Airbrush)', '77.161', 'True Metallic Metal · Airbrush', 'Air', '#AAB2B8'],
+  ['Vallejo', 'Radiant Yellow (Airbrush)', '77.162', 'True Metallic Metal · Airbrush', 'Air', '#D8B63E'],
+  ['Vallejo', 'Imperial Gold (Airbrush)', '77.163', 'True Metallic Metal · Airbrush', 'Air', '#C59B38'],
+  ['Vallejo', 'Ancient Copper (Airbrush)', '77.164', 'True Metallic Metal · Airbrush', 'Air', '#B46A44'],
+  ['Vallejo', 'Forged Red (Airbrush)', '77.165', 'True Metallic Metal · Airbrush', 'Air', '#9E3630'],
+  ['Vallejo', 'Ruby Red (Airbrush)', '77.166', 'True Metallic Metal · Airbrush', 'Air', '#AE283C'],
+  ['Vallejo', 'Crimson Magenta (Airbrush)', '77.167', 'True Metallic Metal · Airbrush', 'Air', '#AE326E'],
+  ['Vallejo', 'Amethyst Purple (Airbrush)', '77.168', 'True Metallic Metal · Airbrush', 'Air', '#764694'],
+  ['Vallejo', 'Celestial Violet (Airbrush)', '77.169', 'True Metallic Metal · Airbrush', 'Air', '#585CA4'],
+  ['Vallejo', 'Ultramarine Blue (Airbrush)', '77.170', 'True Metallic Metal · Airbrush', 'Air', '#305292'],
+  ['Vallejo', 'Sapphire Blue (Airbrush)', '77.171', 'True Metallic Metal · Airbrush', 'Air', '#2B7AB0'],
+  ['Vallejo', 'Hydra Turquoise (Airbrush)', '77.172', 'True Metallic Metal · Airbrush', 'Air', '#2E8E8A'],
+  ['Vallejo', 'Beetle Green (Airbrush)', '77.173', 'True Metallic Metal · Airbrush', 'Air', '#2D694D'],
+  ['Vallejo', 'Dusken Green (Airbrush)', '77.174', 'True Metallic Metal · Airbrush', 'Air', '#4F6644'],
+  ['Vallejo', 'Amber Green (Airbrush)', '77.175', 'True Metallic Metal · Airbrush', 'Air', '#768C32'],
+  ['Vallejo', 'Greenish Gold (Airbrush)', '77.176', 'True Metallic Metal · Airbrush', 'Air', '#A29A44'],
+  ['Vallejo', 'Arcane Gold (Airbrush)', '77.177', 'True Metallic Metal · Airbrush', 'Air', '#B89858'],
+  ['Vallejo', 'Rusty Metal (Airbrush)', '77.178', 'True Metallic Metal · Airbrush', 'Air', '#7E523C'],
+  ['Vallejo', 'Aged Metal (Airbrush)', '77.179', 'True Metallic Metal · Airbrush', 'Air', '#646866'],
+  ['Vallejo', 'Obsidian Black (Airbrush)', '77.180', 'True Metallic Metal · Airbrush', 'Air', '#363A40'],
 
   // --- AK INTERACTIVE (3rd Gen, Quick Gen & Enamel Washes/Effects) ---
   ['AK Interactive', 'White', 'AK11001', '3rd Gen Intense', 'Base', '#FFFFFF'],
@@ -5029,7 +5114,74 @@ const RAW_CATALOG = [
   ['Golden', 'Fluorescent Red', '6780', 'SoFlat', 'Technical', '#FF3438'],
   ['Golden', 'Fluorescent Pink', '6785', 'SoFlat', 'Technical', '#FF3D9A'],
   ['Golden', 'Fluorescent Violet', '6790', 'SoFlat', 'Technical', '#A83CF2'],
-  ['Golden', 'Fluorescent Green', '6795', 'SoFlat', 'Technical', '#42F548']
+  ['Golden', 'Fluorescent Green', '6795', 'SoFlat', 'Technical', '#42F548'],
+
+  // --- LIQUITEX (Professional Acrylic Ink — 55 Colors) ---
+  // Yellows
+  ['Liquitex', 'Bismuth Yellow', '155', 'Acrylic Ink', 'Layer', '#F5DF24'],
+  ['Liquitex', 'Cadmium Yellow Light Hue', '159', 'Acrylic Ink', 'Contrast', '#F7D61E'],
+  ['Liquitex', 'Yellow Medium Azo', '412', 'Acrylic Ink', 'Contrast', '#F5BC18'],
+  ['Liquitex', 'Yellow Orange Azo', '414', 'Acrylic Ink', 'Contrast', '#F29A16'],
+  ['Liquitex', 'Yellow Deep', '295', 'Acrylic Ink', 'Contrast', '#F0A414'],
+  ['Liquitex', 'Yellow Orange', '298', 'Acrylic Ink', 'Contrast', '#EF7E1A'],
+  // Oranges & Reds
+  ['Liquitex', 'Bright Orange', '720', 'Acrylic Ink', 'Contrast', '#F2621E'],
+  ['Liquitex', 'Vivid Red Orange', '620', 'Acrylic Ink', 'Contrast', '#E8421E'],
+  ['Liquitex', 'Naphthol Red Light', '294', 'Acrylic Ink', 'Contrast', '#D92626'],
+  ['Liquitex', 'Pyrrole Red', '321', 'Acrylic Ink', 'Contrast', '#C81E24'],
+  ['Liquitex', 'Naphthol Crimson', '292', 'Acrylic Ink', 'Contrast', '#A6192E'],
+  ['Liquitex', 'Perylene Maroon', '507', 'Acrylic Ink', 'Contrast', '#6B1824'],
+  // Pinks & Violets
+  ['Liquitex', 'Rubine Red', '388', 'Acrylic Ink', 'Contrast', '#B81C4E'],
+  ['Liquitex', 'Quinacridone Magenta', '114', 'Acrylic Ink', 'Contrast', '#A61E62'],
+  ['Liquitex', 'Deep Violet', '115', 'Acrylic Ink', 'Contrast', '#4A1D5E'],
+  ['Liquitex', 'Purple', '015', 'Acrylic Ink', 'Contrast', '#682C8A'],
+  ['Liquitex', 'Prism Violet', '391', 'Acrylic Ink', 'Contrast', '#5A2478'],
+  ['Liquitex', 'Dioxazine Purple', '186', 'Acrylic Ink', 'Contrast', '#35194D'],
+  // Blues
+  ['Liquitex', 'Phthalocyanine Blue Red Shade', '314', 'Acrylic Ink', 'Contrast', '#152C7A'],
+  ['Liquitex', 'Prussian Blue Hue', '320', 'Acrylic Ink', 'Contrast', '#122B4A'],
+  ['Liquitex', 'Phthalocyanine Blue Green Shade', '316', 'Acrylic Ink', 'Contrast', '#0F4582'],
+  ['Liquitex', 'Cerulean Blue Hue', '470', 'Acrylic Ink', 'Layer', '#1D74B2'],
+  ['Liquitex', 'Turquoise', '287', 'Acrylic Ink', 'Contrast', '#148A96'],
+  ['Liquitex', 'Turquoise Deep', '561', 'Acrylic Ink', 'Contrast', '#0D5E6B'],
+  // Greens
+  ['Liquitex', 'Phthalocyanine Green Blue Shade', '317', 'Acrylic Ink', 'Contrast', '#0F5C4A'],
+  ['Liquitex', 'Phthalocyanine Green Yellow Shade', '319', 'Acrylic Ink', 'Contrast', '#147A4E'],
+  ['Liquitex', "Hooker's Green Deep Hue Permanent", '224', 'Acrylic Ink', 'Contrast', '#1E4A2E'],
+  ['Liquitex', 'Sap Green Permanent', '315', 'Acrylic Ink', 'Contrast', '#3E6B2C'],
+  ['Liquitex', 'Vivid Lime Green', '740', 'Acrylic Ink', 'Contrast', '#88C828'],
+  // Earth Colours
+  ['Liquitex', 'Yellow Oxide', '416', 'Acrylic Ink', 'Layer', '#C48E32'],
+  ['Liquitex', 'Transparent Raw Sienna', '332', 'Acrylic Ink', 'Shade', '#A86E2A'],
+  ['Liquitex', 'Red Oxide', '335', 'Acrylic Ink', 'Layer', '#8C3426'],
+  ['Liquitex', 'Transparent Burnt Sienna', '129', 'Acrylic Ink', 'Shade', '#7A341E'],
+  ['Liquitex', 'Transparent Burnt Umber', '130', 'Acrylic Ink', 'Shade', '#452C20'],
+  ['Liquitex', 'Transparent Raw Umber', '333', 'Acrylic Ink', 'Shade', '#544430'],
+  ['Liquitex', 'Sepia', '609', 'Acrylic Ink', 'Shade', '#3D2E24'],
+  // Whites, Greys & Blacks
+  ['Liquitex', 'Titanium White', '432', 'Acrylic Ink', 'Layer', '#F7F7F5'],
+  ['Liquitex', 'Neutral Gray 5', '599', 'Acrylic Ink', 'Layer', '#7B7C7E'],
+  ['Liquitex', 'Carbon Black', '337', 'Acrylic Ink', 'Shade', '#161719'],
+  // Iridescents
+  ['Liquitex', 'Iridescent Bright Silver', '236', 'Acrylic Ink', 'Metallic', '#CFD4D8'],
+  ['Liquitex', 'Iridescent Bright Gold', '234', 'Acrylic Ink', 'Metallic', '#D8B454'],
+  ['Liquitex', 'Iridescent Rose Gold', '227', 'Acrylic Ink', 'Metallic', '#CFA08E'],
+  ['Liquitex', 'Iridescent Rich Bronze', '229', 'Acrylic Ink', 'Metallic', '#9B7646'],
+  ['Liquitex', 'Iridescent Rich Copper', '230', 'Acrylic Ink', 'Metallic', '#B66B46'],
+  // Fluorescents
+  ['Liquitex', 'Fluorescent Pink', '987', 'Acrylic Ink', 'Technical', '#FF3B9A'],
+  ['Liquitex', 'Fluorescent Red', '983', 'Acrylic Ink', 'Technical', '#FF343C'],
+  ['Liquitex', 'Fluorescent Orange', '982', 'Acrylic Ink', 'Technical', '#FF6C1A'],
+  ['Liquitex', 'Fluorescent Yellow', '981', 'Acrylic Ink', 'Technical', '#F2FA28'],
+  ['Liquitex', 'Fluorescent Green', '985', 'Acrylic Ink', 'Technical', '#3CF54E'],
+  ['Liquitex', 'Fluorescent Blue', '984', 'Acrylic Ink', 'Technical', '#1EA4FF'],
+  // Muted Colours
+  ['Liquitex', 'Muted Pink', '504', 'Acrylic Ink', 'Contrast', '#A66270'],
+  ['Liquitex', 'Muted Violet', '502', 'Acrylic Ink', 'Contrast', '#5E4B6E'],
+  ['Liquitex', 'Muted Grey', '505', 'Acrylic Ink', 'Shade', '#5E6268'],
+  ['Liquitex', 'Muted Turquoise', '503', 'Acrylic Ink', 'Contrast', '#3A6B70'],
+  ['Liquitex', 'Muted Green', '501', 'Acrylic Ink', 'Contrast', '#4A634C']
 ];
 
 const MASTER_PAINTS = RAW_CATALOG.map(([brand, name, productNumber, setName, paintType, hex], idx) => ({
@@ -20913,7 +21065,7 @@ const TECHNIQUE_PATTERNS = [
   { re: /\b(?:layer(?:ed|ing)?|highlight(?:s|ed|ing)?|midtone)\b/i, tech: 'Layer' }
 ];
 
-const BRAND_PREFIX_RE = /^(?:citadel|gw|games\s+workshop|vallejo|vmc|vgc|vma|ak(?:\s+interactive)?|pro\s*acryl|monument|army\s+painter|ap|fanatic|warpaints?|two\s+thin\s+coats|ttc|scale\s*75|s75|p3|reaper|tamiya|golden(?:\s+soflat)?)\s*[-:–]?\s+/i;
+const BRAND_PREFIX_RE = /^(?:citadel|gw|games\s+workshop|vallejo|vmc|vgc|vma|ak(?:\s+interactive)?|pro\s*acryl|monument|army\s+painter|ap|fanatic|warpaints?|two\s+thin\s+coats|ttc|scale\s*75|s75|p3|reaper|tamiya|golden(?:\s+soflat)?|liquitex)\s*[-:–]?\s+/i;
 
 function normalizeText(str) {
   return String(str || '')
