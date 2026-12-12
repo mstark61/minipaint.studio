@@ -24541,6 +24541,7 @@ function openJobModal(jobId) {
   const appliedRecipes = (job.appliedRecipeIds || [])
     .map(rid => store.state.recipes.find(r => r.id === rid))
     .filter(Boolean);
+  const recipePaintIds = recipePaintIdSet(appliedRecipes);
   const flatSteps = store.getFlattenedJobSteps(job);
   const modelCount = Math.max(1, job.modelCount || 1);
   const stepSamples = (job.stepSamples || []).slice().reverse();
@@ -24694,7 +24695,7 @@ function openJobModal(jobId) {
             Recipes &amp; Steps
           </h4>
           <div style="display:flex; gap:6px;">
-            <button id="jm-pick-paints" type="button" class="btn btn-sm btn-secondary" title="Link or unlink paints for this job">🎨 Paints (${paints.length})</button>
+            <button id="jm-pick-paints" type="button" class="btn btn-sm btn-secondary" title="Link or unlink paints for this job">🎨 Linked Paints (${paints.length})</button>
           </div>
         </div>
 
@@ -24716,6 +24717,25 @@ function openJobModal(jobId) {
             `).join('')}
           </div>
         ` : ''}
+
+        <!-- Linked paints: the job's own paint list -->
+        <div id="jm-linked-paints" class="stack-sm">
+          ${paints.length ? `
+            <div style="display:flex; flex-wrap:wrap; gap:6px;">
+              ${paints.map(p => {
+                const fromRecipe = recipePaintIds.has(p.id);
+                return `
+                <span class="badge" data-linked-paint="${esc(p.id)}" style="display:inline-flex; align-items:center; gap:6px; padding:4px 6px 4px 8px; background:var(--bg-inset); border:1px solid var(--border-subtle); color:var(--text-primary); font-weight:600;" title="${esc(p.name)} — ${esc(p.brand)}${fromRecipe ? ' (used by an attached recipe)' : ''}">
+                  <span class="swatch-dot" style="background:${esc(p.hex)}; width:12px; height:12px;"></span>
+                  <span class="truncate" style="max-width:150px;">${esc(p.name)}</span>
+                  ${fromRecipe ? `<span style="font-size:10px; color:var(--text-muted);" aria-label="from recipe">📋</span>` : ''}
+                  <button type="button" data-unlink-job-paint="${esc(p.id)}" aria-label="Unlink ${esc(p.name)}" style="color:var(--rose); font-weight:800; padding:0 4px;">✕</button>
+                </span>`;
+              }).join('')}
+            </div>
+            ${recipePaintIds.size ? `<p style="font-size:11px; color:var(--text-muted);">📋 = also used by an attached recipe</p>` : ''}
+          ` : `<p style="font-size:12px; color:var(--text-muted);">No paints linked yet. Tap 🎨 Linked Paints to pick from your rack.</p>`}
+        </div>
 
         <!-- Interactive Step Checklist -->
         ${flatSteps.length ? renderStepChecklistHtml(job, flatSteps) : ''}
@@ -25104,11 +25124,88 @@ function bindJobModalEvents(job) {
 
 // ==========================================================================
 // Paint Picker Modal for Job
+// Linked paints are the job's own paint list (separate from recipe steps).
+// Picks are a draft until "Save Links"; Back warns before discarding them.
 // ==========================================================================
+function recipePaintIdSet(recipes) {
+  const ids = new Set();
+  for (const r of recipes || []) {
+    for (const sec of r.sections || []) {
+      for (const st of sec.steps || []) {
+        if (st.paintId) ids.add(st.paintId);
+        for (const c of st.components || []) if (c.paintId) ids.add(c.paintId);
+      }
+    }
+  }
+  return ids;
+}
+
+// Build a recipe holding the given paints in the order given: one "Palette"
+// section, one step per paint. Techniques stay at the app default for the
+// painter to set in the recipe editor; nothing is guessed from the paint.
+async function saveJobPaintsAsRecipe(job, paintIds, name, { attach = false } = {}) {
+  const ids = (paintIds || []).filter(pid => store.getPaint(pid));
+  if (!ids.length) { toast('Pick at least one paint first', 'error'); return null; }
+  const recipeName = String(name || '').trim() || `${job.title} Palette`;
+  const recipe = {
+    id: uid('rec'),
+    name: recipeName,
+    folderId: store.state.folders[0]?.id || '',
+    tags: ['from-job-palette'],
+    notes: `Saved from the linked paints of "${job.title}".`,
+    sections: [{
+      id: uid('sec'),
+      partName: 'Palette',
+      steps: ids.map(pid => ({
+        id: uid('st'),
+        paintId: pid,
+        components: [{ paintId: pid, parts: 1 }],
+        technique: 'Layer',
+        medium: '',
+        note: ''
+      }))
+    }]
+  };
+  store.pushUndo(`Saved palette as recipe "${recipeName}"`);
+  store.state.recipes.push(recipe);
+  if (attach) {
+    job.appliedRecipeIds = job.appliedRecipeIds || [];
+    if (!job.appliedRecipeIds.includes(recipe.id)) job.appliedRecipeIds.push(recipe.id);
+    job.updatedAt = Date.now();
+  }
+  await store.persist();
+  store.notify();
+  return recipe;
+}
+
 function openPaintPickerForJob(jobId) {
   const job = store.state.jobs.find(j => j.id === jobId);
   if (!job) return;
-  const selected = new Set(job.paintIds || []);
+  const saved = new Set(job.paintIds || []);
+  const selected = new Set(saved);
+  const recipePaintIds = recipePaintIdSet((job.appliedRecipeIds || [])
+    .map(rid => store.state.recipes.find(r => r.id === rid)).filter(Boolean));
+  let confirmDiscard = false;
+  let showRecipeForm = false;
+
+  const isDirty = () => selected.size !== saved.size || [...selected].some(id => !saved.has(id));
+
+  function renderStatus() {
+    const added = [...selected].filter(id => !saved.has(id)).length;
+    const removed = [...saved].filter(id => !selected.has(id)).length;
+    const parts = [];
+    if (added) parts.push(`+${added} to add`);
+    if (removed) parts.push(`−${removed} to remove`);
+    document.getElementById('picker-status').innerHTML =
+      `<strong style="color:var(--text-primary);">${selected.size} linked</strong>` +
+      (parts.length ? ` · <span style="color:var(--accent-text); font-weight:700;">${parts.join(', ')} · unsaved</span>` : '');
+    const back = document.getElementById('picker-back');
+    back.textContent = confirmDiscard ? 'Discard changes?' : 'Back';
+    back.classList.toggle('btn-danger', confirmDiscard);
+    document.getElementById('picker-save').disabled = !isDirty();
+    const recBtn = document.getElementById('picker-as-recipe');
+    recBtn.disabled = selected.size === 0;
+  }
 
   function renderList(query = '', brand = 'all') {
     const q = query.trim().toLowerCase();
@@ -25117,22 +25214,29 @@ function openPaintPickerForJob(jobId) {
       if (q && ![p.name, p.brand, p.productNumber, p.setName].join(' ').toLowerCase().includes(q)) return false;
       return true;
     });
+    // Linked paints (as of opening) first, so what's on the job is visible without scrolling.
+    // Ordering uses the saved set so rows don't jump while tapping.
+    list.sort((a, b) => Number(saved.has(b.id)) - Number(saved.has(a.id)));
     document.getElementById('picker-list').innerHTML = list.map(p => {
       const on = selected.has(p.id);
+      const changed = on !== saved.has(p.id);
       return `
-        <button type="button" data-toggle-pick="${esc(p.id)}" style="width:100%; text-align:left; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 12px; border-radius:10px; background:${on ? 'var(--accent-soft)' : 'var(--bg-inset)'}; border:1px solid ${on ? 'var(--accent)' : 'var(--border-subtle)'};">
+        <button type="button" data-toggle-pick="${esc(p.id)}" aria-pressed="${on}" style="width:100%; text-align:left; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 12px; border-radius:10px; background:${on ? 'var(--accent-soft)' : 'var(--bg-inset)'}; border:1px ${changed ? 'dashed' : 'solid'} ${on ? 'var(--accent)' : (changed ? 'var(--rose)' : 'var(--border-subtle)')};">
           <span style="display:flex; align-items:center; gap:9px; min-width:0;">
             <span class="swatch-dot" style="background:${esc(p.hex)};"></span>
             <span class="truncate" style="font-size:13px; font-weight:600;">${esc(p.name)} <span style="font-weight:400; color:var(--text-muted);">— ${esc(p.brand)}</span></span>
+            ${recipePaintIds.has(p.id) ? '<span title="Used by an attached recipe" style="flex-shrink:0; font-size:12px;">📋</span>' : ''}
           </span>
-          <span style="font-size:12px; font-weight:700; color:${on ? 'var(--accent-text)' : 'var(--text-muted)'};">${on ? '✓ Linked' : '+ Link'}</span>
+          <span style="flex-shrink:0; white-space:nowrap; font-size:12px; font-weight:700; color:${on ? 'var(--accent-text)' : 'var(--text-muted)'};">${on ? '✓ Linked' : '+ Link'}</span>
         </button>
       `;
     }).join('') || `<p style="font-size:12.5px; color:var(--text-muted); text-align:center; padding:20px;">No matching paints in your rack.</p>`;
+    renderStatus();
   }
 
-  showModal(`Select Paints — ${job.title}`, `
+  showModal(`Linked Paints — ${job.title}`, `
     <div class="stack-md">
+      <p style="font-size:12px; color:var(--text-muted);">Tap paints to link or unlink them from this job, then <strong>Save Links</strong>. Linked paints show in the job window and in 🧰 Pull Paints.${recipePaintIds.size ? ' 📋 = used by an attached recipe.' : ''}</p>
       <div class="toolbar">
         <input id="picker-search" type="search" placeholder="Search rack paints..." class="input input-sm" style="flex:1;" />
         <select id="picker-brand" class="select select-sm" style="width:auto;">
@@ -25140,33 +25244,94 @@ function openPaintPickerForJob(jobId) {
           ${store.getAllBrands().map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join('')}
         </select>
       </div>
+      <div id="picker-status" style="font-size:12px; color:var(--text-muted);" aria-live="polite"></div>
       <div id="picker-list" class="stack-sm" style="max-height:320px; overflow-y:auto;"></div>
-      <div style="display:flex; justify-content:flex-end; gap:8px; padding-top:8px; border-top:1px solid var(--border-subtle);">
-        <button id="picker-back" type="button" class="btn btn-secondary">Back</button>
-        <button id="picker-save" type="button" class="btn btn-primary">Save Palette</button>
+      <div id="picker-recipe-form" class="panel-inset stack-sm" style="display:none;">
+        <label class="field-label" for="picker-recipe-name">New recipe name</label>
+        <input id="picker-recipe-name" type="text" class="input input-sm" value="${esc(job.title)} Palette" />
+        <label style="display:flex; align-items:center; gap:8px; font-size:12.5px;">
+          <input id="picker-recipe-attach" type="checkbox" /> Also attach the new recipe to this job
+        </label>
+        <p style="font-size:11.5px; color:var(--text-muted);">Makes one "Palette" part with a step per linked paint. Set techniques and order in the recipe editor.</p>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button id="picker-recipe-cancel" type="button" class="btn btn-sm btn-secondary">Cancel</button>
+          <button id="picker-recipe-create" type="button" class="btn btn-sm btn-primary">Create Recipe</button>
+        </div>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; padding-top:8px; border-top:1px solid var(--border-subtle);">
+        <button id="picker-as-recipe" type="button" class="btn btn-soft" title="Save the linked paints as a new recipe">📋 Save as Recipe…</button>
+        <div style="display:flex; gap:8px; margin-left:auto;">
+          <button id="picker-back" type="button" class="btn btn-secondary">Back</button>
+          <button id="picker-save" type="button" class="btn btn-primary">Save Links</button>
+        </div>
       </div>
     </div>
   `);
 
-  renderList();
   const sIn = document.getElementById('picker-search');
   const bSel = document.getElementById('picker-brand');
-  sIn.addEventListener('input', () => renderList(sIn.value, bSel.value));
-  bSel.addEventListener('change', () => renderList(sIn.value, bSel.value));
+  const rerender = () => renderList(sIn.value, bSel.value);
+  rerender();
+  sIn.addEventListener('input', rerender);
+  bSel.addEventListener('change', rerender);
   document.getElementById('picker-list').addEventListener('click', e => {
     const btn = e.target.closest('[data-toggle-pick]');
     if (!btn) return;
     const pid = btn.dataset.togglePick;
     if (selected.has(pid)) selected.delete(pid);
     else selected.add(pid);
-    renderList(sIn.value, bSel.value);
+    confirmDiscard = false;
+    rerender();
   });
-  document.getElementById('picker-back').addEventListener('click', () => openJobModal(jobId));
-  document.getElementById('picker-save').addEventListener('click', async () => {
+
+  async function saveLinks() {
     job.paintIds = [...selected];
+    job.updatedAt = Date.now();
+    saved.clear();
+    selected.forEach(id => saved.add(id));
     await store.persist();
     store.notify();
+  }
+
+  document.getElementById('picker-back').addEventListener('click', () => {
+    if (isDirty() && !confirmDiscard) {
+      confirmDiscard = true;
+      renderStatus();
+      return;
+    }
     openJobModal(jobId);
+  });
+  document.getElementById('picker-save').addEventListener('click', async () => {
+    const n = selected.size;
+    await saveLinks();
+    openJobModal(jobId);
+    toast(`Saved ${n} linked paint${n === 1 ? '' : 's'} on ${job.title}`, 'success');
+  });
+
+  const form = document.getElementById('picker-recipe-form');
+  const toggleForm = on => {
+    showRecipeForm = on;
+    form.style.display = on ? '' : 'none';
+    if (on) document.getElementById('picker-recipe-name').focus();
+  };
+  document.getElementById('picker-as-recipe').addEventListener('click', () => toggleForm(!showRecipeForm));
+  document.getElementById('picker-recipe-cancel').addEventListener('click', () => toggleForm(false));
+  document.getElementById('picker-recipe-create').addEventListener('click', async () => {
+    const name = document.getElementById('picker-recipe-name').value;
+    const attach = document.getElementById('picker-recipe-attach').checked;
+    // Keep the links the painter picked: saving a recipe from them also saves them on the job
+    if (isDirty()) await saveLinks();
+    // Rack order keeps the recipe steps predictable
+    const ordered = store.state.paints.map(p => p.id).filter(id => selected.has(id));
+    const recipe = await saveJobPaintsAsRecipe(job, ordered, name, { attach });
+    if (!recipe) return;
+    openJobModal(jobId);
+    toast(`Created recipe "${recipe.name}" with ${ordered.length} paint${ordered.length === 1 ? '' : 's'}${attach ? ' and attached it' : ''}`, 'success', {
+      onUndo: async () => {
+        await store.popUndo();
+        if (store.activeJobId) openJobModal(store.activeJobId);
+      }
+    });
   });
 }
 
@@ -27973,6 +28138,28 @@ function bindGlobalEvents() {
         await store.persist();
         store.notify();
         openJobModal(store.activeJobId);
+      }
+      return;
+    }
+
+    const unlinkP = e.target.closest('[data-unlink-job-paint]');
+    if (unlinkP && store.activeJobId) {
+      const job = store.state.jobs.find(j => j.id === store.activeJobId);
+      if (job) {
+        const pid = unlinkP.dataset.unlinkJobPaint;
+        const paint = store.getPaint(pid);
+        store.pushUndo(`Unlinked ${paint ? paint.name : 'paint'}`);
+        job.paintIds = (job.paintIds || []).filter(id => id !== pid);
+        job.updatedAt = Date.now();
+        await store.persist();
+        store.notify();
+        openJobModal(store.activeJobId);
+        toast(`Unlinked "${paint ? paint.name : 'paint'}" from ${job.title}`, 'info', {
+          onUndo: async () => {
+            await store.popUndo();
+            if (store.activeJobId) openJobModal(store.activeJobId);
+          }
+        });
       }
       return;
     }
