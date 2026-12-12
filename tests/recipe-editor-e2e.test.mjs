@@ -103,3 +103,67 @@ for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['ph
     await context.close();
   });
 }
+
+for (const [label, viewport] of [['desktop', { width: 1280, height: 900 }], ['phone', { width: 390, height: 844 }]]) {
+  test(`recipe parts reorder from the part menu (${label})`, async () => {
+    const context = await browser.newContext({ viewport });
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.goto(APP_URL);
+    await page.waitForFunction(() => window.__SQUADBENCH_BOOTED);
+    const partNames = rid => page.evaluate(id => window.__modules['src/state/store.js'].store.state.recipes
+      .find(r => r.id === id).sections.map(s => s.partName), rid);
+
+    await page.locator('[data-nav-tab="recipes"]:visible').first().click();
+    const id = await page.evaluate(() => window.__modules['src/state/store.js'].store.state.recipes
+      .find(r => (r.sections || []).length >= 3).id);
+    await page.locator(`[data-select-recipe="${id}"]`).click();
+    await page.locator('#studio-back').waitFor();
+    const start = await partNames(id);
+
+    const openMenu = async idx => {
+      await page.locator(`[data-studio-sec-idx="${idx}"] [data-menu-toggle]`).click();
+    };
+
+    // First part has no "up"; last part has no "down"
+    await openMenu(0);
+    assert.equal(await page.locator('[data-studio-move-sec="0:-1"]').count(), 0);
+    await page.locator('[data-studio-move-sec="0:1"]').click();
+    await page.waitForFunction(([rid, want]) => window.__modules['src/state/store.js'].store.state.recipes
+      .find(r => r.id === rid).sections[0].partName === want, [id, start[1]]);
+    assert.deepEqual((await partNames(id)).slice(0, 2), [start[1], start[0]]);
+    await page.waitForFunction(want => document.querySelector('[data-studio-sec-name="0"]')?.value === want, start[1]);
+
+    // Move the last part to the top
+    const last = start.length - 1;
+    await openMenu(last);
+    assert.equal(await page.locator(`[data-studio-move-sec="${last}:1"]`).count(), 0);
+    await page.locator(`[data-studio-move-sec-to="${last}:0"]`).click();
+    await page.waitForFunction(([rid, want]) => window.__modules['src/state/store.js'].store.state.recipes
+      .find(r => r.id === rid).sections[0].partName === want, [id, start[last]]);
+    await page.waitForFunction(want => document.querySelector('[data-studio-sec-name="0"]')?.value === want, start[last]);
+
+    // Grip drag only on desktop
+    const grips = page.locator('[data-studio-sec-grip]:visible');
+    if (label === 'desktop') {
+      assert.equal(await grips.count(), start.length);
+      const before = await partNames(id);
+      // Collapse so every part fits on screen, then drop on the lower half of the third part
+      await page.locator('#studio-toggle-all-secs').click();
+      await page.locator('.rec-steps').first().waitFor({ state: 'detached' });
+      const target = page.locator('[data-studio-sec-idx="2"]');
+      const box = await target.boundingBox();
+      await page.locator('[data-studio-sec-grip="0"]').dragTo(target, { targetPosition: { x: 40, y: box.height - 8 } });
+      await page.waitForFunction(([rid, want]) => window.__modules['src/state/store.js'].store.state.recipes
+        .find(r => r.id === rid).sections[2]?.partName === want, [id, before[0]]);
+      const after = await partNames(id);
+      assert.deepEqual(after.slice(0, 3), [before[1], before[2], before[0]]);
+    } else {
+      assert.equal(await grips.count(), 0);
+    }
+
+    assert.deepEqual(errors, []);
+    await context.close();
+  });
+}

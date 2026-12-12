@@ -483,7 +483,7 @@ Opens as a sheet titled "Start a session", from Home's **Start session** button,
   - Inline name.
   - A summary line: parts, steps and paints out. **Details** opens folder, tags and notes.
   - **Apply to Job**, full width.
-  - **Parts**: Collapse all / Expand all. Each part card has a caret, its name, a dot for each step's colour (tap a dot to change that step's paint), and a ⋯ menu with Remove part.
+  - **Parts**: Collapse all / Expand all. Each part card has a caret, its name, a dot for each step's colour (tap a dot to change that step's paint), and a ⋯ menu with Move part up / Move part down, Move to top / Move to bottom (each shown only where it applies) and Remove part. On desktop, drag a part by its grip (left of the caret) to drop it above or below another part. Collapse all first to see every part at once.
   - At the bottom: **+ Add part** and **Copy a part from…** (copies parts from any other recipe).
 
 **Quick-add bar (on each part)**
